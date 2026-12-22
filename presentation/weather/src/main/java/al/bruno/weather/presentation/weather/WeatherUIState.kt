@@ -12,6 +12,8 @@ data class WeatherUIState(
     val forecastUiModel: ForecastUiModel? = null,
     val loadState: LoadState = LoadState.Loading,
     val cacheSearch: List<CacheSearchUiModel> = emptyList(),
+    /** True for the very large temperature, false for the compact one. */
+    val largeTemperature: Boolean = true,
     // Reducer bookkeeping, not rendered
     /** Id of the latest fetch; results for any other id are stale and ignored. */
     val requestId: Long = 0,

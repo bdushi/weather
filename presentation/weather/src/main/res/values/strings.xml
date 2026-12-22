@@ -1,5 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="weather_now">Weather Now</string>
+    <string name="show_compact_temperature">Show compact temperature</string>
+    <string name="show_large_temperature">Show large temperature</string>
+    <string name="feels_like">Feels like %1$s</string>
+    <string name="high_low">High %1$s  Low %2$s</string>
     <string name="forecast">Forecast</string>
+    <string name="wind">Wind</string>
+    <string name="wind_value">%1$d m/s %2$s</string>
+    <string name="humidity">Humidity</string>
+    <string name="humidity_value">%1$d%%</string>
+    <string name="pressure">Pressure</string>
+    <string name="pressure_value">%1$d hPa</string>
+    <string name="visibility">Visibility</string>
+    <string name="visibility_value">%1$s km</string>
+    <string name="sunrise">Sunrise</string>
+    <string name="sunset">Sunset</string>
 </resources>

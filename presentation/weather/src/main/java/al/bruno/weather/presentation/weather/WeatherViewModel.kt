@@ -7,7 +7,9 @@ import al.bruno.domain.weather.usecase.DeleteCacheSearchUseCase
 import al.bruno.domain.weather.usecase.GetCacheSearchUseCase
 import al.bruno.domain.weather.usecase.GetForecastUseCase
 import al.bruno.domain.weather.usecase.GetWeatherUseCase
+import al.bruno.domain.weather.usecase.GetLargeTemperatureUseCase
 import al.bruno.domain.weather.usecase.InsertCacheSearchUseCase
+import al.bruno.domain.weather.usecase.SetLargeTemperatureUseCase
 import al.bruno.weather.core.viewmodel.MviViewModel
 import al.bruno.weather.presentation.model.mapper.toCacheSearchUiModelList
 import al.bruno.weather.presentation.model.mapper.toForecastUiModel
@@ -31,6 +33,8 @@ class WeatherViewModel(
     private val getCacheSearchUseCase: GetCacheSearchUseCase,
     private val insertCacheSearchUseCase: InsertCacheSearchUseCase,
     private val deleteCacheSearchUseCase: DeleteCacheSearchUseCase,
+    private val getLargeTemperatureUseCase: GetLargeTemperatureUseCase,
+    private val setLargeTemperatureUseCase: SetLargeTemperatureUseCase,
     private val locationRepository: LocationRepository,
 ) : MviViewModel<WeatherUIState, WeatherUIEvent, WeatherUIEffect, WeatherCommand>(
     initialState = WeatherUIState(),
@@ -48,6 +52,22 @@ class WeatherViewModel(
                 getCacheSearchUseCase()
                     .catch { e -> sendEvent(WeatherUIEvent.HistoryFailed(e.message)) }
                     .collect { sendEvent(WeatherUIEvent.HistoryChanged(it.toCacheSearchUiModelList())) }
+            }
+
+            WeatherCommand.ObserveSettings -> launchUnique(WeatherCommand.ObserveSettings) {
+                getLargeTemperatureUseCase()
+                    .catch { /* Unreadable settings: keep the default */ }
+                    .collect { sendEvent(WeatherUIEvent.TemperatureStyleChanged(it)) }
+            }
+
+            is WeatherCommand.SaveTemperatureStyle -> viewModelScope.launch {
+                try {
+                    setLargeTemperatureUseCase(command.large)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Not critical: the choice still applies until the app closes.
+                }
             }
 
             is WeatherCommand.ResolveLocation -> try {

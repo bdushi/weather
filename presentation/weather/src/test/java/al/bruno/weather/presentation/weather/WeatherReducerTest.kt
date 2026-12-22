@@ -34,7 +34,11 @@ class WeatherReducerTest {
         assertEquals(
             next(
                 state = WeatherUIState(requestId = 1, loadState = LoadState.Loading),
-                commands = listOf(WeatherCommand.ObserveHistory, WeatherCommand.ResolveLocation(requestId = 1)),
+                commands = listOf(
+                    WeatherCommand.ObserveHistory,
+                    WeatherCommand.ObserveSettings,
+                    WeatherCommand.ResolveLocation(requestId = 1),
+                ),
             ),
             reduce(WeatherUIState(), WeatherUIEvent.Started),
         )
@@ -53,6 +57,30 @@ class WeatherReducerTest {
     fun `location resolved after the user already searched is ignored`() {
         val state = WeatherUIState(requestId = 2, query = "Paris")
         assertEquals(next(state), reduce(state, WeatherUIEvent.LocationResolved(requestId = 1, lat = 0.0, lon = 0.0)))
+    }
+
+    // ---- temperature style ----
+
+    @Test
+    fun `toggling the temperature style switches it and saves the choice`() {
+        val large = WeatherUIState(largeTemperature = true)
+        val compact = WeatherUIState(largeTemperature = false)
+        assertEquals(
+            next(compact, commands = listOf(WeatherCommand.SaveTemperatureStyle(large = false))),
+            reduce(large, WeatherUIEvent.OnToggleTemperatureStyle),
+        )
+        assertEquals(
+            next(large, commands = listOf(WeatherCommand.SaveTemperatureStyle(large = true))),
+            reduce(compact, WeatherUIEvent.OnToggleTemperatureStyle),
+        )
+    }
+
+    @Test
+    fun `the saved temperature style is applied without saving it again`() {
+        assertEquals(
+            next(WeatherUIState(largeTemperature = false)),
+            reduce(WeatherUIState(), WeatherUIEvent.TemperatureStyleChanged(large = false)),
+        )
     }
 
     // ---- search ----

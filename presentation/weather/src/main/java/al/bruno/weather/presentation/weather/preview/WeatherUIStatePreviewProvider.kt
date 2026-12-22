@@ -15,6 +15,13 @@ internal class WeatherUIStatePreviewProvider : PreviewParameterProvider<WeatherU
             loadState = LoadState.Success,
             cacheSearch = PreviewData.searches,
         ),
+        "Success compact" to WeatherUIState(
+            query = "Tirana",
+            weatherUiModel = PreviewData.weather,
+            forecastUiModel = PreviewData.forecast,
+            loadState = LoadState.Success,
+            largeTemperature = false,
+        ),
         "First load" to WeatherUIState(loadState = LoadState.Loading),
         "Loading next city" to WeatherUIState(
             query = "Rome",

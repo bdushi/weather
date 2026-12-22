@@ -39,6 +39,8 @@ internal fun SearchEngine(
     onItemSelected: (CacheSearchUiModel) -> Unit,
     onDismiss: () -> Unit,
     leadingIcon: @Composable (() -> Unit)? = null,
+    /** Shown at the end of the bar while the search is closed. */
+    closedTrailingIcon: @Composable (() -> Unit)? = null,
     placeholder: @Composable (() -> Unit)? = null,
     contentDescription: String,
     shape: RoundedCornerShape = RoundedCornerShape(8.dp),
@@ -83,6 +85,8 @@ internal fun SearchEngine(
                         contentDescription = stringResource(R.string.clear)
                     )
                 }
+            } else if (!isSearching) {
+                closedTrailingIcon?.invoke()
             }
         },
         placeholder = placeholder,

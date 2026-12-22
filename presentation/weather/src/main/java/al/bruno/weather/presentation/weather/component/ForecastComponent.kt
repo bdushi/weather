@@ -10,61 +10,54 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import java.time.format.DateTimeFormatter
 
+/** The next days in three-hour steps, in the city's local time. */
 @Composable
 internal fun ForecastComponent(
     modifier: Modifier = Modifier,
     forecastUiModel: ForecastUiModel
 ) {
-    Column(
-        modifier = Modifier
-            .padding(top = 12.dp)
-            .fillMaxWidth()
-    ) {
-        Text(
-            modifier = Modifier.fillMaxWidth(),
+    Column(modifier = modifier.fillMaxWidth()) {
+        HorizontalDivider()
+        SectionLabel(
             text = stringResource(R.string.forecast),
-            style = MaterialTheme.typography.titleLarge
+            modifier = Modifier.padding(vertical = 12.dp)
         )
         val listState = rememberLazyListState()
         LazyRow(
             state = listState,
-            modifier = modifier.scrollEdgeBlur(listState),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.scrollEdgeBlur(listState),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            itemsIndexed(
+            items(
                 items = forecastUiModel.weather,
-                key = { _, item -> item.dtTxt },
-            ) { index, weatherUiModel ->
+                key = { it.dtTxt },
+            ) { weatherUiModel ->
                 Column(
-                    modifier = Modifier.padding(top = 8.dp)
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .padding(bottom = 4.dp),
-                        text = "${weatherUiModel.main.temp.toInt()}\u00B0",
+                        text = weatherUiModel.dt.toCityTime(forecastUiModel.city.timezone),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    WeatherIcon(weatherUiModel.weather.first())
+                    WeatherIcon(weatherUiModel.weather.first(), Modifier.size(56.dp))
                     Text(
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .fillMaxWidth(),
-                        text = weatherUiModel.dt.format(DateTimeFormatter.ofPattern("HH:mm")),
+                        text = weatherUiModel.main.temp.toDegrees(),
+                        style = MaterialTheme.typography.titleMedium
                     )
                 }
             }

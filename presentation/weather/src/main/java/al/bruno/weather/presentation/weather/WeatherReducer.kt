@@ -15,7 +15,7 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
             val id = state.requestId + 1
             Next(
                 state = state.copy(requestId = id, loadState = LoadState.Loading, pendingSave = null),
-                commands = listOf(WeatherCommand.ObserveHistory, WeatherCommand.ResolveLocation(id)),
+                commands = listOf(WeatherCommand.ObserveHistory, WeatherCommand.ObserveSettings, WeatherCommand.ResolveLocation(id)),
             )
         }
 
@@ -33,6 +33,11 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
         is WeatherUIEvent.OnSelectedItems -> state.startFetch(event.query, save = false)
         WeatherUIEvent.OnClear -> state.startFetch(DEFAULT_QUERY, save = true)
         WeatherUIEvent.OnRetry -> state.startFetch(state.query, save = false)
+
+        WeatherUIEvent.OnToggleTemperatureStyle -> {
+            val large = !state.largeTemperature
+            Next(state.copy(largeTemperature = large), commands = listOf(WeatherCommand.SaveTemperatureStyle(large)))
+        }
 
         is WeatherUIEvent.OnDeleteCacheSearch -> {
             // Optimistic: remove now; DeleteFailed puts it back.
@@ -71,6 +76,8 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
         is WeatherUIEvent.WeatherFailed ->
             if (event.requestId != state.requestId) Next(state)
             else Next(state.copy(loadState = LoadState.Error(event.message), pendingSave = null))
+
+        is WeatherUIEvent.TemperatureStyleChanged -> Next(state.copy(largeTemperature = event.large))
 
         is WeatherUIEvent.HistoryChanged -> Next(state.copy(cacheSearch = event.items))
 

@@ -53,6 +53,8 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.sqlite.framework)
+    // Settings
+    implementation(libs.androidx.datastore.preferences)
 
     implementation(libs.io.ktor.client.core)
     implementation(libs.io.ktor.client.cio)

@@ -3,7 +3,9 @@ package al.bruno.weather.presentation.weather
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import al.bruno.weather.presentation.weather.component.TemperatureStyleButton
 import al.bruno.weather.presentation.weather.component.WeatherComponent
+import al.bruno.weather.presentation.weather.component.WeatherDetailsComponent
 import al.bruno.weather.presentation.weather.preview.WeatherUIStatePreviewProvider
 import al.bruno.presentation.ui.R
 import al.bruno.weather.presentation.model.LoadState
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.SnackbarDuration
@@ -29,6 +32,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
@@ -112,7 +116,7 @@ private fun WeatherContent(
             val isLoading = state is LoadState.Loading
             val loadingText = stringResource(R.string.loading)
             if (isLoading && weatherUIState.weatherUiModel == null) {
-                LoadingContentComponent(text = loadingText)
+                LoadingContentComponent(text = loadingText, largeTemperature = weatherUIState.largeTemperature)
                 return
             }
             // Stays in place while the next city loads, so the old weather blurs instead of vanishing
@@ -141,6 +145,12 @@ private fun WeatherContent(
                         )
                     },
                     onDismiss = { processWeatherUIEvent(WeatherUIEvent.OnSearchDismissed) },
+                    closedTrailingIcon = {
+                        TemperatureStyleButton(
+                            largeTemperature = weatherUIState.largeTemperature,
+                            onClick = { processWeatherUIEvent(WeatherUIEvent.OnToggleTemperatureStyle) },
+                        )
+                    },
                     placeholder = { Text(text = stringResource(id = R.string.search)) },
                     contentDescription = stringResource(id = R.string.search),
                     shape = RoundedCornerShape(8.dp),
@@ -153,7 +163,11 @@ private fun WeatherContent(
                             })
                     }
                 )
+                // A new city starts at the top
+                val listState = rememberLazyListState()
+                LaunchedEffect(weatherUIState.weatherUiModel?.id) { listState.scrollToItem(0) }
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .fillMaxSize()
                         .weight(1f)
@@ -165,11 +179,14 @@ private fun WeatherContent(
                         .padding(12.dp)
                         .padding(top = 8.dp),
                     contentPadding = PaddingValues(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(24.dp),
                 ) {
                     item {
                         weatherUIState.weatherUiModel?.let { weatherUiModel ->
-                            WeatherComponent(weatherUiModel = weatherUiModel)
+                            WeatherComponent(
+                                weatherUiModel = weatherUiModel,
+                                largeTemperature = weatherUIState.largeTemperature,
+                            )
                         } ?: run {
                             ErrorContentComponent(
                                 onRetry = {
@@ -199,6 +216,9 @@ private fun WeatherContent(
                                 errorButton = stringResource(R.string.re_try)
                             )
                         }
+                    }
+                    weatherUIState.weatherUiModel?.let { weatherUiModel ->
+                        item { WeatherDetailsComponent(weatherUiModel = weatherUiModel) }
                     }
                 }
             }

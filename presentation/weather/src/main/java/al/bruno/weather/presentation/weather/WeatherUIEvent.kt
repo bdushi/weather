@@ -17,6 +17,8 @@ sealed interface WeatherUIEvent : UIEvent {
     data class OnSelectedItems(val query: String) : WeatherUIEvent
     data object OnClear : WeatherUIEvent
     data object OnRetry : WeatherUIEvent
+    /** Switch between the large and the compact temperature. */
+    data object OnToggleTemperatureStyle : WeatherUIEvent
     data class OnDeleteCacheSearch(val item: CacheSearchUiModel) : WeatherUIEvent
 
     // ---- Results: sent only by the executor (WeatherViewModel), never by the UI ----
@@ -29,6 +31,7 @@ sealed interface WeatherUIEvent : UIEvent {
         val forecast: ForecastUiModel,
     ) : WeatherUIEvent
     data class WeatherFailed(val requestId: Long, val message: String?) : WeatherUIEvent
+    data class TemperatureStyleChanged(val large: Boolean) : WeatherUIEvent
     data class HistoryChanged(val items: List<CacheSearchUiModel>) : WeatherUIEvent
     data class HistoryFailed(val message: String?) : WeatherUIEvent
     data class DeleteFailed(val item: CacheSearchUiModel, val message: String?) : WeatherUIEvent

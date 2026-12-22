@@ -34,12 +34,19 @@ internal object PreviewData {
         wind = WindUiModel(speed = 3.5, deg = 180),
         clouds = CloudsUiModel(all = 75),
         dt = time,
-        sys = SysUiModel(country = "AL"),
+        sys = SysUiModel(
+            country = "AL",
+            sunrise = time.withHour(6).withMinute(5),
+            sunset = time.withHour(15).withMinute(42),
+        ),
         timezone = 3600,
         id = 1,
         name = "Tirana",
         cod = 200,
     )
+
+    /** Longest temperature text, and no visibility. */
+    val coldWeather = weather.copy(main = main(temp = -12.0), visibility = null)
 
     val forecast = ForecastUiModel(
         cod = "200",

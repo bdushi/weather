@@ -3,6 +3,10 @@ package al.bruno.weather.data.di
 import al.bruno.weather.data.local.AppDatabase
 import al.bruno.weather.data.local.dao.SearchDao
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import org.koin.core.annotation.ComponentScan
@@ -28,4 +32,8 @@ class LocalModule {
     fun engagementDao(database: AppDatabase): SearchDao {
         return database.searchDao()
     }
+
+    @Single(createdAtStart = false)
+    fun settingsDataStore(context: Context): DataStore<Preferences> =
+        PreferenceDataStoreFactory.create { context.preferencesDataStoreFile("settings") }
 }
