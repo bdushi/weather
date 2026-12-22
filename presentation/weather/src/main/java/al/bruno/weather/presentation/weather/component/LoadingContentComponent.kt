@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,7 +32,8 @@ import androidx.compose.ui.unit.dp
 @Composable
 internal fun LoadingContentComponent(
     text: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    largeTemperature: Boolean = true
 ) {
     Column(
         modifier = modifier
@@ -52,45 +51,31 @@ internal fun LoadingContentComponent(
             // Current weather
             Row(
                 modifier = Modifier
-                    .padding(top = 24.dp)
+                    .padding(top = 20.dp)
                     .fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Placeholder(Modifier.size(width = 150.dp, height = 24.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                        Placeholder(Modifier.size(72.dp))
-                        Placeholder(Modifier.size(72.dp))
-                    }
-                    Placeholder(Modifier.size(width = 150.dp, height = 16.dp))
-                }
-                Spacer(Modifier.weight(1f))
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Placeholder(Modifier.size(width = 64.dp, height = 24.dp))
-                    Placeholder(Modifier.size(width = 112.dp, height = 16.dp))
-                }
+                Placeholder(Modifier.size(width = 160.dp, height = 24.dp))
+                Placeholder(Modifier.size(64.dp))
             }
-            // Forecast
             Placeholder(
                 Modifier
-                    .padding(top = 24.dp, bottom = 12.dp)
-                    .size(width = 110.dp, height = 24.dp)
+                    .padding(vertical = if (largeTemperature) 24.dp else 8.dp)
+                    .size(width = if (largeTemperature) 200.dp else 100.dp, height = if (largeTemperature) 136.dp else 56.dp)
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                repeat(4) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Placeholder(Modifier.size(width = 32.dp, height = 16.dp))
-                        Placeholder(Modifier.fillMaxWidth().aspectRatio(1f))
-                        Placeholder(Modifier.size(width = 48.dp, height = 16.dp))
-                    }
+            Placeholder(Modifier.size(width = 130.dp, height = 18.dp))
+            Placeholder(Modifier.padding(top = 8.dp).size(width = 160.dp, height = 18.dp))
+            // Forecast
+            Placeholder(Modifier.padding(top = 36.dp, bottom = 16.dp).size(width = 80.dp, height = 16.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                repeat(5) {
+                    Placeholder(Modifier.weight(1f).height(96.dp))
                 }
+            }
+            // Details
+            repeat(4) {
+                Placeholder(Modifier.padding(top = 28.dp).fillMaxWidth().height(18.dp))
             }
         }
     }

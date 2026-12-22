@@ -3,7 +3,16 @@ package al.bruno.weather.presentation.weather
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import al.bruno.weather.presentation.weather.component.TemperatureStyleButton
 import al.bruno.weather.presentation.weather.component.WeatherComponent
+import al.bruno.weather.presentation.weather.component.WeatherDetailsComponent
+import al.bruno.weather.presentation.weather.component.moments
+import al.bruno.weather.presentation.weather.component.selectedStep
+import al.bruno.weather.presentation.model.ForecastUiModel
+import al.bruno.weather.presentation.model.WeatherUiModel
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import al.bruno.weather.presentation.weather.preview.WeatherUIStatePreviewProvider
 import al.bruno.presentation.ui.R
 import al.bruno.weather.presentation.model.LoadState
@@ -22,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.SnackbarDuration
@@ -112,7 +122,7 @@ private fun WeatherContent(
             val isLoading = state is LoadState.Loading
             val loadingText = stringResource(R.string.loading)
             if (isLoading && weatherUIState.weatherUiModel == null) {
-                LoadingContentComponent(text = loadingText)
+                LoadingContentComponent(text = loadingText, largeTemperature = weatherUIState.largeTemperature)
                 return
             }
             // Stays in place while the next city loads, so the old weather blurs instead of vanishing
@@ -141,6 +151,12 @@ private fun WeatherContent(
                         )
                     },
                     onDismiss = { processWeatherUIEvent(WeatherUIEvent.OnSearchDismissed) },
+                    closedTrailingIcon = {
+                        TemperatureStyleButton(
+                            largeTemperature = weatherUIState.largeTemperature,
+                            onClick = { processWeatherUIEvent(WeatherUIEvent.OnToggleTemperatureStyle) },
+                        )
+                    },
                     placeholder = { Text(text = stringResource(id = R.string.search)) },
                     contentDescription = stringResource(id = R.string.search),
                     shape = RoundedCornerShape(8.dp),
@@ -153,56 +169,67 @@ private fun WeatherContent(
                             })
                     }
                 )
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .weight(1f)
-                        .then(
-                            if (isLoading) Modifier.progressSemantics().semantics { contentDescription = loadingText }
-                            else Modifier
+                val weather = weatherUIState.weatherUiModel
+                val forecast = weatherUIState.forecastUiModel
+                if (weather == null || forecast == null) {
+                    ErrorContentComponent(
+                        onRetry = { processWeatherUIEvent(WeatherUIEvent.OnRetry) },
+                        errorMessages = stringResource(R.string.general_error_message),
+                        errorButton = stringResource(R.string.re_try)
+                    )
+                } else {
+                    // A new city starts at the top, and at now
+                    key(weather.id) {
+                        WeatherDetails(
+                            weather = weather,
+                            forecast = forecast,
+                            largeTemperature = weatherUIState.largeTemperature,
+                            modifier = Modifier
+                                .weight(1f)
+                                .then(
+                                    if (isLoading) Modifier.progressSemantics().semantics { contentDescription = loadingText }
+                                    else Modifier
+                                )
+                                .loadingBlur(isLoading)
                         )
-                        .loadingBlur(isLoading)
-                        .padding(12.dp)
-                        .padding(top = 8.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    item {
-                        weatherUIState.weatherUiModel?.let { weatherUiModel ->
-                            WeatherComponent(weatherUiModel = weatherUiModel)
-                        } ?: run {
-                            ErrorContentComponent(
-                                onRetry = {
-                                    processWeatherUIEvent(
-                                        WeatherUIEvent.OnRetry
-                                    )
-                                },
-                                errorMessages = stringResource(R.string.general_error_message),
-                                errorButton = stringResource(R.string.re_try)
-                            )
-                        }
-                    }
-                    item {
-                        weatherUIState.forecastUiModel?.let { forecastUiModel ->
-                            // A new city starts at the beginning of its forecast
-                            key(forecastUiModel.city.id) {
-                                ForecastComponent(forecastUiModel = forecastUiModel)
-                            }
-                        } ?: run {
-                            ErrorContentComponent(
-                                onRetry = {
-                                    processWeatherUIEvent(
-                                        WeatherUIEvent.OnRetry
-                                    )
-                                },
-                                errorMessages = stringResource(R.string.general_error_message),
-                                errorButton = stringResource(R.string.re_try)
-                            )
-                        }
                     }
                 }
             }
         }
+    }
+}
+
+/** Everything below the search bar. Scrolling the forecast row changes the time the rest shows. */
+@Composable
+private fun WeatherDetails(
+    weather: WeatherUiModel,
+    forecast: ForecastUiModel,
+    largeTemperature: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val moments = remember(weather, forecast) { moments(weather, forecast) }
+    val forecastState = rememberLazyListState()
+    val selected by remember(moments) {
+        derivedStateOf { moments[forecastState.selectedStep.coerceIn(moments.indices)] }
+    }
+    val scope = rememberCoroutineScope()
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(12.dp)
+            .padding(top = 8.dp),
+        contentPadding = PaddingValues(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        item {
+            WeatherComponent(
+                moment = selected,
+                largeTemperature = largeTemperature,
+                onBackToNow = { scope.launch { forecastState.animateScrollToItem(0) } },
+            )
+        }
+        item { ForecastComponent(moments = moments, listState = forecastState) }
+        item { WeatherDetailsComponent(weatherUiModel = weather, moment = selected) }
     }
 }
 

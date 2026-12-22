@@ -10,13 +10,13 @@ import coil3.annotation.ExperimentalCoilApi
 import coil3.compose.AsyncImagePreviewHandler
 import coil3.compose.LocalAsyncImagePreviewHandler
 
-/** Theme for `@Preview` functions: fixed colors, and a gray box in place of network images. */
+/** Theme for `@Preview` functions: the app theme, with a gray box in place of network images. */
 @OptIn(ExperimentalCoilApi::class)
 @Composable
 fun WeatherPreviewTheme(content: @Composable () -> Unit) {
     val imageHandler = AsyncImagePreviewHandler { ColorImage(Color.LTGRAY, width = 200, height = 200) }
     CompositionLocalProvider(LocalAsyncImagePreviewHandler provides imageHandler) {
-        WeatherTheme(dynamicColor = false) {
+        WeatherTheme {
             Surface(content = content)
         }
     }

@@ -6,44 +6,29 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-// Set of Material typography styles to start with
-val Typography = Typography(
-    bodyLarge = TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.Normal,
-        fontSize = 16.sp,
-        lineHeight = 24.sp,
-        letterSpacing = 0.5.sp,
-    ),
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.5.sp,
-    ),
-    titleMedium = TextStyle(
-        fontFamily = FontFamily.Monospace,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 20.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.5.sp,
-    )
+/** The one font of the app. Change it here to change it everywhere. */
+private val AppFont = FontFamily.Monospace
 
-    /* Other default text styles to override
-    titleLarge = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Normal,
-        fontSize = 22.sp,
-        lineHeight = 28.sp,
-        letterSpacing = 0.sp
-    ),
-    labelSmall = TextStyle(
-        fontFamily = FontFamily.Default,
-        fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 16.sp,
-        letterSpacing = 0.5.sp
+private fun TextStyle.mono(weight: FontWeight? = fontWeight) =
+    copy(fontFamily = AppFont, fontWeight = weight, letterSpacing = 0.sp)
+
+/** Material's default sizes, all in [AppFont]. */
+internal val Typography = Typography().run {
+    copy(
+        displayLarge = displayLarge.mono(),
+        displayMedium = displayMedium.mono(),
+        displaySmall = displaySmall.mono(),
+        headlineLarge = headlineLarge.mono(),
+        headlineMedium = headlineMedium.mono(),
+        headlineSmall = headlineSmall.mono(),
+        titleLarge = titleLarge.mono(FontWeight.SemiBold),
+        titleMedium = titleMedium.mono(FontWeight.SemiBold),
+        titleSmall = titleSmall.mono(),
+        bodyLarge = bodyLarge.mono(),
+        bodyMedium = bodyMedium.mono(),
+        bodySmall = bodySmall.mono(),
+        labelLarge = labelLarge.mono(),
+        labelMedium = labelMedium.mono(),
+        labelSmall = labelSmall.mono(),
     )
-    */
-)
+}

@@ -1,102 +1,159 @@
 package al.bruno.weather.presentation.weather.component
 
-import al.bruno.weather.presentation.weather.preview.PreviewData
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import al.bruno.weather.presentation.weather.R
-import al.bruno.weather.presentation.model.WeatherUiModel
-import androidx.compose.foundation.layout.Arrangement
+import al.bruno.weather.presentation.weather.preview.PreviewData
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
 
+/** The current weather, with either a very large or a compact temperature. */
 @Composable
 internal fun WeatherComponent(
-    weatherUiModel: WeatherUiModel,
+    moment: WeatherMoment,
+    largeTemperature: Boolean,
+    onBackToNow: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Counts up or down to the new value while scrubbing through the forecast
+    val temperature by animateIntAsState(moment.main.temp.roundToInt(), tween(300), label = "temperature")
+    AnimatedContent(
+        targetState = largeTemperature,
+        label = "temperatureStyle",
+        modifier = modifier.clickable(
+            enabled = !moment.isNow,
+            interactionSource = null,
+            indication = null,
+            onClickLabel = stringResource(R.string.back_to_now),
+            onClick = onBackToNow
+        )
+    ) { large ->
+        if (large) LargeWeather(moment, temperature) else CompactWeather(moment, temperature)
+    }
+}
+
+/** Built around one very large temperature. */
+@Composable
+private fun LargeWeather(moment: WeatherMoment, temperature: Int) {
+    val condition = moment.condition
+    val main = moment.main
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                SectionLabel(moment.time ?: stringResource(R.string.now))
+                Text(
+                    text = condition.description.replaceFirstChar { it.uppercase() },
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
+            WeatherIcon(condition, Modifier.size(72.dp))
+        }
+        // Shrinks to stay on one line, e.g. for "-12°" or large system font sizes
+        Text(
+            text = "$temperature\u00B0",
+            autoSize = TextAutoSize.StepBased(minFontSize = 56.sp, maxFontSize = 168.sp, stepSize = 4.sp),
+            maxLines = 1,
+            softWrap = false,
+            style = MaterialTheme.typography.displayLarge.copy(
+                fontWeight = FontWeight.Light,
+                lineHeight = 1.1.em,
+                letterSpacing = (-0.05).em
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            text = stringResource(R.string.feels_like, main.feelsLike.toDegrees()),
+            style = MaterialTheme.typography.bodyLarge
+        )
+        Text(
+            text = stringResource(R.string.high_low, main.tempMax.toDegrees(), main.tempMin.toDegrees()),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+/** The older style: a smaller temperature with the icon beside it. */
+@Composable
+private fun CompactWeather(moment: WeatherMoment, temperature: Int) {
+    val condition = moment.condition
+    val main = moment.main
     Row(
-        modifier = modifier
-            .padding(top = 12.dp)
-            .fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-        ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                modifier = Modifier.fillMaxWidth(),
-                text = stringResource(R.string.weather_now),
+                text = moment.time ?: stringResource(R.string.weather_now),
                 style = MaterialTheme.typography.titleLarge
             )
             Row(
-                modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                modifier = Modifier.padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    text = "${weatherUiModel.main.temp.toInt()}\u00B0",
+                    text = "$temperature\u00B0",
+                    maxLines = 1,
+                    softWrap = false,
                     style = MaterialTheme.typography.displayLarge
                 )
-                AsyncImage(
-                    alignment = Alignment.Center,
-                    model = "https://openweathermap.org/img/wn/${weatherUiModel.weather.first().icon}@4x.png",
-                    contentDescription = weatherUiModel.weather.first().description,
-                    modifier = Modifier.weight(1f),
-                )
+                WeatherIcon(condition, Modifier.size(72.dp))
             }
-            Row {
-                Text(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    text = "High: ${weatherUiModel.main.tempMax.toInt()}\u00B0",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-                Text(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    text = "Low: ${weatherUiModel.main.tempMin.toInt()}\u00B0",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .weight(1f),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.Center
-        ) {
             Text(
-                text = weatherUiModel.weather.first().main,
+                text = stringResource(R.string.high_low, main.tempMax.toDegrees(), main.tempMin.toDegrees()),
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                text = condition.main,
                 style = MaterialTheme.typography.titleLarge
             )
-            Text(
-                text = "Feels Like: ${weatherUiModel.main.feelsLike.toInt()}\u00B0",
-            )
+            Text(text = stringResource(R.string.feels_like, main.feelsLike.toDegrees()))
         }
     }
 }
 
 @PreviewLightDark
 @Composable
-private fun WeatherComponentPreview() {
+private fun LargeWeatherPreview() {
     WeatherPreviewTheme {
-        WeatherComponent(weatherUiModel = PreviewData.weather)
+        WeatherComponent(moment = PreviewData.weather.toMoment(), onBackToNow = {}, largeTemperature = true)
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun LargeWeatherColdPreview() {
+    WeatherPreviewTheme {
+        WeatherComponent(moment = PreviewData.coldWeather.toMoment(), onBackToNow = {}, largeTemperature = true)
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun CompactWeatherColdPreview() {
+    WeatherPreviewTheme {
+        WeatherComponent(moment = PreviewData.coldWeather.toMoment(), onBackToNow = {}, largeTemperature = false)
     }
 }

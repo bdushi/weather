@@ -20,6 +20,8 @@ internal object PreviewData {
     private val condition =
         ConditionUiModel(id = 500, main = "Rain", description = "light rain", icon = "10d")
 
+    private val snow = ConditionUiModel(id = 601, main = "Snow", description = "snow", icon = "13d")
+
     val searches = listOf(
         CacheSearchUiModel(id = 1, query = "Tirana"),
         CacheSearchUiModel(id = 2, query = "Rome"),
@@ -34,12 +36,19 @@ internal object PreviewData {
         wind = WindUiModel(speed = 3.5, deg = 180),
         clouds = CloudsUiModel(all = 75),
         dt = time,
-        sys = SysUiModel(country = "AL"),
+        sys = SysUiModel(
+            country = "AL",
+            sunrise = time.withHour(6).withMinute(5),
+            sunset = time.withHour(15).withMinute(42),
+        ),
         timezone = 3600,
         id = 1,
         name = "Tirana",
         cod = 200,
     )
+
+    /** Longest temperature text, and no visibility. */
+    val coldWeather = weather.copy(main = main(temp = -12.0), visibility = null)
 
     val forecast = ForecastUiModel(
         cod = "200",
@@ -50,7 +59,7 @@ internal object PreviewData {
             ForecastWeatherUiModel(
                 dt = dt,
                 main = main(temp = 8.0 + index),
-                weather = listOf(condition),
+                weather = listOf(if (index % 2 == 0) condition else snow),
                 clouds = CloudsUiModel(all = 75),
                 wind = WindUiModel(speed = 3.5, deg = 180),
                 visibility = 10_000,
