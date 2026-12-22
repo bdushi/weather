@@ -7,7 +7,7 @@ data class Weather(
     val weather: List<Condition>,
     val base: String,
     val main: Main,
-    val visibility: Int,
+    val visibility: Int?,
     val wind: Wind,
     val clouds: Clouds,
     val dt: LocalDateTime,

@@ -4,7 +4,6 @@ plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.com.google.devtools.ksp)
     alias(libs.plugins.kotlin.serialization)
-    alias(libs.plugins.com.google.gms.google.services)
     alias(libs.plugins.google.secrets)
     alias(libs.plugins.koin.compiler)
 }
@@ -12,7 +11,7 @@ plugins {
 android {
     namespace = "al.bruno.weather.data"
     compileSdk = 37
-    compileSdkMinor = 1
+    compileSdkMinor = 2
 
     defaultConfig {
         minSdk = 26
@@ -53,7 +52,7 @@ dependencies {
     // Room
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.room.runtime)
-    implementation(libs.androidx.room.ktx)
+    implementation(libs.androidx.sqlite.framework)
 
     implementation(libs.io.ktor.client.core)
     implementation(libs.io.ktor.client.cio)

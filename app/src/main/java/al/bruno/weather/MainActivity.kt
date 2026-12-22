@@ -1,8 +1,7 @@
 package al.bruno.weather
 
-import al.bruno.presentation.ui.R
 import al.bruno.weather.presentation.ui.theme.WeatherTheme
-import al.bruno.weather.presentation.weather.WeatherScreen
+import al.bruno.weather.presentation.weather.WeatherRootScreen
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -175,7 +174,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             WeatherTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    WeatherScreen(
+                    WeatherRootScreen(
                         modifier = Modifier.padding(innerPadding)
                     )
                 }

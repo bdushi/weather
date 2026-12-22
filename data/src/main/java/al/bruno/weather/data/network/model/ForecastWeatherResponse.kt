@@ -13,7 +13,7 @@ data class ForecastWeatherResponse(
     val weather: List<ConditionResponse>,
     val clouds: CloudsResponse,
     val wind: WindResponse,
-    val visibility: Int,
+    val visibility: Int? = null,
     val pop: Double,
     @SerialName("dt_txt")
     val dtTxt: String

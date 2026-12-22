@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "al.bruno.weather.core.logging"
     compileSdk = 37
-    compileSdkMinor = 1
+    compileSdkMinor = 2
 
     defaultConfig {
         minSdk = 26

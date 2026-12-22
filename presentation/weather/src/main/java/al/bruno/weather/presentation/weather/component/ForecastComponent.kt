@@ -1,6 +1,10 @@
-package al.bruno.weather.presentation.ui
+package al.bruno.weather.presentation.weather.component
 
-import al.bruno.presentation.ui.R
+import al.bruno.weather.presentation.ui.scrollEdgeBlur
+import al.bruno.weather.presentation.weather.preview.PreviewData
+import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import al.bruno.weather.presentation.weather.R
 import al.bruno.weather.presentation.model.ForecastUiModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -8,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -20,7 +25,7 @@ import coil3.compose.AsyncImage
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun ForecastComponent(
+internal fun ForecastComponent(
     modifier: Modifier = Modifier,
     forecastUiModel: ForecastUiModel
 ) {
@@ -34,8 +39,10 @@ fun ForecastComponent(
             text = stringResource(R.string.forecast),
             style = MaterialTheme.typography.titleLarge
         )
+        val listState = rememberLazyListState()
         LazyRow(
-            modifier = modifier,
+            state = listState,
+            modifier = modifier.scrollEdgeBlur(listState),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             itemsIndexed(
@@ -67,5 +74,13 @@ fun ForecastComponent(
                 }
             }
         }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun ForecastComponentPreview() {
+    WeatherPreviewTheme {
+        ForecastComponent(forecastUiModel = PreviewData.forecast)
     }
 }

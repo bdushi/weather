@@ -20,7 +20,7 @@ data class WeatherResponse(
     val main: MainResponse,
 
     @SerialName("visibility")
-    val visibility: Int,
+    val visibility: Int? = null,
 
     @SerialName("wind")
     val wind: WindResponse,

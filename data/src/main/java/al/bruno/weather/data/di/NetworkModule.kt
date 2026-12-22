@@ -1,5 +1,6 @@
 package al.bruno.weather.data.di
 
+import al.bruno.weather.data.BuildConfig
 import al.bruno.weather.data.serialization.LocalDateTimeSerialization
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
@@ -41,7 +42,8 @@ class NetworkModule {
                 }
             }
             install(Logging) {
-                level = LogLevel.ALL
+                // Full logs include the API key, so never log in release builds
+                level = if (BuildConfig.DEBUG) LogLevel.ALL else LogLevel.NONE
                 logger = Logger.ANDROID
             }
             install(ContentNegotiation) {

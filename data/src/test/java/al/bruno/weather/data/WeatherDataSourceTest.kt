@@ -73,7 +73,23 @@ class WeatherDataSourceTest {
         assertEquals("Clear", result.list.first().weather.first().main)
     }
 
-    private val weatherJson = """
+    // The API leaves visibility out for some cities and times
+    @Test
+    fun `weather without visibility is parsed`() = runTest {
+        weatherJson = weatherJson.replace("\"visibility\": 10000,", "")
+        val result = dataSource.weather(mapOf("q" to "oslo"))
+        assertEquals(null, result.visibility)
+        assertEquals("Piqeras", result.name)
+    }
+
+    @Test
+    fun `forecast with visibility missing in one entry is parsed`() = runTest {
+        forecastJson = forecastJson.replaceFirst("\"visibility\": 10000,", "")
+        val result = dataSource.forecast(mapOf("q" to "oslo"))
+        assertEquals(listOf(null, 10000), result.list.map { it.visibility })
+    }
+
+    private var weatherJson = """
         {
           "coord": {"lon": 19.8905, "lat": 40.0163},
           "weather": [{"id":800,"main":"Clear","description":"clear sky","icon":"01d"}],
@@ -91,7 +107,7 @@ class WeatherDataSourceTest {
         }
     """.trimIndent()
 
-    private val forecastJson = """
+    private var forecastJson = """
         {
           "cod": "200",
           "message": 0,

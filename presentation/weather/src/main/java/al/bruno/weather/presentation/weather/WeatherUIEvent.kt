@@ -12,6 +12,8 @@ sealed interface WeatherUIEvent : UIEvent {
     data object Started : WeatherUIEvent
     data class Search(val query: String) : WeatherUIEvent
     data class OnQueryChange(val query: String) : WeatherUIEvent
+    /** The search was closed without searching. */
+    data object OnSearchDismissed : WeatherUIEvent
     data class OnSelectedItems(val query: String) : WeatherUIEvent
     data object OnClear : WeatherUIEvent
     data object OnRetry : WeatherUIEvent

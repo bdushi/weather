@@ -1,5 +1,7 @@
 package al.bruno.weather.presentation.ui
 
+import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -38,5 +40,13 @@ fun ErrorContentComponent(
                 )
             }
         }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun ErrorContentComponentPreview() {
+    WeatherPreviewTheme {
+        ErrorContentComponent(onRetry = {}, errorMessages = "No internet connection", errorButton = "Re-Try", modifier = Modifier.height(200.dp))
     }
 }

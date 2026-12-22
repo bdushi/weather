@@ -1,14 +1,19 @@
 package al.bruno.weather.presentation.weather
 
-import WeatherComponent
+import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import al.bruno.weather.presentation.weather.component.WeatherComponent
+import al.bruno.weather.presentation.weather.preview.WeatherUIStatePreviewProvider
 import al.bruno.presentation.ui.R
 import al.bruno.weather.presentation.model.LoadState
-import al.bruno.weather.presentation.ui.ContactItem
+import al.bruno.weather.presentation.weather.component.ContactItem
 import al.bruno.weather.presentation.ui.ErrorContentComponent
-import al.bruno.weather.presentation.ui.ForecastComponent
+import al.bruno.weather.presentation.weather.component.ForecastComponent
 import al.bruno.weather.presentation.ui.HandleEffects
-import al.bruno.weather.presentation.ui.LoadingContentComponent
-import al.bruno.weather.presentation.ui.SearchEngine
+import al.bruno.weather.presentation.weather.component.LoadingContentComponent
+import al.bruno.weather.presentation.weather.component.SearchEngine
+import al.bruno.weather.presentation.ui.loadingBlur
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,24 +22,28 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 
+/** Connects [WeatherViewModel] to [WeatherUIScreen]. Everything visible lives in [WeatherUIScreen]. */
 @Composable
-fun WeatherScreen(
+fun WeatherRootScreen(
     modifier: Modifier = Modifier,
     weatherViewModel: WeatherViewModel = koinViewModel(),
 ) {
@@ -52,10 +61,26 @@ fun WeatherScreen(
         }
     }
 
+    WeatherUIScreen(
+        weatherUIState = weatherUIState,
+        processWeatherUIEvent = weatherViewModel::sendEvent,
+        modifier = modifier,
+        snackbarHostState = snackbarHostState,
+    )
+}
+
+/** Stateless weather screen: draws [weatherUIState] and reports user actions, so it can be previewed. */
+@Composable
+fun WeatherUIScreen(
+    weatherUIState: WeatherUIState,
+    processWeatherUIEvent: (WeatherUIEvent) -> Unit,
+    modifier: Modifier = Modifier,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+) {
     Box(modifier = modifier.fillMaxSize()) {
-        WeatherComponent(
+        WeatherContent(
             weatherUIState = weatherUIState,
-            processWeatherUIEvent = weatherViewModel::sendEvent,
+            processWeatherUIEvent = processWeatherUIEvent,
         )
         SnackbarHost(
             hostState = snackbarHostState,
@@ -64,9 +89,8 @@ fun WeatherScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun WeatherComponent(
+private fun WeatherContent(
     weatherUIState: WeatherUIState,
     processWeatherUIEvent: (WeatherUIEvent) -> Unit,
     modifier: Modifier = Modifier
@@ -84,21 +108,22 @@ fun WeatherComponent(
             )
         }
 
-        is LoadState.Loading -> {
-            LoadingContentComponent(
-                text = stringResource(R.string.loading)
-            )
-        }
-
-        is LoadState.Success -> {
+        LoadState.Loading, LoadState.Success -> {
+            val isLoading = state is LoadState.Loading
+            val loadingText = stringResource(R.string.loading)
+            if (isLoading && weatherUIState.weatherUiModel == null) {
+                LoadingContentComponent(text = loadingText)
+                return
+            }
+            // Stays in place while the next city loads, so the old weather blurs instead of vanishing
             Column(
                 modifier = modifier
-                    .padding(12.dp)
                     .fillMaxSize()
             ) {
                 SearchEngine(
                     query = weatherUIState.query,
                     itemsList = weatherUIState.cacheSearch,
+                    closeKey = weatherUIState.requestId,
                     modifier = Modifier.fillMaxWidth(),
                     onQueryChange = { query ->
                         processWeatherUIEvent(
@@ -115,6 +140,7 @@ fun WeatherComponent(
                             WeatherUIEvent.OnSelectedItems(query.query)
                         )
                     },
+                    onDismiss = { processWeatherUIEvent(WeatherUIEvent.OnSearchDismissed) },
                     placeholder = { Text(text = stringResource(id = R.string.search)) },
                     contentDescription = stringResource(id = R.string.search),
                     shape = RoundedCornerShape(8.dp),
@@ -125,11 +151,18 @@ fun WeatherComponent(
                                     WeatherUIEvent.OnDeleteCacheSearch(it)
                                 )
                             })
-                    })
+                    }
+                )
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()
                         .weight(1f)
+                        .then(
+                            if (isLoading) Modifier.progressSemantics().semantics { contentDescription = loadingText }
+                            else Modifier
+                        )
+                        .loadingBlur(isLoading)
+                        .padding(12.dp)
                         .padding(top = 8.dp),
                     contentPadding = PaddingValues(bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -151,7 +184,10 @@ fun WeatherComponent(
                     }
                     item {
                         weatherUIState.forecastUiModel?.let { forecastUiModel ->
-                            ForecastComponent(forecastUiModel = forecastUiModel)
+                            // A new city starts at the beginning of its forecast
+                            key(forecastUiModel.city.id) {
+                                ForecastComponent(forecastUiModel = forecastUiModel)
+                            }
                         } ?: run {
                             ErrorContentComponent(
                                 onRetry = {
@@ -167,5 +203,18 @@ fun WeatherComponent(
                 }
             }
         }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun WeatherUIScreenPreview(
+    @PreviewParameter(WeatherUIStatePreviewProvider::class) weatherUIState: WeatherUIState,
+) {
+    WeatherPreviewTheme {
+        WeatherUIScreen(
+            weatherUIState = weatherUIState,
+            processWeatherUIEvent = {},
+        )
     }
 }
