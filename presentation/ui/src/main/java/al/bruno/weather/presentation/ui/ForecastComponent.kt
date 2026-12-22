@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,8 +38,10 @@ fun ForecastComponent(
             text = stringResource(R.string.forecast),
             style = MaterialTheme.typography.titleLarge
         )
+        val listState = rememberLazyListState()
         LazyRow(
-            modifier = modifier,
+            state = listState,
+            modifier = modifier.scrollEdgeBlur(listState),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             itemsIndexed(

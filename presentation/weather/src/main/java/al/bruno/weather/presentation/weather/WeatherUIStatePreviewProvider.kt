@@ -14,7 +14,13 @@ internal class WeatherUIStatePreviewProvider : PreviewParameterProvider<WeatherU
             loadState = LoadState.Success,
             cacheSearch = PreviewData.searches,
         ),
-        "Loading" to WeatherUIState(loadState = LoadState.Loading),
+        "First load" to WeatherUIState(loadState = LoadState.Loading),
+        "Loading next city" to WeatherUIState(
+            query = "Rome",
+            weatherUiModel = PreviewData.weather,
+            forecastUiModel = PreviewData.forecast,
+            loadState = LoadState.Loading,
+        ),
         "Error" to WeatherUIState(loadState = LoadState.Error("No internet connection")),
     )
 
