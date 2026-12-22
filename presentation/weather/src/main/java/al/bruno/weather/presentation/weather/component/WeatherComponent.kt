@@ -7,7 +7,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
@@ -62,7 +60,7 @@ private fun LargeWeather(moment: WeatherMoment, temperature: Int) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                MomentLabel(moment)
+                SectionLabel(moment.time ?: stringResource(R.string.now))
                 Text(
                     text = condition.description.replaceFirstChar { it.uppercase() },
                     style = MaterialTheme.typography.titleLarge
@@ -92,21 +90,6 @@ private fun LargeWeather(moment: WeatherMoment, temperature: Int) {
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    }
-}
-
-/** "Now", or the selected time with a hint that a tap goes back. */
-@Composable
-private fun MomentLabel(moment: WeatherMoment) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionLabel(moment.time ?: stringResource(R.string.now))
-        if (!moment.isNow) {
-            Text(
-                text = stringResource(R.string.back_to_now),
-                style = MaterialTheme.typography.labelLarge,
-                textDecoration = TextDecoration.Underline
-            )
-        }
     }
 }
 
