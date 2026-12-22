@@ -1,7 +1,8 @@
-package al.bruno.weather.presentation.ui
+package al.bruno.weather.presentation.weather.component
 
+import al.bruno.weather.presentation.ui.SearchBarInput
 import al.bruno.presentation.ui.R
-import al.bruno.weather.presentation.ui.preview.PreviewData
+import al.bruno.weather.presentation.weather.preview.PreviewData
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import al.bruno.weather.presentation.model.CacheSearchUiModel
@@ -26,7 +27,7 @@ import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SearchEngine(
+internal fun SearchEngine(
     query: String,
     itemsList: List<CacheSearchUiModel>,
     modifier: Modifier = Modifier,

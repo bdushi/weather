@@ -1,6 +1,5 @@
 package al.bruno.weather
 
-import al.bruno.presentation.ui.R
 import al.bruno.weather.presentation.ui.theme.WeatherTheme
 import al.bruno.weather.presentation.weather.WeatherRootScreen
 import android.Manifest

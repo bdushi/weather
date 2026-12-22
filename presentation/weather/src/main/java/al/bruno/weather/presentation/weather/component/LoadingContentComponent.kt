@@ -1,5 +1,6 @@
-package al.bruno.weather.presentation.ui
+package al.bruno.weather.presentation.weather.component
 
+import al.bruno.weather.presentation.ui.breathingBlur
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +32,7 @@ import androidx.compose.ui.unit.dp
  * @param text not drawn; read out by screen readers.
  */
 @Composable
-fun LoadingContentComponent(
+internal fun LoadingContentComponent(
     text: String,
     modifier: Modifier = Modifier
 ) {

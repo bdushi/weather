@@ -1,6 +1,6 @@
-package al.bruno.weather.presentation.ui
+package al.bruno.weather.presentation.weather.component
 
-import al.bruno.weather.presentation.ui.preview.PreviewData
+import al.bruno.weather.presentation.weather.preview.PreviewData
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import al.bruno.presentation.ui.R
@@ -22,7 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Clear
 
 @Composable
-fun ContactItem(
+internal fun ContactItem(
     contact: CacheSearchUiModel,
     onClick: (CacheSearchUiModel) -> Unit,
     onDelete: (CacheSearchUiModel) -> Unit,

@@ -1,4 +1,4 @@
-package al.bruno.weather.presentation.ui.preview
+package al.bruno.weather.presentation.weather.preview
 
 import al.bruno.weather.presentation.model.CacheSearchUiModel
 import al.bruno.weather.presentation.model.CityUiModel
@@ -14,7 +14,7 @@ import al.bruno.weather.presentation.model.WindUiModel
 import java.time.LocalDateTime
 
 /** Fixed sample models for `@Preview` functions. Not used by the running app. */
-object PreviewData {
+internal object PreviewData {
     private val time: LocalDateTime = LocalDateTime.of(2026, 1, 15, 12, 0)
     private val coord = CoordUiModel(lon = 19.82, lat = 41.33)
     private val condition =

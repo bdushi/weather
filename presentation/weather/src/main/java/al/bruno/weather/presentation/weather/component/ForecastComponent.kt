@@ -1,9 +1,10 @@
-package al.bruno.weather.presentation.ui
+package al.bruno.weather.presentation.weather.component
 
-import al.bruno.weather.presentation.ui.preview.PreviewData
+import al.bruno.weather.presentation.ui.scrollEdgeBlur
+import al.bruno.weather.presentation.weather.preview.PreviewData
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import androidx.compose.ui.tooling.preview.PreviewLightDark
-import al.bruno.presentation.ui.R
+import al.bruno.weather.presentation.weather.R
 import al.bruno.weather.presentation.model.ForecastUiModel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,7 +25,7 @@ import coil3.compose.AsyncImage
 import java.time.format.DateTimeFormatter
 
 @Composable
-fun ForecastComponent(
+internal fun ForecastComponent(
     modifier: Modifier = Modifier,
     forecastUiModel: ForecastUiModel
 ) {

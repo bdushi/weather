@@ -46,7 +46,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel)
 
     implementation(libs.io.coil.compose)
-    implementation(libs.io.coil.network)
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
@@ -54,9 +53,7 @@ dependencies {
     implementation(libs.androidx.ui.tooling.preview)
     debugImplementation(libs.androidx.ui.tooling)
     implementation(libs.androidx.material3)
-    implementation(libs.androidx.material.icons)
     implementation(libs.androidx.lifecycle.runtime.compose)
-    implementation(project(":presentation:model"))
     implementation(project(":core:viewmodel"))
 
     testImplementation(libs.junit)
