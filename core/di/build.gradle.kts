@@ -8,7 +8,7 @@ plugins {
 android {
     namespace = "al.bruno.weather.core.di"
     compileSdk = 37
-    compileSdkMinor = 1
+    compileSdkMinor = 2
 
     defaultConfig {
         minSdk = 26

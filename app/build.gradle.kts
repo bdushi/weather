@@ -11,7 +11,7 @@ plugins {
 android {
     namespace = "al.bruno.weather"
     compileSdk = 37
-    compileSdkMinor = 1
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "al.bruno.weather"

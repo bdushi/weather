@@ -3,7 +3,8 @@ package al.bruno.weather.data.di
 import al.bruno.weather.data.local.AppDatabase
 import al.bruno.weather.data.local.dao.SearchDao
 import android.content.Context
-import androidx.room.Room
+import androidx.room3.Room
+import androidx.sqlite.driver.AndroidSQLiteDriver
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
@@ -15,11 +16,12 @@ import org.koin.core.annotation.Single
 class LocalModule {
     @Single(createdAtStart = false)
     fun appDatabase(context: Context): AppDatabase {
-        return Room.databaseBuilder(
+        return Room.databaseBuilder<AppDatabase>(
             context,
-            AppDatabase::class.java,
             "weather"
-        ).build()
+        )
+            .setDriver(AndroidSQLiteDriver())
+            .build()
     }
 
     @Single(createdAtStart = false)
