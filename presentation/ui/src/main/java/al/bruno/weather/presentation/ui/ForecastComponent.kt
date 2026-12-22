@@ -1,5 +1,8 @@
 package al.bruno.weather.presentation.ui
 
+import al.bruno.weather.presentation.ui.preview.PreviewData
+import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import al.bruno.presentation.ui.R
 import al.bruno.weather.presentation.model.ForecastUiModel
 import androidx.compose.foundation.layout.Arrangement
@@ -67,5 +70,13 @@ fun ForecastComponent(
                 }
             }
         }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun ForecastComponentPreview() {
+    WeatherPreviewTheme {
+        ForecastComponent(forecastUiModel = PreviewData.forecast)
     }
 }

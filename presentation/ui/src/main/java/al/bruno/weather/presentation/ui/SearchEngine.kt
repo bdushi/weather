@@ -1,14 +1,18 @@
 package al.bruno.weather.presentation.ui
 
+import al.bruno.presentation.ui.R
+import al.bruno.weather.presentation.ui.preview.PreviewData
+import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import al.bruno.weather.presentation.model.CacheSearchUiModel
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Clear
 import androidx.compose.material.icons.outlined.LocationOn
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -17,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -28,6 +33,7 @@ fun SearchEngine(
     onQueryChange: (String) -> Unit,
     onSearch: (String) -> Unit,
     onItemSelected: (CacheSearchUiModel) -> Unit,
+    onDismiss: () -> Unit,
     leadingIcon: @Composable (() -> Unit)? = null,
     placeholder: @Composable (() -> Unit)? = null,
     contentDescription: String,
@@ -37,26 +43,24 @@ fun SearchEngine(
     // Manage search state internally
     var isSearching by remember { mutableStateOf(false) }
 
-    // Toggle search state and clear the query when closed
-    val onToggleSearch: () -> Unit = {
-        isSearching = !isSearching
+    // Close without searching (back arrow or system back)
+    val dismissSearch: () -> Unit = {
+        isSearching = false
+        onDismiss()
     }
     SearchBarInput(
         query = query,
         onQueryChange = onQueryChange,
         onSearch = onSearch,
         expanded = isSearching,
-        onExpandedChange = { onToggleSearch() },
+        onExpandedChange = { expanded -> if (expanded) isSearching = true else dismissSearch() },
         modifier = modifier.fillMaxWidth(),
         leadingIcon = leadingIcon ?: {
             if (isSearching) {
-                IconButton(onClick = {
-                    onToggleSearch()
-                    onSearch(query)
-                }) {
+                IconButton(onClick = dismissSearch) {
                     Icon(
-                        imageVector = Icons.Outlined.Search,
-                        contentDescription = contentDescription
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = stringResource(R.string.back)
                     )
                 }
             } else {
@@ -67,13 +71,11 @@ fun SearchEngine(
             }
         },
         trailingIcon = {
-            if (isSearching) {
-                IconButton(onClick = {
-                    onToggleSearch()
-                }) {
+            if (isSearching && query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         imageVector = Icons.Outlined.Clear,
-                        contentDescription = contentDescription
+                        contentDescription = stringResource(R.string.clear)
                     )
                 }
             }
@@ -89,11 +91,28 @@ fun SearchEngine(
                 itemContent = { index ->
                     itemContent(itemsList[index]) {
                         onItemSelected(itemsList[index])
-                        onToggleSearch()
+                        isSearching = false
                     }
                 }
             )
         }
 
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun SearchEnginePreview() {
+    WeatherPreviewTheme {
+        SearchEngine(
+            query = "Tirana",
+            itemsList = PreviewData.searches,
+            onQueryChange = {},
+            onSearch = {},
+            onItemSelected = {},
+            onDismiss = {},
+            contentDescription = "Search",
+            itemContent = { item, onClick -> ContactItem(contact = item, onClick = onClick, onDelete = {}) },
+        )
     }
 }

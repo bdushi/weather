@@ -1,0 +1,24 @@
+package al.bruno.weather.presentation.weather
+
+import al.bruno.weather.presentation.model.LoadState
+import al.bruno.weather.presentation.ui.preview.PreviewData
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+
+/** Every state of [WeatherUIScreen] shown in its preview. Add new states here. */
+internal class WeatherUIStatePreviewProvider : PreviewParameterProvider<WeatherUIState> {
+    private val states = listOf(
+        "Success" to WeatherUIState(
+            query = "Tirana",
+            weatherUiModel = PreviewData.weather,
+            forecastUiModel = PreviewData.forecast,
+            loadState = LoadState.Success,
+            cacheSearch = PreviewData.searches,
+        ),
+        "Loading" to WeatherUIState(loadState = LoadState.Loading),
+        "Error" to WeatherUIState(loadState = LoadState.Error("No internet connection")),
+    )
+
+    override val values: Sequence<WeatherUIState> = states.asSequence().map { it.second }
+
+    override fun getDisplayName(index: Int): String? = states.getOrNull(index)?.first
+}

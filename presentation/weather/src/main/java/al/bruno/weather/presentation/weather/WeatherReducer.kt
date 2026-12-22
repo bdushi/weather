@@ -28,6 +28,8 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
         }
 
         is WeatherUIEvent.OnQueryChange -> Next(state.copy(query = event.query))
+        // Drop unfinished text: show the city whose weather is on screen
+        WeatherUIEvent.OnSearchDismissed -> Next(state.copy(query = state.weatherUiModel?.name ?: state.query))
         is WeatherUIEvent.OnSelectedItems -> state.startFetch(event.query, save = false)
         WeatherUIEvent.OnClear -> state.startFetch(DEFAULT_QUERY, save = true)
         WeatherUIEvent.OnRetry -> state.startFetch(state.query, save = false)

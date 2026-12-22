@@ -1,3 +1,6 @@
+import al.bruno.weather.presentation.ui.preview.PreviewData
+import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import al.bruno.presentation.ui.R
 import al.bruno.weather.presentation.model.WeatherUiModel
 import androidx.compose.foundation.layout.Arrangement
@@ -85,5 +88,13 @@ fun WeatherComponent(
                 text = "Feels Like: ${weatherUiModel.main.feelsLike.toInt()}\u00B0",
             )
         }
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun WeatherComponentPreview() {
+    WeatherPreviewTheme {
+        WeatherComponent(weatherUiModel = PreviewData.weather)
     }
 }
