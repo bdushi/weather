@@ -18,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 
 @Composable
 internal fun WeatherComponent(
@@ -51,12 +50,7 @@ internal fun WeatherComponent(
                     text = "${weatherUiModel.main.temp.toInt()}\u00B0",
                     style = MaterialTheme.typography.displayLarge
                 )
-                AsyncImage(
-                    alignment = Alignment.Center,
-                    model = "https://openweathermap.org/img/wn/${weatherUiModel.weather.first().icon}@4x.png",
-                    contentDescription = weatherUiModel.weather.first().description,
-                    modifier = Modifier.weight(1f),
-                )
+                WeatherIcon(weatherUiModel.weather.first(), Modifier.weight(1f))
             }
             Row {
                 Text(

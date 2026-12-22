@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import coil3.compose.AsyncImage
 import java.time.format.DateTimeFormatter
 
 @Composable
@@ -59,11 +58,7 @@ internal fun ForecastComponent(
                             .padding(bottom = 4.dp),
                         text = "${weatherUiModel.main.temp.toInt()}\u00B0",
                     )
-                    AsyncImage(
-                        alignment = Alignment.Center,
-                        model = "https://openweathermap.org/img/wn/${weatherUiModel.weather.first().icon}@4x.png",
-                        contentDescription = weatherUiModel.weather.first().description,
-                    )
+                    WeatherIcon(weatherUiModel.weather.first())
                     Text(
                         textAlign = TextAlign.Center,
                         modifier = Modifier
