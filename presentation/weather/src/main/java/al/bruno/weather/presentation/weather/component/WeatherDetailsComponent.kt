@@ -19,20 +19,23 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-/** Wind, humidity and other details, one per line. Values the API left out are skipped. */
+/**
+ * Wind, humidity and other details at [moment], one per line. Visibility the API left out shows as a
+ * dash, so lines don't come and go while scrubbing.
+ */
 @Composable
 internal fun WeatherDetailsComponent(
     weatherUiModel: WeatherUiModel,
+    moment: WeatherMoment,
     modifier: Modifier = Modifier
 ) {
-    val wind = weatherUiModel.wind
+    val wind = moment.wind
     val details = listOfNotNull(
         R.string.wind to stringResource(R.string.wind_value, wind.speed.roundToInt(), compassPoint(wind.deg)),
-        R.string.humidity to stringResource(R.string.humidity_value, weatherUiModel.main.humidity),
-        R.string.pressure to stringResource(R.string.pressure_value, weatherUiModel.main.pressure),
-        weatherUiModel.visibility?.let {
-            R.string.visibility to stringResource(R.string.visibility_value, it.metersToKm())
-        },
+        R.string.humidity to stringResource(R.string.humidity_value, moment.main.humidity),
+        R.string.pressure to stringResource(R.string.pressure_value, moment.main.pressure),
+        R.string.visibility to (moment.visibility?.let { stringResource(R.string.visibility_value, it.metersToKm()) }
+            ?: stringResource(R.string.unknown_value)),
         weatherUiModel.sys.sunrise?.let { R.string.sunrise to it.toCityTime(weatherUiModel.timezone) },
         weatherUiModel.sys.sunset?.let { R.string.sunset to it.toCityTime(weatherUiModel.timezone) },
     )
@@ -60,6 +63,6 @@ internal fun WeatherDetailsComponent(
 @Composable
 private fun WeatherDetailsComponentPreview() {
     WeatherPreviewTheme {
-        WeatherDetailsComponent(weatherUiModel = PreviewData.weather)
+        WeatherDetailsComponent(PreviewData.weather, PreviewData.weather.toMoment())
     }
 }

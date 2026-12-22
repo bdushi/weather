@@ -20,6 +20,8 @@ internal object PreviewData {
     private val condition =
         ConditionUiModel(id = 500, main = "Rain", description = "light rain", icon = "10d")
 
+    private val snow = ConditionUiModel(id = 601, main = "Snow", description = "snow", icon = "13d")
+
     val searches = listOf(
         CacheSearchUiModel(id = 1, query = "Tirana"),
         CacheSearchUiModel(id = 2, query = "Rome"),
@@ -57,7 +59,7 @@ internal object PreviewData {
             ForecastWeatherUiModel(
                 dt = dt,
                 main = main(temp = 8.0 + index),
-                weather = listOf(condition),
+                weather = listOf(if (index % 2 == 0) condition else snow),
                 clouds = CloudsUiModel(all = 75),
                 wind = WindUiModel(speed = 3.5, deg = 180),
                 visibility = 10_000,

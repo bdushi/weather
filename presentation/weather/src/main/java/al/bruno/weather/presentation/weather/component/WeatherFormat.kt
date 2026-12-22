@@ -14,6 +14,10 @@ internal fun Double.toDegrees(): String = "${roundToInt()}\u00B0"
 internal fun LocalDateTime.toCityTime(offsetSeconds: Int): String =
     plusSeconds(offsetSeconds.toLong()).format(HourMinute)
 
+/** Like [toCityTime], with the short day name: Thu 14:00. */
+internal fun LocalDateTime.toCityDayTime(offsetSeconds: Int): String =
+    plusSeconds(offsetSeconds.toLong()).format(DateTimeFormatter.ofPattern("EEE HH:mm"))
+
 /** Nearest of the eight compass points, e.g. 180 -> S. */
 internal fun compassPoint(degrees: Int): String = CompassPoints[(degrees.mod(360) / 45.0).roundToInt() % 8]
 

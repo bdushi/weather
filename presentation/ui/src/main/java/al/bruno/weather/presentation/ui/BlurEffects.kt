@@ -54,16 +54,13 @@ fun Modifier.breathingBlur(): Modifier {
     }
 }
 
-/** Blurs the left or right edge of a row while there is more to scroll to on that side. */
-fun Modifier.scrollEdgeBlur(state: ScrollableState): Modifier = blur {
-    val before = if (state.canScrollBackward) EdgeBlurRadius else 0.dp
-    val after = if (state.canScrollForward) EdgeBlurRadius else 0.dp
+/** Blurs the right edge of a row while there is more to scroll to. */
+fun Modifier.scrollEndBlur(state: ScrollableState): Modifier = blur {
     blurRadiusSpec = BlurRadiusSpec.horizontalGradient(
         listOf(
-            BlurStop(fraction = 0f, radius = before),
-            BlurStop(fraction = 0.12f, radius = 0.dp),
+            BlurStop(fraction = 0f, radius = 0.dp),
             BlurStop(fraction = 0.88f, radius = 0.dp),
-            BlurStop(fraction = 1f, radius = after),
+            BlurStop(fraction = 1f, radius = if (state.canScrollForward) EdgeBlurRadius else 0.dp),
         )
     )
 }
