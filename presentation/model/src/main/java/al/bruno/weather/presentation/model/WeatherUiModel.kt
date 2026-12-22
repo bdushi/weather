@@ -7,7 +7,7 @@ data class WeatherUiModel(
     val weather: List<ConditionUiModel>,
     val base: String,
     val main: MainUiModel,
-    val visibility: Int,
+    val visibility: Int?,
     val wind: WindUiModel,
     val clouds: CloudsUiModel,
     val dt: LocalDateTime,

@@ -120,41 +120,39 @@ private fun WeatherContent(
                 modifier = modifier
                     .fillMaxSize()
             ) {
-                // A new fetch closes the search
-                key(weatherUIState.requestId) {
-                    SearchEngine(
-                        query = weatherUIState.query,
-                        itemsList = weatherUIState.cacheSearch,
-                        modifier = Modifier.fillMaxWidth(),
-                        onQueryChange = { query ->
-                            processWeatherUIEvent(
-                                WeatherUIEvent.OnQueryChange(query)
-                            )
-                        },
-                        onSearch = { query ->
-                            processWeatherUIEvent(
-                                WeatherUIEvent.Search(query)
-                            )
-                        },
-                        onItemSelected = { query ->
-                            processWeatherUIEvent(
-                                WeatherUIEvent.OnSelectedItems(query.query)
-                            )
-                        },
-                        onDismiss = { processWeatherUIEvent(WeatherUIEvent.OnSearchDismissed) },
-                        placeholder = { Text(text = stringResource(id = R.string.search)) },
-                        contentDescription = stringResource(id = R.string.search),
-                        shape = RoundedCornerShape(8.dp),
-                        itemContent = { t, onClick ->
-                            ContactItem(
-                                contact = t, onClick = onClick, onDelete = {
-                                    processWeatherUIEvent(
-                                        WeatherUIEvent.OnDeleteCacheSearch(it)
-                                    )
-                                })
-                        }
-                    )
-                }
+                SearchEngine(
+                    query = weatherUIState.query,
+                    itemsList = weatherUIState.cacheSearch,
+                    closeKey = weatherUIState.requestId,
+                    modifier = Modifier.fillMaxWidth(),
+                    onQueryChange = { query ->
+                        processWeatherUIEvent(
+                            WeatherUIEvent.OnQueryChange(query)
+                        )
+                    },
+                    onSearch = { query ->
+                        processWeatherUIEvent(
+                            WeatherUIEvent.Search(query)
+                        )
+                    },
+                    onItemSelected = { query ->
+                        processWeatherUIEvent(
+                            WeatherUIEvent.OnSelectedItems(query.query)
+                        )
+                    },
+                    onDismiss = { processWeatherUIEvent(WeatherUIEvent.OnSearchDismissed) },
+                    placeholder = { Text(text = stringResource(id = R.string.search)) },
+                    contentDescription = stringResource(id = R.string.search),
+                    shape = RoundedCornerShape(8.dp),
+                    itemContent = { t, onClick ->
+                        ContactItem(
+                            contact = t, onClick = onClick, onDelete = {
+                                processWeatherUIEvent(
+                                    WeatherUIEvent.OnDeleteCacheSearch(it)
+                                )
+                            })
+                    }
+                )
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxSize()

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,8 @@ import androidx.compose.ui.unit.dp
 internal fun SearchEngine(
     query: String,
     itemsList: List<CacheSearchUiModel>,
+    /** The search closes when this changes, e.g. when a new fetch starts. */
+    closeKey: Any?,
     modifier: Modifier = Modifier,
     onQueryChange: (String) -> Unit,
     onSearch: (String) -> Unit,
@@ -43,6 +46,7 @@ internal fun SearchEngine(
 ) {
     // Manage search state internally
     var isSearching by remember { mutableStateOf(false) }
+    LaunchedEffect(closeKey) { isSearching = false }
 
     // Close without searching (back arrow or system back)
     val dismissSearch: () -> Unit = {
@@ -108,6 +112,7 @@ private fun SearchEnginePreview() {
         SearchEngine(
             query = "Tirana",
             itemsList = PreviewData.searches,
+            closeKey = null,
             onQueryChange = {},
             onSearch = {},
             onItemSelected = {},
