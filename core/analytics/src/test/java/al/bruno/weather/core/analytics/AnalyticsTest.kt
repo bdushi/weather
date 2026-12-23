@@ -31,7 +31,7 @@ class AnalyticsTest {
     }
 
     @Test
-    fun `fixed values go to every service`() {
+    fun `without a default service, fixed values go to every service`() {
         analyticsWith().logEvent("city_searched") { set("city", "Paris"); set("results", 3); set("cached", true) }
 
         val expected = "city_searched" to mapOf("city" to "Paris", "results" to "3", "cached" to "true")
@@ -65,11 +65,29 @@ class AnalyticsTest {
     }
 
     @Test
-    fun `event with a serviceId goes only to that service`() {
-        analyticsWith().logEvent(event("only_amplitude", serviceId = amplitude.id))
+    fun `events choose their services, and go to the default one otherwise`() {
+        val third = FakeService("Third")
+        val analytics = analytics { service(firebase, isDefault = true); service(amplitude); service(third) }
 
-        assertTrue(firebase.sent.isEmpty())
-        assertEquals("only_amplitude", amplitude.sent.single().first)
+        analytics.logEvent("default")
+        analytics.logEvent("all", SendTo.All)
+        analytics.logEvent("only", SendTo.only(amplitude.id, third.id))
+        analytics.logEvent("except", SendTo.allExcept(firebase.id, third.id))
+        analytics.logEvent("not_installed", SendTo.only(ServiceId("Other")))
+
+        assertEquals(listOf("default", "all"), firebase.sent.map { it.first })
+        assertEquals(listOf("all", "only", "except"), amplitude.sent.map { it.first })
+        assertEquals(listOf("all", "only"), third.sent.map { it.first })
+    }
+
+    @Test
+    fun `several services can be default`() {
+        val third = FakeService("Third")
+        val analytics = analytics { service(firebase, isDefault = true); service(amplitude, isDefault = true); service(third) }
+
+        analytics.logEvent("e")
+
+        assertEquals(listOf(1, 1, 0), listOf(firebase, amplitude, third).map { it.sent.size })
     }
 
     @Test
@@ -173,7 +191,7 @@ class AnalyticsTest {
         }
         val analytics = analytics { service(recording("A")); service(recording("B")) }
 
-        analytics.setUserProperty("tier", "pro", ServiceId("B"))
+        analytics.setUserProperty("tier", "pro", SendTo.only(ServiceId("B")))
         analytics.setUserId("42")
 
         assertEquals(listOf("B:tier=pro", "A:id", "B:id"), calls)

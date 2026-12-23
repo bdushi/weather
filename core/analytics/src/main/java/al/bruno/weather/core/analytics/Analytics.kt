@@ -14,19 +14,17 @@ interface Analytics {
     /** Values for `require`/`optional` properties that never change (app version, build type...). Existing keys are replaced. */
     fun setProperties(properties: Map<String, String>)
 
-    /** @param serviceId null means every service */
-    fun setUserProperty(name: String, value: String, serviceId: ServiceId? = null)
+    fun setUserProperty(name: String, value: String, sendTo: SendTo = SendTo.Default)
 
-    /** @param serviceId null means every service */
-    fun setUserId(id: String, serviceId: ServiceId? = null)
+    fun setUserId(id: String, sendTo: SendTo = SendTo.Default)
 }
 
 /** `analytics.logEvent("retry_tapped") { set("screen", "weather") }` */
 fun Analytics.logEvent(
     name: String,
-    serviceId: ServiceId? = null,
+    sendTo: SendTo = SendTo.Default,
     configuration: EventConfiguration = {},
-) = logEvent(event(name, serviceId, configuration))
+) = logEvent(event(name, sendTo, configuration))
 
 fun Analytics.logEvents(vararg events: Event) = events.forEach(::logEvent)
 
@@ -52,12 +50,20 @@ class AnalyticsBuilder internal constructor() {
     var logging: Logging = Logging.NONE
 
     private val services = mutableListOf<AnalyticsService>()
+    private val defaults = mutableSetOf<ServiceId>()
     private val providers = mutableListOf<PropertiesProvider>()
     private val interceptors = mutableListOf<() -> EventInterceptor>()
     private var redactionEnabled: () -> Boolean = { true }
 
-    fun service(service: AnalyticsService) {
+    /**
+     * Installs a service. Any number can be installed.
+     *
+     * @param isDefault gets everything that doesn't choose its services with [SendTo]. Without any
+     * default service, all of them do.
+     */
+    fun service(service: AnalyticsService, isDefault: Boolean = false) {
         services += service
+        if (isDefault) defaults += service.id
     }
 
     fun properties(provider: PropertiesProvider) {
@@ -92,6 +98,7 @@ class AnalyticsBuilder internal constructor() {
         require(ids.size == ids.toSet().size) { "Two services share an id: $ids" }
         return DefaultAnalytics(
             services = services.toList(),
+            defaults = defaults.ifEmpty { ids }.toSet(),
             providers = providers.toList(),
             interceptors = interceptors.map { it() },
             redactionEnabled = redactionEnabled,
@@ -102,6 +109,7 @@ class AnalyticsBuilder internal constructor() {
 
 internal class DefaultAnalytics(
     private val services: List<AnalyticsService>,
+    private val defaults: Set<ServiceId>,
     providers: List<PropertiesProvider>,
     private val interceptors: List<EventInterceptor>,
     private val redactionEnabled: () -> Boolean,
@@ -125,11 +133,19 @@ internal class DefaultAnalytics(
 
     override fun setProperties(properties: Map<String, String>) = fixedProperties.putAll(properties)
 
-    override fun setUserProperty(name: String, value: String, serviceId: ServiceId?) =
-        services.filter { serviceId == null || it.id == serviceId }.forEach { it.setUserProperty(name, value) }
+    override fun setUserProperty(name: String, value: String, sendTo: SendTo) =
+        servicesFor(sendTo).forEach { it.setUserProperty(name, value) }
 
-    override fun setUserId(id: String, serviceId: ServiceId?) =
-        services.filter { serviceId == null || it.id == serviceId }.forEach { it.setUserId(id) }
+    override fun setUserId(id: String, sendTo: SendTo) = servicesFor(sendTo).forEach { it.setUserId(id) }
+
+    private fun servicesFor(sendTo: SendTo): List<AnalyticsService> = services.filter {
+        when (sendTo) {
+            SendTo.Default -> it.id in defaults
+            SendTo.All -> true
+            is SendTo.Only -> it.id in sendTo.services
+            is SendTo.AllExcept -> it.id !in sendTo.services
+        }
+    }
 
     override fun logEvent(event: Event) {
         val configurator = EventConfiguratorImpl(event.name, fixedProperties.toMap(), ::provide)
@@ -141,9 +157,7 @@ internal class DefaultAnalytics(
         }
 
         val redact = redactionEnabled()
-        for (service in services) {
-            if (event.serviceId != null && event.serviceId != service.id) continue
-
+        for (service in servicesFor(event.sendTo)) {
             val name = configurator.buildName(service.id)
             var properties = emptyMap<String, String>()
             val error = try {

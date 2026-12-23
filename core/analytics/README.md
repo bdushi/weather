@@ -1,6 +1,6 @@
 # core:analytics
 
-DSL-style analytics, built on the logging DSL in `core:logging` (re-exported, so depending on `core:analytics` is enough). Plain Kotlin libraries with no DI framework inside; the app wires them up in `app/.../di/AnalyticsModule.kt` (a Koin `@Configuration` module, discovered automatically).
+DSL-style analytics, built on the logging DSL in `core:logging` (re-exported, so depending on `core:analytics` is enough). Only the `provider` package uses Koin and the providers' SDKs; the app wires them up in `app/.../di/AnalyticsModule.kt` (a Koin `@Configuration` module, discovered automatically).
 
 ## Logging (`core:logging`)
 
@@ -22,7 +22,8 @@ Set up once:
 ```kotlin
 val analytics = analytics {
     logging = appLogging
-    service(LoggingAnalyticsService(appLogging))        // or your Firebase/Amplitude service
+    service(firebase, isDefault = true)
+    service(amplitude)                                   // any number of services
     properties("app_version") { mapOf("app_version" to BuildConfig.VERSION_NAME) }
     logEvents()                                          // log every sent event at DEBUG
     history(InMemoryAnalyticsHistory())                  // keep recent events, e.g. for a debug screen
@@ -45,7 +46,7 @@ data class CitySearched(val city: String) : Event {
         set("city", city)                  // fixed value
         require("app_version")             // from setProperties() or a provider; the event fails without it
         optional("user_tier")              // sent only if something provides it
-        service(FIREBASE) {                // overrides for one backend
+        service(AMPLITUDE) {               // overrides for one backend
             name { "weather_$it" }
             set("source", "search_bar")
         }
@@ -54,9 +55,22 @@ data class CitySearched(val city: String) : Event {
 analytics.logEvent(CitySearched("Paris"))
 ```
 
+### Choosing the services
+
+Events go to the default service, which is Firebase in this app. An event can choose others:
+
+```kotlin
+analytics.logEvent("retry_tapped")                                    // the default service
+analytics.logEvent("retry_tapped", SendTo.All)                        // every service
+analytics.logEvent("retry_tapped", SendTo.only(AMPLITUDE))            // only these
+analytics.logEvent("retry_tapped", SendTo.allExcept(FIREBASE))        // every service but these
+```
+
+Reusable events override `sendTo`, and `setUserProperty` and `setUserId` take it too. More than one service can be the default. If none is, all of them are. Services that aren't installed are skipped, so in debug builds, which only install the log, `SendTo.only(AMPLITUDE)` sends nothing.
+
 ### How an event is resolved
 
-For each service (or only `Event.serviceId`, if set):
+For each service the event goes to:
 
 1. The **name** is the event name, renamed by that service's `name { }` if present.
 2. **`set`** values are used as is. A service-specific value overrides the shared one.
@@ -67,18 +81,24 @@ For each service (or only `Event.serviceId`, if set):
 
 `logEvent` never throws: a broken event configuration, provider, service or interceptor is logged instead.
 
-### Adding a real backend
+### Adding a provider
+
+Everything that knows a provider's SDK is in the `provider` package. The rest of the module must not import from it.
+
+1. Add the SDK to `build.gradle.kts`, as `implementation`.
+2. Provide its client in `AnalyticsProvidersModule`.
+3. Write the service:
 
 ```kotlin
-class FirebaseAnalyticsService(private val firebase: FirebaseAnalytics) :
+@Single(createdAtStart = false)
+class AmplitudeAnalyticsService(private val amplitude: Amplitude) :
     GenericAnalyticsService(redactedProperties = setOf("email")) {
-    override val id = ServiceId("Firebase")
-    override fun sendEvent(name: String, properties: Map<String, String>) =
-        firebase.logEvent(name, bundleOf(*properties.toList().toTypedArray()))
+    override val id = ServiceId("Amplitude")
+    override fun sendEvent(name: String, properties: Map<String, String>) = ...
 }
 ```
 
-Then add `service(FirebaseAnalyticsService(...))` in `AnalyticsModule`.
+4. Inject it into the app's `AnalyticsModule` and install it with `service(...)`.
 
 ## Where this came from
 
@@ -88,7 +108,7 @@ The event DSL (`set` / `require` / `optional` / `service { name { } }`), the pro
 |---|---|
 | Hilt `@Inject`/`@Provides`, and separate dev/release modules | An `analytics { }` builder. The app decides what to install per build type |
 | Timber | Our own `logging { }` DSL with lazy messages and pluggable sinks |
-| Firebase, AppsFlyer and GTM baked in | Backend-agnostic `AnalyticsService`. A `LoggingAnalyticsService` until a real backend is added |
+| Firebase, AppsFlyer and GTM baked in | Provider-agnostic `AnalyticsService`, with the providers in their own package |
 | `EventLoggingInterceptor` logged only *failed* events (the condition was inverted) | `LoggingInterceptor` logs sent events. Failures are logged once, at ERROR |
 | Errors stored `e.stackTrace` (prints an array reference) | Errors store the exception message |
 | Mutable fixed properties and an unbounded history list, not thread-safe | `ConcurrentHashMap` and a bounded, synchronized `InMemoryAnalyticsHistory` |
