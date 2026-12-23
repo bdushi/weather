@@ -28,4 +28,32 @@ class SettingsRepositoryTest {
         assertEquals(false, repository.largeTemperature.first())
         assertEquals(false, SettingsRepositoryImpl(dataStore).largeTemperature.first())
     }
+
+    @Test
+    fun `onboarding is not done at first, and stays done once finished`() = runTest {
+        val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            File(folder.root, "settings.preferences_pb")
+        }
+        val repository = SettingsRepositoryImpl(dataStore)
+        assertEquals(false, repository.onboardingDone.first())
+
+        repository.setOnboardingDone()
+
+        assertEquals(true, SettingsRepositoryImpl(dataStore).onboardingDone.first())
+    }
+
+    @Test
+    fun `default city is saved and can be removed`() = runTest {
+        val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            File(folder.root, "settings.preferences_pb")
+        }
+        val repository = SettingsRepositoryImpl(dataStore)
+        assertEquals(null, repository.defaultCity.first())
+
+        repository.setDefaultCity("Tirana")
+        assertEquals("Tirana", SettingsRepositoryImpl(dataStore).defaultCity.first())
+
+        repository.setDefaultCity(null)
+        assertEquals(null, repository.defaultCity.first())
+    }
 }

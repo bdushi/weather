@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skip">Skip</string>
+    <string name="next">Next</string>
+    <string name="start">Start</string>
+    <string name="page_of">%1$d/%2$d</string>
+    <string name="page_of_description">Page %1$d of %2$d</string>
+    <string name="degrees">%1$d°</string>
+    <string name="welcome_title">Weather in black and white</string>
+    <string name="welcome_text">One big number, and the details when you want them.</string>
+    <string name="time_title">Slide through time</string>
+    <string name="time_text">Try it: slide or tap the hours. The forecast works the same way.</string>
+    <string name="now">Now</string>
+    <string name="location_title">Where are you?</string>
+    <string name="location_text">Use your location to see the weather around you. For any other place, tap the city name at the top.</string>
+    <string name="use_location">Use my location</string>
+    <string name="not_now">Not now</string>
+    <string name="city_title">Your default city</string>
+    <string name="city_text">The app opens with its weather. You can still look up any other city.</string>
+    <string name="checking">Checking…</string>
+</resources>

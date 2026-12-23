@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="settings">Settings</string>
     <string name="weather_now">Weather Now</string>
     <string name="show_compact_temperature">Show compact temperature</string>
     <string name="show_large_temperature">Show large temperature</string>

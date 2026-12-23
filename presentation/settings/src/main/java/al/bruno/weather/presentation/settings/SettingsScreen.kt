@@ -1,0 +1,207 @@
+package al.bruno.weather.presentation.settings
+
+import al.bruno.presentation.ui.R as UiR
+import al.bruno.weather.presentation.settings.city.CityCheck
+import al.bruno.weather.presentation.settings.city.CitySelection
+import al.bruno.weather.presentation.settings.city.CityUIEffect
+import al.bruno.weather.presentation.settings.city.CityUIEvent
+import al.bruno.weather.presentation.settings.city.CityUIState
+import al.bruno.weather.presentation.settings.city.CityViewModel
+import al.bruno.weather.presentation.settings.city.SuggestedCities
+import al.bruno.weather.presentation.ui.HandleEffects
+import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.koin.compose.viewmodel.koinViewModel
+
+/** Connects [CityViewModel] to [SettingsUIScreen]. */
+@Composable
+fun SettingsRootScreen(
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+    cityViewModel: CityViewModel = koinViewModel(),
+) {
+    val cityState by cityViewModel.state.collectAsStateWithLifecycle()
+    var showCity by rememberSaveable { mutableStateOf(false) }
+    val permission = rememberLocationPermission { granted ->
+        cityViewModel.sendEvent(if (granted) CityUIEvent.OnUseLocation else CityUIEvent.LocationDenied)
+    }
+    LaunchedEffect(permission.granted) {
+        cityViewModel.sendEvent(CityUIEvent.PermissionChanged(permission.granted))
+    }
+    HandleEffects(cityViewModel) { effect ->
+        when (effect) {
+            CityUIEffect.Saved -> showCity = false
+        }
+    }
+    val goBack = {
+        if (showCity) {
+            showCity = false
+            cityViewModel.sendEvent(CityUIEvent.OnDismiss)
+        } else {
+            onClose()
+        }
+    }
+    BackHandler(onBack = goBack)
+
+    SettingsUIScreen(
+        showCity = showCity,
+        cityState = cityState,
+        onCityEvent = cityViewModel::sendEvent,
+        onAskLocation = permission.request,
+        onOpenCity = { showCity = true },
+        onBack = goBack,
+        modifier = modifier,
+    )
+}
+
+/** Stateless settings, so they can be previewed: the list, or the city selection opened from it. */
+@Composable
+internal fun SettingsUIScreen(
+    showCity: Boolean,
+    cityState: CityUIState,
+    onCityEvent: (CityUIEvent) -> Unit,
+    onAskLocation: () -> Unit,
+    onOpenCity: () -> Unit,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Crossfade(targetState = showCity, modifier = modifier.fillMaxSize(), label = "settings") { city ->
+        Column(modifier = Modifier.fillMaxSize().imePadding()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 24.dp).heightIn(min = 72.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(UiR.string.back))
+                }
+                Text(
+                    text = stringResource(if (city) R.string.default_city else R.string.settings),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            }
+            if (city) CitySettings(cityState, onCityEvent, onAskLocation, Modifier.weight(1f))
+            else SettingsList(cityState, onOpenCity)
+        }
+    }
+}
+
+@Composable
+private fun SettingsList(cityState: CityUIState, onOpenCity: () -> Unit) {
+    val detected = cityState.detectedCity
+    val city = cityState.savedCity ?: when {
+        !cityState.hasLocationPermission -> SuggestedCities.first()
+        detected != null -> stringResource(R.string.my_location_in, detected)
+        else -> stringResource(R.string.my_location)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenCity)
+            .padding(horizontal = 24.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = stringResource(R.string.default_city), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = city,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
+    }
+    HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp))
+}
+
+@Composable
+private fun CitySettings(
+    state: CityUIState,
+    onEvent: (CityUIEvent) -> Unit,
+    onAskLocation: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.padding(horizontal = 24.dp)) {
+        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            Text(
+                text = stringResource(R.string.default_city_text),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp, bottom = 32.dp),
+            )
+            CitySelection(state, onEvent, onAskLocation)
+        }
+        val checking = state.check == CityCheck.CHECKING
+        Button(
+            onClick = { onEvent(CityUIEvent.OnSave) },
+            enabled = !checking,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 56.dp),
+        ) {
+            Text(stringResource(if (checking) R.string.checking else R.string.save))
+        }
+    }
+}
+
+private class SettingsPreviewProvider : PreviewParameterProvider<Pair<Boolean, CityUIState>> {
+    private val location = CityUIState(hasLocationPermission = true, detectedCity = "Tirana")
+    private val states = listOf(
+        "List" to (false to location),
+        "City from location" to (true to location),
+        "City not found" to (true to location.copy(text = "Osloo", useLocation = false, check = CityCheck.NOT_FOUND)),
+        "City without location" to (true to CityUIState(locationDenied = true)),
+    )
+    override val values = states.asSequence().map { it.second }
+    override fun getDisplayName(index: Int): String? = states.getOrNull(index)?.first
+}
+
+@PreviewLightDark
+@Composable
+private fun SettingsUIScreenPreview(
+    @PreviewParameter(SettingsPreviewProvider::class) preview: Pair<Boolean, CityUIState>,
+) {
+    WeatherPreviewTheme {
+        SettingsUIScreen(
+            showCity = preview.first,
+            cityState = preview.second,
+            onCityEvent = {},
+            onAskLocation = {},
+            onOpenCity = {},
+            onBack = {},
+        )
+    }
+}

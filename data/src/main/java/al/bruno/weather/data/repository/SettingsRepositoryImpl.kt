@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -20,7 +21,23 @@ class SettingsRepositoryImpl(private val dataStore: DataStore<Preferences>) : Se
         dataStore.edit { it[LARGE_TEMPERATURE] = large }
     }
 
+    override val onboardingDone: Flow<Boolean> =
+        dataStore.data.map { it[ONBOARDING_DONE] ?: false }.distinctUntilChanged()
+
+    override suspend fun setOnboardingDone() {
+        dataStore.edit { it[ONBOARDING_DONE] = true }
+    }
+
+    override val defaultCity: Flow<String?> =
+        dataStore.data.map { it[DEFAULT_CITY] }.distinctUntilChanged()
+
+    override suspend fun setDefaultCity(city: String?) {
+        dataStore.edit { if (city == null) it.remove(DEFAULT_CITY) else it[DEFAULT_CITY] = city }
+    }
+
     private companion object {
+        val DEFAULT_CITY = stringPreferencesKey("default_city")
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val LARGE_TEMPERATURE = booleanPreferencesKey("large_temperature")
     }
 }

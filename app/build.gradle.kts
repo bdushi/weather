@@ -78,6 +78,8 @@ dependencies {
     implementation(project(":data"))
     implementation(project(":domain"))
     implementation(project(":presentation:weather"))
+    implementation(project(":presentation:onboarding"))
+    implementation(project(":presentation:settings"))
     implementation(project(":presentation:ui"))
     implementation(project(":core:di"))
     implementation(project(":core:analytics"))

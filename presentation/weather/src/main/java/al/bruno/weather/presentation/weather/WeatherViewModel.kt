@@ -5,6 +5,7 @@ import al.bruno.domain.weather.model.Result
 import al.bruno.domain.weather.repository.LocationRepository
 import al.bruno.domain.weather.usecase.DeleteCacheSearchUseCase
 import al.bruno.domain.weather.usecase.GetCacheSearchUseCase
+import al.bruno.domain.weather.usecase.GetDefaultCityUseCase
 import al.bruno.domain.weather.usecase.GetForecastUseCase
 import al.bruno.domain.weather.usecase.GetWeatherUseCase
 import al.bruno.domain.weather.usecase.GetLargeTemperatureUseCase
@@ -19,6 +20,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 
@@ -35,6 +38,7 @@ class WeatherViewModel(
     private val deleteCacheSearchUseCase: DeleteCacheSearchUseCase,
     private val getLargeTemperatureUseCase: GetLargeTemperatureUseCase,
     private val setLargeTemperatureUseCase: SetLargeTemperatureUseCase,
+    private val getDefaultCityUseCase: GetDefaultCityUseCase,
     private val locationRepository: LocationRepository,
 ) : MviViewModel<WeatherUIState, WeatherUIEvent, WeatherUIEffect, WeatherCommand>(
     initialState = WeatherUIState(),
@@ -60,6 +64,13 @@ class WeatherViewModel(
                     .collect { sendEvent(WeatherUIEvent.TemperatureStyleChanged(it)) }
             }
 
+            WeatherCommand.ObserveDefaultCity -> launchUnique(WeatherCommand.ObserveDefaultCity) {
+                getDefaultCityUseCase()
+                    .drop(1) // The first is the current value, not a change
+                    .catch { /* Unreadable settings: keep the current city */ }
+                    .collect { sendEvent(WeatherUIEvent.DefaultCityChanged) }
+            }
+
             is WeatherCommand.SaveTemperatureStyle -> viewModelScope.launch {
                 try {
                     setLargeTemperatureUseCase(command.large)
@@ -70,12 +81,11 @@ class WeatherViewModel(
                 }
             }
 
-            is WeatherCommand.ResolveLocation -> try {
-                locationRepository.fetchLocation { coord ->
-                    sendEvent(WeatherUIEvent.LocationResolved(command.requestId, lat = coord.lat, lon = coord.lon))
-                }
-            } catch (e: SecurityException) {
-                sendEvent(WeatherUIEvent.WeatherFailed(command.requestId, e.message))
+            is WeatherCommand.ResolveStart -> viewModelScope.launch {
+                // Unreadable settings: use the location
+                val city = getDefaultCityUseCase().catch { emit(null) }.first()
+                if (city != null) sendEvent(WeatherUIEvent.DefaultCityResolved(command.requestId, city))
+                else resolveLocation(command.requestId)
             }
 
             is WeatherCommand.FetchWeather -> fetchWeather(command)
@@ -99,6 +109,19 @@ class WeatherViewModel(
                     sendEvent(WeatherUIEvent.DeleteFailed(command.item, e.message))
                 }
             }
+        }
+    }
+
+    private fun resolveLocation(requestId: Long) {
+        try {
+            locationRepository.fetchLocation { coord ->
+                sendEvent(
+                    if (coord != null) WeatherUIEvent.LocationResolved(requestId, lat = coord.lat, lon = coord.lon)
+                    else WeatherUIEvent.LocationUnavailable(requestId)
+                )
+            }
+        } catch (_: SecurityException) {
+            sendEvent(WeatherUIEvent.LocationUnavailable(requestId))
         }
     }
 

@@ -57,6 +57,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /** Connects [WeatherViewModel] to [WeatherUIScreen]. Everything visible lives in [WeatherUIScreen]. */
 @Composable
 fun WeatherRootScreen(
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     weatherViewModel: WeatherViewModel = koinViewModel(),
 ) {
@@ -77,6 +78,7 @@ fun WeatherRootScreen(
     WeatherUIScreen(
         weatherUIState = weatherUIState,
         processWeatherUIEvent = weatherViewModel::sendEvent,
+        onOpenSettings = onOpenSettings,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
     )
@@ -87,6 +89,7 @@ fun WeatherRootScreen(
 fun WeatherUIScreen(
     weatherUIState: WeatherUIState,
     processWeatherUIEvent: (WeatherUIEvent) -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -94,6 +97,7 @@ fun WeatherUIScreen(
         WeatherContent(
             weatherUIState = weatherUIState,
             processWeatherUIEvent = processWeatherUIEvent,
+            onOpenSettings = onOpenSettings,
         )
         SnackbarHost(
             hostState = snackbarHostState,
@@ -106,6 +110,7 @@ fun WeatherUIScreen(
 private fun WeatherContent(
     weatherUIState: WeatherUIState,
     processWeatherUIEvent: (WeatherUIEvent) -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     when (val state = weatherUIState.loadState) {
@@ -171,6 +176,7 @@ private fun WeatherContent(
                             isSearching = true
                         },
                         onToggleTemperatureStyle = { processWeatherUIEvent(WeatherUIEvent.OnToggleTemperatureStyle) },
+                        onOpenSettings = onOpenSettings,
                     )
                 }
                 AnimatedVisibility(visible = isSearching, enter = fadeIn(), exit = fadeOut()) {
@@ -239,6 +245,7 @@ private fun WeatherUIScreenPreview(
         WeatherUIScreen(
             weatherUIState = weatherUIState,
             processWeatherUIEvent = {},
+            onOpenSettings = {},
         )
     }
 }
