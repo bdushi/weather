@@ -18,4 +18,10 @@
     <string name="phone_language">Gjuha e telefonit</string>
     <string name="choose_language">Zgjidh gjuhën</string>
     <string name="cancel">Anulo</string>
+    <string name="language_albanian">Shqip</string>
+    <string name="language_german">Gjermanisht</string>
+    <string name="language_english">Anglisht</string>
+    <string name="language_spanish">Spanjisht</string>
+    <string name="language_french">Frëngjisht</string>
+    <string name="language_italian">Italisht</string>
 </resources>

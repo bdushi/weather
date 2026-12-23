@@ -18,4 +18,10 @@
     <string name="phone_language">Idioma del teléfono</string>
     <string name="choose_language">Elige tu idioma</string>
     <string name="cancel">Cancelar</string>
+    <string name="language_albanian">Albanés</string>
+    <string name="language_german">Alemán</string>
+    <string name="language_english">Inglés</string>
+    <string name="language_spanish">Español</string>
+    <string name="language_french">Francés</string>
+    <string name="language_italian">Italiano</string>
 </resources>

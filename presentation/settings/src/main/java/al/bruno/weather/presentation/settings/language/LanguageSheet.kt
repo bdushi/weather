@@ -3,6 +3,7 @@ package al.bruno.weather.presentation.settings.language
 import al.bruno.domain.weather.language.AppLanguage
 import al.bruno.weather.presentation.settings.R
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,9 +19,10 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -36,15 +38,17 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 
-/** The language's own name, so everyone finds theirs whatever language the app is in. */
-internal val AppLanguage.nativeName: String
+/** The language's name in the app's current language. Null follows the phone's language. */
+@get:StringRes
+internal val AppLanguage?.label: Int
     get() = when (this) {
-        AppLanguage.ALBANIAN -> "Shqip"
-        AppLanguage.GERMAN -> "Deutsch"
-        AppLanguage.ENGLISH -> "English"
-        AppLanguage.SPANISH -> "Español"
-        AppLanguage.FRENCH -> "Français"
-        AppLanguage.ITALIAN -> "Italiano"
+        null -> R.string.phone_language
+        AppLanguage.ALBANIAN -> R.string.language_albanian
+        AppLanguage.GERMAN -> R.string.language_german
+        AppLanguage.ENGLISH -> R.string.language_english
+        AppLanguage.SPANISH -> R.string.language_spanish
+        AppLanguage.FRENCH -> R.string.language_french
+        AppLanguage.ITALIAN -> R.string.language_italian
     }
 
 /** Language selection. Closes first, as a new language recreates the screen. */
@@ -55,7 +59,11 @@ internal fun LanguageSheet(
     onSelect: (AppLanguage?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    // Opens fully, without a half-open step
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
+    )
     val scope = rememberCoroutineScope()
     fun close(then: () -> Unit = {}) {
         scope.launch {
@@ -99,7 +107,7 @@ private fun LanguageCards(
                     val isSelected = language == selected
                     HorizontalDivider()
                     SheetRow(
-                        text = language?.nativeName ?: stringResource(R.string.phone_language),
+                        text = stringResource(language.label),
                         color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (isSelected) FontWeight.Bold else null,
                         modifier = Modifier.selectable(isSelected, role = Role.RadioButton) { onSelect(language) },
