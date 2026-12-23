@@ -68,6 +68,7 @@ dependencies {
     implementation(project(":presentation:ui"))
     // The onboarding asks for the first settings
     implementation(project(":presentation:settings"))
+    implementation(project(":core:common"))
     implementation(project(":core:viewmodel"))
     implementation(project(":core:analytics"))
     testImplementation(libs.junit)

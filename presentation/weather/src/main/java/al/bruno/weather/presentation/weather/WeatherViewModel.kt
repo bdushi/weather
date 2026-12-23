@@ -14,6 +14,7 @@ import al.bruno.domain.weather.usecase.ObserveDefaultCityUseCase
 import al.bruno.domain.weather.usecase.SetLargeTemperatureUseCase
 import al.bruno.weather.core.analytics.Analytics
 import al.bruno.weather.core.analytics.invoke
+import al.bruno.weather.core.common.orElse
 import al.bruno.weather.core.viewmodel.MviViewModel
 import al.bruno.weather.presentation.model.mapper.toCacheSearchUiModelList
 import al.bruno.weather.presentation.model.mapper.toForecastUiModel
@@ -78,13 +79,8 @@ class WeatherViewModel(
             }
 
             is WeatherCommand.SaveTemperatureStyle -> viewModelScope.launch {
-                try {
-                    setLargeTemperatureUseCase(command.large)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // Not critical: the choice still applies until the app closes.
-                }
+                // Not critical if it fails: the choice still applies until the app closes.
+                orElse(Unit) { setLargeTemperatureUseCase(command.large) }
             }
 
             is WeatherCommand.ResolveStart -> launchUnique(RESOLVE_START) {
@@ -94,13 +90,8 @@ class WeatherViewModel(
             is WeatherCommand.FetchWeather -> fetchWeather(command)
 
             is WeatherCommand.SaveQuery -> viewModelScope.launch {
-                try {
-                    insertCacheSearchUseCase(CacheSearch(id = 0, query = command.query))
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                    // Not critical for the user: the search itself succeeded.
-                }
+                // Not critical if it fails: the search itself succeeded.
+                orElse(Unit) { insertCacheSearchUseCase(CacheSearch(id = 0, query = command.query)) }
             }
 
             is WeatherCommand.DeleteQuery -> viewModelScope.launch {
@@ -116,13 +107,8 @@ class WeatherViewModel(
     }
 
     private suspend fun resolveStart(requestId: Long): WeatherUIEvent {
-        val city = try {
-            getDefaultCityUseCase()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null // Unreadable settings: use the location
-        }
+        // Unreadable settings: use the location
+        val city = orElse(null) { getDefaultCityUseCase() }
         if (city != null) return WeatherUIEvent.DefaultCityResolved(requestId, city)
         val coord = locationProvider.currentLocation() ?: return WeatherUIEvent.LocationUnavailable(requestId)
         return WeatherUIEvent.LocationResolved(requestId, lat = coord.lat, lon = coord.lon)

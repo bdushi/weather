@@ -4,9 +4,9 @@ import al.bruno.domain.weather.usecase.IsOnboardingDoneUseCase
 import al.bruno.domain.weather.usecase.SetOnboardingDoneUseCase
 import al.bruno.weather.core.analytics.Analytics
 import al.bruno.weather.core.analytics.invoke
+import al.bruno.weather.core.common.orElse
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -28,13 +28,8 @@ class OnboardingViewModel(
 
     init {
         viewModelScope.launch {
-            _showOnboarding.value = try {
-                !isOnboardingDoneUseCase()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false // Unreadable settings: go straight to the weather
-            }
+            // Unreadable settings: go straight to the weather
+            _showOnboarding.value = orElse(false) { !isOnboardingDoneUseCase() }
             if (_showOnboarding.value == true) analytics(OnboardingAnalyticsEvent.Started)
         }
     }
@@ -46,13 +41,8 @@ class OnboardingViewModel(
         _showOnboarding.value = false
         analytics(OnboardingAnalyticsEvent.Finished)
         viewModelScope.launch {
-            try {
-                setOnboardingDoneUseCase()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // Not critical: the onboarding shows once more next time.
-            }
+            // Not critical if it fails: the onboarding shows once more next time.
+            orElse(Unit) { setOnboardingDoneUseCase() }
         }
     }
 }
