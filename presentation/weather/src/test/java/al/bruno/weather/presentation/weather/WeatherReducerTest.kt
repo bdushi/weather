@@ -5,7 +5,6 @@ import al.bruno.weather.presentation.model.CacheSearchUiModel
 import al.bruno.weather.presentation.model.ForecastUiModel
 import al.bruno.weather.presentation.model.LoadState
 import al.bruno.weather.presentation.model.WeatherUiModel
-import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -167,19 +166,6 @@ class WeatherReducerTest {
     }
 
     @Test
-    fun `dismissing the search restores the shown city`() {
-        val tirana = mockk<WeatherUiModel> { every { name } returns "Tirana" }
-        val state = WeatherUIState(query = "Osl", weatherUiModel = tirana, loadState = LoadState.Success)
-        assertEquals(next(state.copy(query = "Tirana")), reduce(state, WeatherUIEvent.OnSearchDismissed))
-    }
-
-    @Test
-    fun `dismissing the search before any weather loaded keeps the query`() {
-        val state = WeatherUIState(query = "Osl")
-        assertEquals(next(state), reduce(state, WeatherUIEvent.OnSearchDismissed))
-    }
-
-    @Test
     fun `clear fetches and saves the default city`() {
         assertEquals(
             next(
@@ -238,11 +224,6 @@ class WeatherReducerTest {
         // Still finding out where to start: that fetch will use the new language
         val starting = english.copy(target = null)
         assertEquals(next(starting.copy(language = "it")), reduce(starting, WeatherUIEvent.OnLanguageShown("it")))
-    }
-
-    @Test
-    fun `query change only updates the query`() {
-        assertEquals(next(WeatherUIState(query = "Pa")), reduce(WeatherUIState(), WeatherUIEvent.OnQueryChange("Pa")))
     }
 
     // ---- results ----

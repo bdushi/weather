@@ -178,25 +178,16 @@ private fun WeatherContent(
                     WeatherTopBar(
                         city = weather?.name.takeUnless { isLoading } ?: weatherUIState.query,
                         largeTemperature = weatherUIState.largeTemperature,
-                        onSearchClick = {
-                            // Start with an empty field. Closing the search restores the city.
-                            processWeatherUIEvent(WeatherUIEvent.OnQueryChange(""))
-                            isSearching = true
-                        },
+                        onSearchClick = { isSearching = true },
                         onToggleTemperatureStyle = { processWeatherUIEvent(WeatherUIEvent.OnToggleTemperatureStyle) },
                         onOpenSettings = onOpenSettings,
                     )
                 }
                 AnimatedVisibility(visible = isSearching, enter = fadeIn(), exit = fadeOut()) {
                     SearchEngine(
-                        query = weatherUIState.query,
                         itemsList = weatherUIState.cacheSearch,
-                        onQueryChange = { processWeatherUIEvent(WeatherUIEvent.OnQueryChange(it)) },
                         onSearch = { processWeatherUIEvent(WeatherUIEvent.Search(it)) },
-                        onDismiss = {
-                            isSearching = false
-                            processWeatherUIEvent(WeatherUIEvent.OnSearchDismissed)
-                        },
+                        onDismiss = { isSearching = false },
                     ) { item ->
                         ContactItem(
                             contact = item,

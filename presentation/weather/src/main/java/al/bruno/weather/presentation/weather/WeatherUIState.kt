@@ -7,6 +7,7 @@ import al.bruno.weather.presentation.model.LoadState
 import al.bruno.weather.presentation.model.WeatherUiModel
 
 data class WeatherUIState(
+    /** The city shown or being loaded, not what is being typed in the search. */
     val query: String = DEFAULT_QUERY,
     val weatherUiModel: WeatherUiModel? = null,
     val forecastUiModel: ForecastUiModel? = null,

@@ -19,8 +19,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Clear
@@ -46,13 +49,13 @@ import androidx.compose.ui.unit.dp
 /** Full-screen search on glass, with the saved searches below the field. Shown only while searching. */
 @Composable
 internal fun SearchEngine(
-    query: String,
     itemsList: List<CacheSearchUiModel>,
-    onQueryChange: (String) -> Unit,
     onSearch: (String) -> Unit,
     /** Closed without searching: back arrow or system back. */
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Starts empty, and only the user changes it: weather that loads meanwhile must not. */
+    query: TextFieldState = rememberTextFieldState(),
     itemContent: @Composable (CacheSearchUiModel) -> Unit,
 ) {
     BackHandler(onBack = onDismiss)
@@ -63,7 +66,7 @@ internal fun SearchEngine(
             // Keep touches away from the weather behind
             .pointerInput(Unit) { detectTapGestures {} }
     ) {
-        SearchField(query, onQueryChange, onSearch, onDismiss)
+        SearchField(query, onSearch, onDismiss)
         LazyColumn(modifier = Modifier.weight(1f).imePadding()) {
             items(itemsList) { itemContent(it) }
         }
@@ -73,8 +76,7 @@ internal fun SearchEngine(
 /** Same place and shape as [WeatherTopBar], so the bar seems to turn into the search field. */
 @Composable
 private fun SearchField(
-    query: String,
-    onQueryChange: (String) -> Unit,
+    query: TextFieldState,
     onSearch: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -94,20 +96,19 @@ private fun SearchField(
             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back))
         }
         BasicTextField(
-            value = query,
-            onValueChange = onQueryChange,
+            state = query,
             modifier = Modifier
                 .weight(1f)
                 .padding(horizontal = 4.dp)
                 .focusRequester(focusRequester),
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
+            onKeyboardAction = { onSearch(query.text.toString()) },
             cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
-            decorationBox = { field ->
+            decorator = { field ->
                 Box(contentAlignment = Alignment.CenterStart) {
-                    if (query.isEmpty()) {
+                    if (query.text.isEmpty()) {
                         Text(
                             text = stringResource(R.string.search),
                             style = MaterialTheme.typography.bodyLarge,
@@ -119,7 +120,7 @@ private fun SearchField(
             },
         )
         // Stays visible, but faded, while there is nothing to clear
-        IconButton(onClick = { onQueryChange("") }, enabled = query.isNotEmpty()) {
+        IconButton(onClick = { query.clearText() }, enabled = query.text.isNotEmpty()) {
             Icon(Icons.Outlined.Clear, contentDescription = stringResource(R.string.clear))
         }
     }
@@ -130,11 +131,10 @@ private fun SearchField(
 private fun SearchEnginePreview() {
     WeatherPreviewTheme {
         SearchEngine(
-            query = "Tirana",
             itemsList = PreviewData.searches,
-            onQueryChange = {},
             onSearch = {},
             onDismiss = {},
+            query = rememberTextFieldState("Tirana"),
             itemContent = { ContactItem(contact = it, onClick = {}, onDelete = {}) },
         )
     }

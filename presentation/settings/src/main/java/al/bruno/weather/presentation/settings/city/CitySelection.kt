@@ -1,6 +1,7 @@
 package al.bruno.weather.presentation.settings.city
 
 import al.bruno.weather.presentation.settings.R
+import al.bruno.weather.presentation.ui.rememberSyncedTextFieldState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,8 +10,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -44,22 +45,23 @@ fun CitySelection(
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
     val ink = MaterialTheme.colorScheme.onSurface
 
+    val field = rememberSyncedTextFieldState(state.fieldText) { onEvent(CityUIEvent.OnTextChange(it)) }
+
     Column(modifier = modifier.fillMaxWidth()) {
         BasicTextField(
-            value = state.fieldText,
-            onValueChange = { onEvent(CityUIEvent.OnTextChange(it)) },
+            state = field,
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
             textStyle = style.copy(color = ink),
-            singleLine = true,
+            lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.Words,
                 imeAction = ImeAction.Done,
             ),
-            keyboardActions = KeyboardActions(onDone = { onEvent(CityUIEvent.OnSave) }),
+            onKeyboardAction = { onEvent(CityUIEvent.OnSave) },
             cursorBrush = SolidColor(ink),
-            decorationBox = { field ->
+            decorator = { innerField ->
                 Box {
-                    if (state.fieldText.isEmpty()) {
+                    if (field.text.isEmpty()) {
                         Text(
                             text = stringResource(
                                 if (state.useLocation && state.detecting) R.string.my_location else R.string.your_city
@@ -69,7 +71,7 @@ fun CitySelection(
                             maxLines = 1,
                         )
                     }
-                    field()
+                    innerField()
                 }
             },
         )
