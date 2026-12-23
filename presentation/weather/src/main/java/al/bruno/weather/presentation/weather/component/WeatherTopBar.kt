@@ -5,6 +5,7 @@ import al.bruno.weather.presentation.ui.glass
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import al.bruno.weather.presentation.weather.R as WeatherR
 import al.bruno.weather.presentation.weather.preview.PreviewData
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
@@ -45,8 +47,17 @@ internal fun WeatherTopBar(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val background = MaterialTheme.colorScheme.background
     Row(
         modifier = modifier
+            // Fades out the weather that scrolls into the gap above the bar, instead of cutting it off
+            .background(
+                Brush.verticalGradient(
+                    0f to background,
+                    BarPadding / WeatherTopBarHeight to background.copy(alpha = 0.85f),
+                    0.5f to background.copy(alpha = 0f),
+                )
+            )
             .padding(horizontal = 12.dp, vertical = BarPadding)
             .fillMaxWidth()
             .height(BarHeight)
