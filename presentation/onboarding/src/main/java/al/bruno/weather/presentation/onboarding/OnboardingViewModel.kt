@@ -2,6 +2,8 @@ package al.bruno.weather.presentation.onboarding
 
 import al.bruno.domain.weather.usecase.IsOnboardingDoneUseCase
 import al.bruno.domain.weather.usecase.SetOnboardingDoneUseCase
+import al.bruno.weather.core.analytics.Analytics
+import al.bruno.weather.core.analytics.invoke
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
@@ -16,6 +18,7 @@ import org.koin.core.annotation.KoinViewModel
 class OnboardingViewModel(
     private val isOnboardingDoneUseCase: IsOnboardingDoneUseCase,
     private val setOnboardingDoneUseCase: SetOnboardingDoneUseCase,
+    private val analytics: Analytics,
 ) : ViewModel() {
 
     private val _showOnboarding = MutableStateFlow<Boolean?>(null)
@@ -32,11 +35,16 @@ class OnboardingViewModel(
             } catch (_: Exception) {
                 false // Unreadable settings: go straight to the weather
             }
+            if (_showOnboarding.value == true) analytics(OnboardingAnalyticsEvent.Started)
         }
     }
 
+    fun onLocationAnswered(granted: Boolean) =
+        analytics(OnboardingAnalyticsEvent.LocationAnswered(granted))
+
     fun finish() {
         _showOnboarding.value = false
+        analytics(OnboardingAnalyticsEvent.Finished)
         viewModelScope.launch {
             try {
                 setOnboardingDoneUseCase()

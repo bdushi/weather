@@ -70,7 +70,7 @@ A simple screen whose reducer returns no commands needs no `Command` file and an
 | `sendEvent(event)` | The only entry point. Reduce, log, emit effects, run commands |
 | `execute(command)` | Abstract: run the work, report back with `sendEvent` |
 | `launchUnique(key) { }` | Starting new work under a key cancels the old work (switch-latest) |
-| `onTransition(event, old, next)` | Hook for logging and analytics |
+| `onTransition(event, old, next)` | Hook for logging. For analytics, the reducer returns a `Track` command |
 | `onReducerError(event, state, e)` | Rethrows by default; release builds may log and keep the old state |
 | `effects` / `effectHandled(id)` | Pending UI effects as `StateFlow<List<Pending<Eff>>>`, and removing one once it's handled |
 | `HandleEffects(host) { }` | Composable in `presentation/ui`: handles queued effects one at a time while STARTED, then confirms each one |

@@ -71,6 +71,7 @@ dependencies {
     implementation(project(":presentation:ui"))
     implementation(project(":presentation:model"))
     implementation(project(":core:viewmodel"))
+    implementation(project(":core:analytics"))
     testImplementation(libs.junit)
     testImplementation(libs.io.mockk)
     androidTestImplementation(libs.androidx.junit)

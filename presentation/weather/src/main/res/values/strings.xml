@@ -21,6 +21,8 @@
     <string name="sunrise">Sunrise</string>
     <string name="sunset">Sunset</string>
     <string name="city_not_found">City not found</string>
+    <string name="city_not_found_text">Check the spelling, or try a bigger city nearby.</string>
+    <string name="edit_search">Edit search</string>
     <string name="no_location">Your location isn\'t available</string>
     <string name="choose_city">Choose a city</string>
     <string name="search_empty">Type the name of a city</string>

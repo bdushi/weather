@@ -81,7 +81,7 @@ fun CitySelection(
         Text(
             text = stringResource(
                 when {
-                    state.check == CityCheck.NOT_FOUND -> R.string.city_not_found
+                    state.check == CityCheck.NOT_FOUND -> R.string.default_city_not_found
                     state.locationDenied -> R.string.location_denied
                     locationNotFound -> R.string.location_not_found
                     state.detecting && state.useLocation && state.detectedCity == null -> R.string.finding_city

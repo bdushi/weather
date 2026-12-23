@@ -69,6 +69,7 @@ dependencies {
     // The onboarding asks for the first settings
     implementation(project(":presentation:settings"))
     implementation(project(":core:viewmodel"))
+    implementation(project(":core:analytics"))
     testImplementation(libs.junit)
     testImplementation(libs.org.jetbrains.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.junit)

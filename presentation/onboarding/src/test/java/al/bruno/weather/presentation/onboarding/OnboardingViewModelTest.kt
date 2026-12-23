@@ -3,6 +3,10 @@ package al.bruno.weather.presentation.onboarding
 import al.bruno.domain.weather.repository.SettingsRepository
 import al.bruno.domain.weather.usecase.IsOnboardingDoneUseCase
 import al.bruno.domain.weather.usecase.SetOnboardingDoneUseCase
+import al.bruno.weather.core.analytics.InMemoryAnalyticsHistory
+import al.bruno.weather.core.analytics.LoggingAnalyticsService
+import al.bruno.weather.core.analytics.buildAnalytics
+import al.bruno.weather.core.logging.Logging
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -32,8 +36,11 @@ class OnboardingViewModelTest {
         override suspend fun setLargeTemperature(large: Boolean) = Unit
     }
 
+    private val history = InMemoryAnalyticsHistory()
+    private val analytics = buildAnalytics { service(LoggingAnalyticsService(Logging.NONE)); history(history) }
+
     private fun viewModel(settings: SettingsRepository) =
-        OnboardingViewModel(IsOnboardingDoneUseCase(settings), SetOnboardingDoneUseCase(settings))
+        OnboardingViewModel(IsOnboardingDoneUseCase(settings), SetOnboardingDoneUseCase(settings), analytics)
 
     @Before
     fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -62,6 +69,27 @@ class OnboardingViewModelTest {
     fun `is skipped once finished, or when settings can't be read`() {
         assertEquals(false, viewModel(FakeSettings({ true })).showOnboarding.value)
         assertEquals(false, viewModel(FakeSettings({ throw IOException() })).showOnboarding.value)
+    }
+
+    @Test
+    fun `sends the steps of the onboarding, and nothing once it is finished`() {
+        viewModel(FakeSettings({ true }))
+        assertEquals(emptyList<String>(), history.events().map { it.name })
+
+        val viewModel = viewModel(FakeSettings({ false }))
+        viewModel.onLocationAnswered(granted = false)
+        viewModel.finish()
+
+        val sent = history.events().reversed().map { it.name to it.properties }
+        val none = emptyMap<String, String>()
+        assertEquals(
+            listOf(
+                "onboarding_started" to none,
+                "onboarding_location_answered" to mapOf("granted" to "false"),
+                "onboarding_finished" to none,
+            ),
+            sent,
+        )
     }
 
     @Test

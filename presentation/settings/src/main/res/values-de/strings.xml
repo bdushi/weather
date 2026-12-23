@@ -5,7 +5,7 @@
     <string name="default_city">Standardstadt</string>
     <string name="default_city_text">Die App öffnet sich mit ihrem Wetter. Du kannst trotzdem jede andere Stadt suchen.</string>
     <string name="city_hint">Gib eine Stadt ein oder wähle eine</string>
-    <string name="city_not_found">Stadt nicht gefunden. Prüfe die Schreibweise und deine Verbindung.</string>
+    <string name="default_city_not_found">Stadt nicht gefunden. Prüfe die Schreibweise und deine Verbindung.</string>
     <string name="location_denied">Der Standort ist nicht erlaubt. Du kannst ihn für diese App in den Einstellungen des Telefons erlauben.</string>
     <string name="location_not_found">Deine Stadt wurde nicht gefunden. Gib eine ein oder tippe auf Mein Standort, um es erneut zu versuchen.</string>
     <string name="your_city">Deine Stadt</string>

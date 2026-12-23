@@ -30,6 +30,7 @@ internal class WeatherUIStatePreviewProvider : PreviewParameterProvider<WeatherU
             loadState = LoadState.Loading,
         ),
         "No location" to WeatherUIState(loadState = LoadState.NoLocation),
+        "City not found" to WeatherUIState(query = "Osloo", loadState = LoadState.Error(message = null, isNotFound = true)),
         "Error" to WeatherUIState(loadState = LoadState.Error("No internet connection")),
     )
 

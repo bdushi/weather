@@ -22,7 +22,7 @@ class AnalyticsTest {
     private val amplitude = FakeService("Amplitude")
     private val processed = mutableListOf<ProcessedEvent>()
 
-    private fun analyticsWith(extra: AnalyticsBuilder.() -> Unit = {}) = analytics {
+    private fun analyticsWith(extra: AnalyticsBuilder.() -> Unit = {}) = buildAnalytics {
         service(firebase)
         service(amplitude)
         intercept { processed += it }
@@ -32,7 +32,7 @@ class AnalyticsTest {
 
     @Test
     fun `without a default service, fixed values go to every service`() {
-        analyticsWith().logEvent("city_searched") { set("city", "Paris"); set("results", 3); set("cached", true) }
+        analyticsWith().invoke("city_searched") { set("city", "Paris"); set("results", 3); set("cached", true) }
 
         val expected = "city_searched" to mapOf("city" to "Paris", "results" to "3", "cached" to "true")
         assertEquals(listOf(expected), firebase.sent)
@@ -41,7 +41,7 @@ class AnalyticsTest {
 
     @Test
     fun `service block renames and adds properties for that service only`() {
-        analyticsWith().logEvent("city_searched") {
+        analyticsWith().invoke("city_searched") {
             set("city", "Paris")
             service(firebase.id) {
                 name { "weather_$it" }
@@ -55,7 +55,7 @@ class AnalyticsTest {
 
     @Test
     fun `service-specific value overrides the shared one`() {
-        analyticsWith().logEvent("e") {
+        analyticsWith().invoke("e") {
             set("screen", "weather")
             service(amplitude.id) { set("screen", "Weather Screen") }
         }
@@ -67,13 +67,13 @@ class AnalyticsTest {
     @Test
     fun `events choose their services, and go to the default one otherwise`() {
         val third = FakeService("Third")
-        val analytics = analytics { service(firebase, isDefault = true); service(amplitude); service(third) }
+        val analytics = buildAnalytics { service(firebase, isDefault = true); service(amplitude); service(third) }
 
-        analytics.logEvent("default")
-        analytics.logEvent("all", SendTo.All)
-        analytics.logEvent("only", SendTo.only(amplitude.id, third.id))
-        analytics.logEvent("except", SendTo.allExcept(firebase.id, third.id))
-        analytics.logEvent("not_installed", SendTo.only(ServiceId("Other")))
+        analytics("default")
+        analytics("all", SendTo.All)
+        analytics("only", SendTo.only(amplitude.id, third.id))
+        analytics("except", SendTo.allExcept(firebase.id, third.id))
+        analytics("not_installed", SendTo.only(ServiceId("Other")))
 
         assertEquals(listOf("default", "all"), firebase.sent.map { it.first })
         assertEquals(listOf("all", "only", "except"), amplitude.sent.map { it.first })
@@ -83,9 +83,9 @@ class AnalyticsTest {
     @Test
     fun `several services can be default`() {
         val third = FakeService("Third")
-        val analytics = analytics { service(firebase, isDefault = true); service(amplitude, isDefault = true); service(third) }
+        val analytics = buildAnalytics { service(firebase, isDefault = true); service(amplitude, isDefault = true); service(third) }
 
-        analytics.logEvent("e")
+        analytics("e")
 
         assertEquals(listOf(1, 1, 0), listOf(firebase, amplitude, third).map { it.sent.size })
     }
@@ -97,7 +97,7 @@ class AnalyticsTest {
         }
         analytics.setProperties(mapOf("app_version" to "1.2.3"))
 
-        analytics.logEvent("app_open") { require("app_version"); require("locale") }
+        analytics("app_open") { require("app_version"); require("locale") }
 
         assertEquals(mapOf("app_version" to "1.2.3", "locale" to "en"), firebase.sent.single().second)
     }
@@ -109,21 +109,21 @@ class AnalyticsTest {
             properties("a", "b") { calls++; mapOf("a" to "1", "b" to "2") }
         }
 
-        analytics.logEvent("e") { require("a"); require("b") }   // two services, two properties
+        analytics("e") { require("a"); require("b") }   // two services, two properties
 
         assertEquals(1, calls)
     }
 
     @Test
     fun `optional properties without a value are left out`() {
-        analyticsWith().logEvent("e") { set("x", "1"); optional("user_tier") }
+        analyticsWith().invoke("e") { set("x", "1"); optional("user_tier") }
 
         assertEquals(mapOf("x" to "1"), firebase.sent.single().second)
     }
 
     @Test
     fun `missing required property fails that event without throwing`() {
-        analyticsWith().logEvent("e") { require("missing") }
+        analyticsWith().invoke("e") { require("missing") }
 
         assertTrue(firebase.sent.isEmpty())
         assertTrue(amplitude.sent.isEmpty())
@@ -138,9 +138,9 @@ class AnalyticsTest {
             override fun logEvent(name: String, properties: Map<String, String>, isRedactionEnabled: Boolean) =
                 throw IllegalArgumentException("name too long")
         }
-        val analytics = analytics { service(broken); service(firebase); intercept { processed += it } }
+        val analytics = buildAnalytics { service(broken); service(firebase); intercept { processed += it } }
 
-        analytics.logEvent("e")
+        analytics("e")
 
         assertEquals(1, firebase.sent.size)
         assertEquals("name too long", processed.first { it.serviceId == broken.id }.error)
@@ -151,8 +151,8 @@ class AnalyticsTest {
     fun `a throwing configuration or interceptor never crashes the caller`() {
         val analytics = analyticsWith { intercept { error("boom") } }
 
-        analytics.logEvent("bad") { error("bug in event") }
-        analytics.logEvent("good")
+        analytics("bad") { error("bug in event") }
+        analytics("good")
 
         assertEquals(listOf("good"), firebase.sent.map { it.first })
     }
@@ -161,7 +161,7 @@ class AnalyticsTest {
     fun `undeclared provider keys are dropped`() {
         val analytics = analyticsWith { properties("a") { mapOf("a" to "1", "sneaky" to "x") } }
 
-        analytics.logEvent("e") { require("a"); optional("sneaky") }
+        analytics("e") { require("a"); optional("sneaky") }
 
         assertEquals(mapOf("a" to "1"), firebase.sent.single().second)
     }
@@ -170,11 +170,11 @@ class AnalyticsTest {
     fun `redaction blanks listed properties while enabled`() {
         val service = FakeService("Redacting", redacted = setOf("email"))
         var redact = true
-        val analytics = analytics { service(service); redaction { redact } }
+        val analytics = buildAnalytics { service(service); redaction { redact } }
 
-        analytics.logEvent("signed_in") { set("email", "a@b.c"); set("method", "google") }
+        analytics("signed_in") { set("email", "a@b.c"); set("method", "google") }
         redact = false
-        analytics.logEvent("signed_in") { set("email", "a@b.c"); set("method", "google") }
+        analytics("signed_in") { set("email", "a@b.c"); set("method", "google") }
 
         assertEquals(mapOf("email" to "", "method" to "google"), service.sent[0].second)
         assertEquals(mapOf("email" to "a@b.c", "method" to "google"), service.sent[1].second)
@@ -189,7 +189,7 @@ class AnalyticsTest {
             override fun setUserProperty(name: String, value: String) { calls += "${id.name}:$name=$value" }
             override fun setUserId(id: String) { calls += "${this.id.name}:id" }
         }
-        val analytics = analytics { service(recording("A")); service(recording("B")) }
+        val analytics = buildAnalytics { service(recording("A")); service(recording("B")) }
 
         analytics.setUserProperty("tier", "pro", SendTo.only(ServiceId("B")))
         analytics.setUserId("42")
@@ -199,10 +199,10 @@ class AnalyticsTest {
 
     @Test
     fun `invalid setups fail fast at build time`() {
-        assertThrows(IllegalArgumentException::class.java) { analytics { service(firebase); service(FakeService("Firebase")) } }
+        assertThrows(IllegalArgumentException::class.java) { buildAnalytics { service(firebase); service(FakeService("Firebase")) } }
         assertThrows(IllegalArgumentException::class.java) {
-            analytics { properties("a") { emptyMap() }; properties("a") { emptyMap() } }.logEvent("e")
+            buildAnalytics { properties("a") { emptyMap() }; properties("a") { emptyMap() } }.invoke("e")
         }
-        assertThrows(IllegalArgumentException::class.java) { analytics { properties { emptyMap() } }.logEvent("e") }
+        assertThrows(IllegalArgumentException::class.java) { buildAnalytics { properties { emptyMap() } }.invoke("e") }
     }
 }

@@ -5,7 +5,7 @@
     <string name="default_city">Ville par défaut</string>
     <string name="default_city_text">L\'app s\'ouvre sur sa météo. Tu peux toujours chercher une autre ville.</string>
     <string name="city_hint">Saisis une ville ou choisis-en une</string>
-    <string name="city_not_found">Ville introuvable. Vérifie l\'orthographe et ta connexion.</string>
+    <string name="default_city_not_found">Ville introuvable. Vérifie l\'orthographe et ta connexion.</string>
     <string name="location_denied">La position n\'est pas autorisée. Tu peux l\'autoriser pour cette app dans les réglages du téléphone.</string>
     <string name="location_not_found">Ta ville n\'a pas été trouvée. Saisis-en une ou touche Ma position pour réessayer.</string>
     <string name="your_city">Ta ville</string>

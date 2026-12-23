@@ -3,7 +3,7 @@ package al.bruno.weather.core.analytics
 import al.bruno.weather.core.logging.Logging
 import java.util.concurrent.ConcurrentHashMap
 
-/** Entry point for sending analytics. Create one with [analytics]. */
+/** Entry point for sending analytics. Create one with [buildAnalytics]. */
 interface Analytics {
     /** Initializes every service. Call once, at app start. */
     fun initialize()
@@ -19,12 +19,28 @@ interface Analytics {
     fun setUserId(id: String, sendTo: SendTo = SendTo.Default)
 }
 
-/** `analytics.logEvent("retry_tapped") { set("screen", "weather") }` */
-fun Analytics.logEvent(
+/**
+ * Sends an event, to the default provider unless [sendTo] says otherwise.
+ *
+ * ```
+ * analytics("retry_tapped")                                                 // Firebase (default)
+ * analytics("retry_tapped", SendTo.All)                                     // every provider
+ * analytics("retry_tapped", SendTo.allExcept(FirebaseAnalyticsService.ID))  // all except this one
+ * analytics("retry_tapped", SendTo.only(DatadogAnalyticsService.ID)) {      // only Datadog
+ *     set("screen", "weather")
+ * }
+ * ```
+ *
+ * Datadog is an example: a provider that isn't installed is skipped.
+ */
+operator fun Analytics.invoke(
     name: String,
     sendTo: SendTo = SendTo.Default,
     configuration: EventConfiguration = {},
 ) = logEvent(event(name, sendTo, configuration))
+
+/** Sends a reusable event, to the providers in its [Event.sendTo]: `analytics(CitySearched("Paris"))`. */
+operator fun Analytics.invoke(event: Event) = logEvent(event)
 
 fun Analytics.logEvents(vararg events: Event) = events.forEach(::logEvent)
 
@@ -32,7 +48,7 @@ fun Analytics.logEvents(vararg events: Event) = events.forEach(::logEvent)
  * Builds an [Analytics] instance.
  *
  * ```
- * val analytics = analytics {
+ * val analytics = buildAnalytics {
  *     logging = appLogging
  *     service(LoggingAnalyticsService(appLogging))
  *     properties("app_version") { mapOf("app_version" to BuildConfig.VERSION_NAME) }
@@ -42,7 +58,7 @@ fun Analytics.logEvents(vararg events: Event) = events.forEach(::logEvent)
  * }
  * ```
  */
-fun analytics(block: AnalyticsBuilder.() -> Unit): Analytics = AnalyticsBuilder().apply(block).build()
+fun buildAnalytics(block: AnalyticsBuilder.() -> Unit): Analytics = AnalyticsBuilder().apply(block).build()
 
 @AnalyticsDsl
 class AnalyticsBuilder internal constructor() {

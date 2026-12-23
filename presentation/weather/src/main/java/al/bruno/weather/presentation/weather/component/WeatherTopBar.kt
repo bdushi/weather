@@ -43,7 +43,8 @@ internal fun WeatherTopBar(
     city: String,
     largeTemperature: Boolean,
     onSearchClick: () -> Unit,
-    onToggleTemperatureStyle: () -> Unit,
+    /** Null while there is no temperature to show. */
+    onToggleTemperatureStyle: (() -> Unit)?,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -77,13 +78,15 @@ internal fun WeatherTopBar(
             modifier = Modifier.padding(end = 8.dp),
         )
         Text(
-            text = city,
+            text = city.ifEmpty { stringResource(R.string.search) },
             style = MaterialTheme.typography.bodyLarge,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        TemperatureStyleButton(largeTemperature = largeTemperature, onClick = onToggleTemperatureStyle)
+        if (onToggleTemperatureStyle != null) {
+            TemperatureStyleButton(largeTemperature = largeTemperature, onClick = onToggleTemperatureStyle)
+        }
         IconButton(onClick = onOpenSettings) {
             Icon(imageVector = Icons.Outlined.Settings, contentDescription = stringResource(WeatherR.string.settings))
         }

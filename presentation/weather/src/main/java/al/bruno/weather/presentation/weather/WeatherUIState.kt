@@ -22,6 +22,8 @@ data class WeatherUIState(
     val pendingSave: String? = null,
     /** What the latest fetch asked for, or null while the start is still being resolved. */
     val target: WeatherTarget? = null,
+    /** What the weather on screen was fetched for, to go back to it after a search that found nothing. */
+    val shownTarget: WeatherTarget? = null,
     /** Language tag the weather was fetched in. */
     val language: String? = null,
 ) : UIState

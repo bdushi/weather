@@ -1,45 +1,68 @@
 package al.bruno.weather.presentation.ui
 
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
-import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
+/** Shown instead of the weather: what is wrong, and the one thing to do about it. */
 @Composable
 fun ErrorContentComponent(
-    onRetry: () -> Unit,
-    errorMessages: String,
-    errorButton: String,
-    modifier: Modifier = Modifier
+    title: String,
+    button: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    text: String? = null,
+    /** Takes the place of the large temperature. Not read out by screen readers. */
+    symbol: String = "–°",
 ) {
-    Box(
-        modifier = modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center,
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp)) {
+        Column(
+            modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Text(
-                text = errorMessages,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
+                text = symbol,
+                style = MaterialTheme.typography.displayLarge.copy(fontSize = 112.sp, lineHeight = 128.sp),
+                modifier = Modifier.clearAndSetSemantics {},
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            TextButton(onClick = onRetry) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 16.dp).semantics { heading() },
+            )
+            if (text != null) {
                 Text(
-                    text = errorButton,
-                    style = MaterialTheme.typography.bodyMedium
+                    text = text,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
         }
+        // Same place and size as the main button of the onboarding and the settings
+        Button(onClick = onClick, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(button) }
     }
 }
 
@@ -47,6 +70,12 @@ fun ErrorContentComponent(
 @Composable
 private fun ErrorContentComponentPreview() {
     WeatherPreviewTheme {
-        ErrorContentComponent(onRetry = {}, errorMessages = "No internet connection", errorButton = "Re-Try", modifier = Modifier.height(200.dp))
+        ErrorContentComponent(
+            title = "City not found",
+            text = "Check the spelling, or try a bigger city nearby.",
+            button = "Edit search",
+            onClick = {},
+            symbol = "?°",
+        )
     }
 }

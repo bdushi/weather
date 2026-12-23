@@ -5,7 +5,7 @@
     <string name="default_city">Default city</string>
     <string name="default_city_text">The app opens with its weather. You can still look up any other city.</string>
     <string name="city_hint">Type a city, or pick one</string>
-    <string name="city_not_found">City not found. Check the spelling and your connection.</string>
+    <string name="default_city_not_found">City not found. Check the spelling and your connection.</string>
     <string name="location_denied">Location isn\'t allowed. You can allow it for this app in the phone\'s settings.</string>
     <string name="location_not_found">Your city wasn\'t found. Type one, or tap My location to try again.</string>
     <string name="your_city">Your city</string>
