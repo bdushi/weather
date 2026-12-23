@@ -93,6 +93,27 @@ private fun LargeWeather(moment: WeatherMoment, temperature: Int) {
     }
 }
 
+/** [main] is the weather service's group of conditions, which it doesn't translate. */
+@Composable
+private fun conditionName(main: String): String = when (main) {
+    "Thunderstorm" -> stringResource(R.string.condition_thunderstorm)
+    "Drizzle" -> stringResource(R.string.condition_drizzle)
+    "Rain" -> stringResource(R.string.condition_rain)
+    "Snow" -> stringResource(R.string.condition_snow)
+    "Clear" -> stringResource(R.string.condition_clear)
+    "Clouds" -> stringResource(R.string.condition_clouds)
+    "Mist" -> stringResource(R.string.condition_mist)
+    "Smoke" -> stringResource(R.string.condition_smoke)
+    "Haze" -> stringResource(R.string.condition_haze)
+    "Dust" -> stringResource(R.string.condition_dust)
+    "Fog" -> stringResource(R.string.condition_fog)
+    "Sand" -> stringResource(R.string.condition_sand)
+    "Ash" -> stringResource(R.string.condition_ash)
+    "Squall" -> stringResource(R.string.condition_squall)
+    "Tornado" -> stringResource(R.string.condition_tornado)
+    else -> main
+}
+
 /** The older style: a smaller temperature with the icon beside it. */
 @Composable
 private fun CompactWeather(moment: WeatherMoment, temperature: Int) {
@@ -126,7 +147,7 @@ private fun CompactWeather(moment: WeatherMoment, temperature: Int) {
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = condition.main,
+                text = conditionName(condition.main),
                 style = MaterialTheme.typography.titleLarge
             )
             Text(text = stringResource(R.string.feels_like, main.feelsLike.toDegrees()))

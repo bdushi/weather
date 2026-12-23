@@ -3,9 +3,9 @@
     <string name="skip">Skip</string>
     <string name="next">Next</string>
     <string name="start">Start</string>
-    <string name="page_of">%1$d/%2$d</string>
+    <string name="page_of" translatable="false">%1$d/%2$d</string>
     <string name="page_of_description">Page %1$d of %2$d</string>
-    <string name="degrees">%1$d°</string>
+    <string name="degrees" translatable="false">%1$d°</string>
     <string name="welcome_title">Weather in black and white</string>
     <string name="welcome_text">One big number, and the details when you want them.</string>
     <string name="time_title">Slide through time</string>

@@ -139,10 +139,8 @@ class WeatherViewModel(
                     forecast = forecast.data.toForecastUiModel(),
                 )
             } else {
-                WeatherUIEvent.WeatherFailed(
-                    requestId = command.requestId,
-                    message = (weather as? Result.Error)?.error ?: (forecast as? Result.Error)?.error,
-                )
+                val error = weather as? Result.Error ?: forecast as? Result.Error
+                WeatherUIEvent.WeatherFailed(command.requestId, error?.error, error?.isNotFound == true)
             }
         } catch (e: CancellationException) {
             throw e

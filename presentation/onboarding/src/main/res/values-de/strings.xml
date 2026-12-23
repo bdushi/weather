@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skip">Überspringen</string>
+    <string name="next">Weiter</string>
+    <string name="start">Los geht\'s</string>
+    <string name="page_of_description">Seite %1$d von %2$d</string>
+    <string name="welcome_title">Wetter in Schwarz-Weiß</string>
+    <string name="welcome_text">Eine große Zahl, und die Details, wenn du sie brauchst.</string>
+    <string name="time_title">Durch die Zeit gleiten</string>
+    <string name="time_text">Probier es aus: Wische oder tippe auf die Stunden. Die Vorhersage funktioniert genauso.</string>
+    <string name="now">Jetzt</string>
+    <string name="location_title">Wo bist du?</string>
+    <string name="location_text">Nutze deinen Standort, um das Wetter um dich herum zu sehen. Für jeden anderen Ort tippe oben auf den Namen der Stadt.</string>
+    <string name="use_location">Meinen Standort verwenden</string>
+    <string name="not_now">Nicht jetzt</string>
+    <string name="city_title">Deine Standardstadt</string>
+    <string name="city_text">Die App öffnet sich mit ihrem Wetter. Du kannst trotzdem jede andere Stadt suchen.</string>
+    <string name="checking">Wird geprüft …</string>
+</resources>

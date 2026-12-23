@@ -1,5 +1,6 @@
 package al.bruno.weather.data
 
+import al.bruno.domain.weather.language.LanguageProvider
 import al.bruno.weather.data.network.WeatherNetworkDataSource
 import al.bruno.weather.data.network.model.ForecastResponse
 import al.bruno.weather.data.network.model.WeatherResponse
@@ -12,7 +13,10 @@ import io.ktor.http.contentType
 import org.koin.core.annotation.Single
 
 @Single(createdAtStart = false, binds = [WeatherNetworkDataSource::class])
-class WeatherDataSource(private val httpClient: HttpClient) : WeatherNetworkDataSource {
+class WeatherDataSource(
+    private val httpClient: HttpClient,
+    private val languageProvider: LanguageProvider,
+) : WeatherNetworkDataSource {
     override suspend fun weather(query: Map<String, String>): WeatherResponse {
         return httpClient.get("/data/2.5/weather") {
             query.forEach { (key, value) ->
@@ -20,6 +24,7 @@ class WeatherDataSource(private val httpClient: HttpClient) : WeatherNetworkData
             }
             parameter("appid", BuildConfig.API_KEY)
             parameter("units", "metric")
+            parameter("lang", languageProvider.current().code)
             contentType(ContentType.Application.Json)
         }.body()
     }
@@ -31,6 +36,7 @@ class WeatherDataSource(private val httpClient: HttpClient) : WeatherNetworkData
             }
             parameter("appid", BuildConfig.API_KEY)
             parameter("units", "metric")
+            parameter("lang", languageProvider.current().code)
             contentType(ContentType.Application.Json)
         }.body()
     }

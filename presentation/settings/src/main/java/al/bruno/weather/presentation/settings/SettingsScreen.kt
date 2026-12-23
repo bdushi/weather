@@ -1,5 +1,6 @@
 package al.bruno.weather.presentation.settings
 
+import al.bruno.domain.weather.language.AppLanguage
 import al.bruno.presentation.ui.R as UiR
 import al.bruno.weather.presentation.settings.city.CityCheck
 import al.bruno.weather.presentation.settings.city.CitySelection
@@ -7,6 +8,9 @@ import al.bruno.weather.presentation.settings.city.CityUIEffect
 import al.bruno.weather.presentation.settings.city.CityUIEvent
 import al.bruno.weather.presentation.settings.city.CityUIState
 import al.bruno.weather.presentation.settings.city.CityViewModel
+import al.bruno.weather.presentation.settings.language.LanguageSheet
+import al.bruno.weather.presentation.settings.language.LanguageViewModel
+import al.bruno.weather.presentation.settings.language.nativeName
 import al.bruno.weather.presentation.ui.HandleEffects
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import androidx.activity.compose.BackHandler
@@ -14,6 +18,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -38,6 +43,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -46,15 +52,19 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Connects [CityViewModel] to [SettingsUIScreen]. */
+/** Connects [CityViewModel] and [LanguageViewModel] to [SettingsUIScreen]. */
 @Composable
 fun SettingsRootScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     cityViewModel: CityViewModel = koinViewModel(),
+    languageViewModel: LanguageViewModel = koinViewModel(),
 ) {
     val cityState by cityViewModel.state.collectAsStateWithLifecycle()
+    val language by languageViewModel.selected.collectAsStateWithLifecycle()
     var showCity by rememberSaveable { mutableStateOf(false) }
+    var showLanguages by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(LocalConfiguration.current) { languageViewModel.refresh() }
     val permission = rememberLocationPermission { granted ->
         cityViewModel.sendEvent(if (granted) CityUIEvent.OnUseLocation else CityUIEvent.LocationDenied)
     }
@@ -79,12 +89,21 @@ fun SettingsRootScreen(
     SettingsUIScreen(
         showCity = showCity,
         cityState = cityState,
+        language = language,
         onCityEvent = cityViewModel::sendEvent,
         onAskLocation = permission.request,
         onOpenCity = { showCity = true },
+        onOpenLanguage = { showLanguages = true },
         onBack = goBack,
         modifier = modifier,
     )
+    if (showLanguages) {
+        LanguageSheet(
+            selected = language,
+            onSelect = languageViewModel::select,
+            onDismiss = { showLanguages = false },
+        )
+    }
 }
 
 /** Stateless settings, so they can be previewed: the list, or the city selection opened from it. */
@@ -92,9 +111,12 @@ fun SettingsRootScreen(
 internal fun SettingsUIScreen(
     showCity: Boolean,
     cityState: CityUIState,
+    /** Null follows the phone's language. */
+    language: AppLanguage?,
     onCityEvent: (CityUIEvent) -> Unit,
     onAskLocation: () -> Unit,
     onOpenCity: () -> Unit,
+    onOpenLanguage: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -114,38 +136,68 @@ internal fun SettingsUIScreen(
                 )
             }
             if (city) CitySettings(cityState, onCityEvent, onAskLocation, Modifier.weight(1f))
-            else SettingsList(cityState, onOpenCity)
+            else SettingsList(cityState, language, onOpenCity, onOpenLanguage)
         }
     }
 }
 
 @Composable
-private fun SettingsList(cityState: CityUIState, onOpenCity: () -> Unit) {
+private fun SettingsList(
+    cityState: CityUIState,
+    language: AppLanguage?,
+    onOpenCity: () -> Unit,
+    onOpenLanguage: () -> Unit,
+) {
     val detected = cityState.detectedCity
     val city = cityState.savedCity ?: when {
         !cityState.hasLocationPermission -> stringResource(R.string.not_set)
         detected != null -> stringResource(R.string.my_location_in, detected)
         else -> stringResource(R.string.my_location)
     }
+    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        SettingsRow(onClick = onOpenCity) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = stringResource(R.string.default_city), style = MaterialTheme.typography.bodyLarge)
+                SettingsValue(city, Modifier.padding(top = 4.dp))
+            }
+        }
+        SettingsRow(onClick = onOpenLanguage) {
+            Text(
+                text = stringResource(R.string.language),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            SettingsValue(
+                text = language?.nativeName ?: stringResource(R.string.phone_language),
+                modifier = Modifier.padding(horizontal = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SettingsRow(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onOpenCity)
+            .clickable(onClick = onClick)
             .padding(horizontal = 24.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = stringResource(R.string.default_city), style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = city,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
+        content()
         Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null)
     }
     HorizontalDivider(modifier = Modifier.padding(horizontal = 24.dp))
+}
+
+@Composable
+private fun SettingsValue(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -197,9 +249,11 @@ private fun SettingsUIScreenPreview(
         SettingsUIScreen(
             showCity = preview.first,
             cityState = preview.second,
+            language = null,
             onCityEvent = {},
             onAskLocation = {},
             onOpenCity = {},
+            onOpenLanguage = {},
             onBack = {},
         )
     }

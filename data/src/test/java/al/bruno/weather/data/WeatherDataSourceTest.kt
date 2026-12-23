@@ -1,5 +1,6 @@
 package al.bruno.weather.data
 
+import al.bruno.domain.weather.language.AppLanguage
 import al.bruno.weather.data.serialization.LocalDateTimeSerialization
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -10,6 +11,8 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
+import io.mockk.every
+import io.mockk.mockk
 import junit.framework.TestCase.assertEquals
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.runTest
@@ -24,10 +27,12 @@ class WeatherDataSourceTest {
 
     private lateinit var httpClient: HttpClient
     private lateinit var dataSource: WeatherDataSource
+    private val languages = mutableListOf<String?>()
 
     @Before
     fun setUp() {
         val mockEngine = MockEngine { request ->
+            languages += request.url.parameters["lang"]
             when {
                 request.url.encodedPath.contains("weather") -> respond(
                     content = weatherJson,
@@ -56,7 +61,7 @@ class WeatherDataSourceTest {
             }
         }
 
-        dataSource = WeatherDataSource(httpClient)
+        dataSource = WeatherDataSource(httpClient, mockk { every { current() } returns AppLanguage.ALBANIAN })
     }
 
     @Test
@@ -71,6 +76,13 @@ class WeatherDataSourceTest {
         val result = dataSource.forecast(mapOf("q" to "piqeras"))
         assertEquals("Piqeras", result.city.name)
         assertEquals("Clear", result.list.first().weather.first().main)
+    }
+
+    @Test
+    fun `descriptions are requested in the app's language`() = runTest {
+        dataSource.weather(mapOf("q" to "piqeras"))
+        dataSource.forecast(mapOf("q" to "piqeras"))
+        assertEquals(listOf<String?>("sq", "sq"), languages)
     }
 
     // The API leaves visibility out for some cities and times

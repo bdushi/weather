@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search">Kërko</string>
+    <string name="back">Prapa</string>
+    <string name="clear">Pastro</string>
+    <string name="loading">Po ngarkohet</string>
+    <string name="re_try">Provo përsëri</string>
+    <string name="delete">Fshi</string>
+    <string name="general_error_message">Diçka shkoi keq! Provo përsëri</string>
+</resources>

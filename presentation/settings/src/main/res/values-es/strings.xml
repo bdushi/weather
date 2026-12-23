@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings">Ajustes</string>
+    <string name="save">Guardar</string>
+    <string name="default_city">Ciudad predeterminada</string>
+    <string name="default_city_text">La app se abre con su tiempo. Puedes seguir buscando cualquier otra ciudad.</string>
+    <string name="city_hint">Escribe una ciudad o elige una</string>
+    <string name="city_not_found">Ciudad no encontrada. Revisa la ortografía y tu conexión.</string>
+    <string name="location_denied">La ubicación no está permitida. Puedes permitirla para esta app en los ajustes del teléfono.</string>
+    <string name="location_not_found">No se encontró tu ciudad. Escribe una o toca Mi ubicación para volver a intentarlo.</string>
+    <string name="your_city">Tu ciudad</string>
+    <string name="not_set">Sin elegir</string>
+    <string name="my_location">Mi ubicación</string>
+    <string name="my_location_in">Mi ubicación (%1$s)</string>
+    <string name="finding_city">Buscando tu ciudad…</string>
+    <string name="checking">Comprobando…</string>
+    <string name="language">Idioma</string>
+    <string name="phone_language">Idioma del teléfono</string>
+    <string name="choose_language">Elige tu idioma</string>
+    <string name="cancel">Cancelar</string>
+</resources>

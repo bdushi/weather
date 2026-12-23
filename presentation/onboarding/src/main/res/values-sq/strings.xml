@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skip">Kapërce</string>
+    <string name="next">Vazhdo</string>
+    <string name="start">Fillo</string>
+    <string name="page_of_description">Faqja %1$d nga %2$d</string>
+    <string name="welcome_title">Moti bardh e zi</string>
+    <string name="welcome_text">Një numër i madh, dhe hollësitë kur i dëshiron.</string>
+    <string name="time_title">Lëviz nëpër kohë</string>
+    <string name="time_text">Provoje: rrëshqit ose prek orët. Parashikimi funksionon njësoj.</string>
+    <string name="now">Tani</string>
+    <string name="location_title">Ku je?</string>
+    <string name="location_text">Përdor vendndodhjen për të parë motin rreth teje. Për çdo vend tjetër, prek emrin e qytetit lart.</string>
+    <string name="use_location">Përdor vendndodhjen time</string>
+    <string name="not_now">Jo tani</string>
+    <string name="city_title">Qyteti yt kryesor</string>
+    <string name="city_text">Aplikacioni hapet me motin e tij. Mund të kërkosh edhe çdo qytet tjetër.</string>
+    <string name="checking">Po kontrollohet…</string>
+</resources>

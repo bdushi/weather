@@ -19,6 +19,10 @@ data class WeatherUIState(
     val requestId: Long = 0,
     /** Query to save to history once the current fetch succeeds. */
     val pendingSave: String? = null,
+    /** What the latest fetch asked for, or null while the start is still being resolved. */
+    val target: WeatherTarget? = null,
+    /** Language tag the weather was fetched in. */
+    val language: String? = null,
 ) : UIState
 
 const val DEFAULT_QUERY = "London"

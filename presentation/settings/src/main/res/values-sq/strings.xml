@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings">Cilësimet</string>
+    <string name="save">Ruaj</string>
+    <string name="default_city">Qyteti kryesor</string>
+    <string name="default_city_text">Aplikacioni hapet me motin e tij. Mund të kërkosh edhe çdo qytet tjetër.</string>
+    <string name="city_hint">Shkruaj një qytet, ose zgjidh një</string>
+    <string name="city_not_found">Qyteti nuk u gjet. Kontrollo shkrimin dhe lidhjen me internetin.</string>
+    <string name="location_denied">Vendndodhja nuk lejohet. Mund ta lejosh për këtë aplikacion te cilësimet e telefonit.</string>
+    <string name="location_not_found">Qyteti yt nuk u gjet. Shkruaj një, ose prek Vendndodhja ime për të provuar përsëri.</string>
+    <string name="your_city">Qyteti yt</string>
+    <string name="not_set">Pa zgjedhur</string>
+    <string name="my_location">Vendndodhja ime</string>
+    <string name="my_location_in">Vendndodhja ime (%1$s)</string>
+    <string name="finding_city">Po gjejmë qytetin tënd…</string>
+    <string name="checking">Po kontrollohet…</string>
+    <string name="language">Gjuha</string>
+    <string name="phone_language">Gjuha e telefonit</string>
+    <string name="choose_language">Zgjidh gjuhën</string>
+    <string name="cancel">Anulo</string>
+</resources>

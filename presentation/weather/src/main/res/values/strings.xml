@@ -8,16 +8,48 @@
     <string name="high_low">High %1$s  Low %2$s</string>
     <string name="now">Now</string>
     <string name="back_to_now">Back to now</string>
-    <string name="unknown_value">–</string>
+    <string name="unknown_value" translatable="false">–</string>
     <string name="forecast">Forecast</string>
     <string name="wind">Wind</string>
-    <string name="wind_value">%1$d m/s %2$s</string>
+    <string name="wind_value" translatable="false">%1$d m/s %2$s</string>
     <string name="humidity">Humidity</string>
     <string name="humidity_value">%1$d%%</string>
     <string name="pressure">Pressure</string>
-    <string name="pressure_value">%1$d hPa</string>
+    <string name="pressure_value" translatable="false">%1$d hPa</string>
     <string name="visibility">Visibility</string>
-    <string name="visibility_value">%1$s km</string>
+    <string name="visibility_value" translatable="false">%1$s km</string>
     <string name="sunrise">Sunrise</string>
     <string name="sunset">Sunset</string>
+    <string name="city_not_found">City not found</string>
+    <string name="search_empty">Type the name of a city</string>
+    <string name="search_too_short">Type at least 2 characters</string>
+    <string name="history_cleared">All searches deleted</string>
+    <string name="history_failed">Couldn\'t load your earlier searches</string>
+    <string name="delete_failed">Couldn\'t delete the search</string>
+    <string name="condition_thunderstorm">Thunderstorm</string>
+    <string name="condition_drizzle">Drizzle</string>
+    <string name="condition_rain">Rain</string>
+    <string name="condition_snow">Snow</string>
+    <string name="condition_clear">Clear</string>
+    <string name="condition_clouds">Clouds</string>
+    <string name="condition_mist">Mist</string>
+    <string name="condition_smoke">Smoke</string>
+    <string name="condition_haze">Haze</string>
+    <string name="condition_dust">Dust</string>
+    <string name="condition_fog">Fog</string>
+    <string name="condition_sand">Sand</string>
+    <string name="condition_ash">Ash</string>
+    <string name="condition_squall">Squall</string>
+    <string name="condition_tornado">Tornado</string>
+    <!-- Clockwise from north -->
+    <string-array name="compass_points">
+        <item>N</item>
+        <item>NE</item>
+        <item>E</item>
+        <item>SE</item>
+        <item>S</item>
+        <item>SW</item>
+        <item>W</item>
+        <item>NW</item>
+    </string-array>
 </resources>

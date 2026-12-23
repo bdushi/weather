@@ -14,4 +14,8 @@
     <string name="my_location_in">My location (%1$s)</string>
     <string name="finding_city">Finding your city…</string>
     <string name="checking">Checking…</string>
+    <string name="language">Language</string>
+    <string name="phone_language">Phone language</string>
+    <string name="choose_language">Choose your language</string>
+    <string name="cancel">Cancel</string>
 </resources>

@@ -5,9 +5,9 @@ import al.bruno.weather.presentation.settings.SettingsRootScreen
 import al.bruno.weather.presentation.ui.theme.WeatherTheme
 import al.bruno.weather.presentation.weather.WeatherRootScreen
 import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +19,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 
-class MainActivity : ComponentActivity() {
+/** An [AppCompatActivity] for the app language, which AppCompat applies before Android 13. */
+class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()

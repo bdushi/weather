@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings">Impostazioni</string>
+    <string name="save">Salva</string>
+    <string name="default_city">Città predefinita</string>
+    <string name="default_city_text">L\'app si apre con il suo meteo. Puoi comunque cercare qualsiasi altra città.</string>
+    <string name="city_hint">Scrivi una città o scegline una</string>
+    <string name="city_not_found">Città non trovata. Controlla l\'ortografia e la connessione.</string>
+    <string name="location_denied">La posizione non è consentita. Puoi consentirla per questa app nelle impostazioni del telefono.</string>
+    <string name="location_not_found">La tua città non è stata trovata. Scrivine una o tocca La mia posizione per riprovare.</string>
+    <string name="your_city">La tua città</string>
+    <string name="not_set">Non impostata</string>
+    <string name="my_location">La mia posizione</string>
+    <string name="my_location_in">La mia posizione (%1$s)</string>
+    <string name="finding_city">Ricerca della tua città…</string>
+    <string name="checking">Verifica in corso…</string>
+    <string name="language">Lingua</string>
+    <string name="phone_language">Lingua del telefono</string>
+    <string name="choose_language">Scegli la lingua</string>
+    <string name="cancel">Annulla</string>
+</resources>

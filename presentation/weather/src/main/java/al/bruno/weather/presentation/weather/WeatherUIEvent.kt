@@ -19,6 +19,8 @@ sealed interface WeatherUIEvent : UIEvent {
     data object OnRetry : WeatherUIEvent
     /** Switch between the large and the compact temperature. */
     data object OnToggleTemperatureStyle : WeatherUIEvent
+    /** The screen is shown in [language], a language tag: at first, and after every change. */
+    data class OnLanguageShown(val language: String) : WeatherUIEvent
     data class OnDeleteCacheSearch(val item: CacheSearchUiModel) : WeatherUIEvent
 
     // ---- Results: sent only by the executor (WeatherViewModel), never by the UI ----
@@ -34,7 +36,7 @@ sealed interface WeatherUIEvent : UIEvent {
         val weather: WeatherUiModel,
         val forecast: ForecastUiModel,
     ) : WeatherUIEvent
-    data class WeatherFailed(val requestId: Long, val message: String?) : WeatherUIEvent
+    data class WeatherFailed(val requestId: Long, val message: String?, val isNotFound: Boolean = false) : WeatherUIEvent
     data class TemperatureStyleChanged(val large: Boolean) : WeatherUIEvent
     data class HistoryChanged(val items: List<CacheSearchUiModel>) : WeatherUIEvent
     data class HistoryFailed(val message: String?) : WeatherUIEvent

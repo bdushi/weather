@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skip">Passer</string>
+    <string name="next">Suivant</string>
+    <string name="start">Commencer</string>
+    <string name="page_of_description">Page %1$d sur %2$d</string>
+    <string name="welcome_title">La météo en noir et blanc</string>
+    <string name="welcome_text">Un grand chiffre, et les détails quand tu le souhaites.</string>
+    <string name="time_title">Voyage dans le temps</string>
+    <string name="time_text">Essaie : fais glisser ou touche les heures. Les prévisions fonctionnent de la même façon.</string>
+    <string name="now">Actuel</string>
+    <string name="location_title">Où es-tu ?</string>
+    <string name="location_text">Utilise ta position pour voir la météo autour de toi. Pour tout autre lieu, touche le nom de la ville en haut.</string>
+    <string name="use_location">Utiliser ma position</string>
+    <string name="not_now">Pas maintenant</string>
+    <string name="city_title">Ta ville par défaut</string>
+    <string name="city_text">L\'app s\'ouvre sur sa météo. Tu peux toujours chercher une autre ville.</string>
+    <string name="checking">Vérification…</string>
+</resources>
