@@ -7,7 +7,6 @@ import al.bruno.weather.presentation.settings.city.CityUIEffect
 import al.bruno.weather.presentation.settings.city.CityUIEvent
 import al.bruno.weather.presentation.settings.city.CityUIState
 import al.bruno.weather.presentation.settings.city.CityViewModel
-import al.bruno.weather.presentation.settings.city.SuggestedCities
 import al.bruno.weather.presentation.ui.HandleEffects
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import androidx.activity.compose.BackHandler
@@ -124,7 +123,7 @@ internal fun SettingsUIScreen(
 private fun SettingsList(cityState: CityUIState, onOpenCity: () -> Unit) {
     val detected = cityState.detectedCity
     val city = cityState.savedCity ?: when {
-        !cityState.hasLocationPermission -> SuggestedCities.first()
+        !cityState.hasLocationPermission -> stringResource(R.string.not_set)
         detected != null -> stringResource(R.string.my_location_in, detected)
         else -> stringResource(R.string.my_location)
     }
@@ -169,7 +168,7 @@ private fun CitySettings(
         val checking = state.check == CityCheck.CHECKING
         Button(
             onClick = { onEvent(CityUIEvent.OnSave) },
-            enabled = !checking,
+            enabled = state.hasChoice && !checking,
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).heightIn(min = 56.dp),
         ) {
             Text(stringResource(if (checking) R.string.checking else R.string.save))

@@ -1,4 +1,4 @@
-package al.bruno.weather.data.di
+package al.bruno.weather.core.location
 
 import android.content.Context
 import com.google.android.gms.location.FusedLocationProviderClient
@@ -8,12 +8,11 @@ import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
 
-
 @Module
 @ComponentScan
 @Configuration
-class CoreModule {
+class LocationModule {
     @Single(createdAtStart = false)
-    fun getFusedLocationProviderClient(context: Context): FusedLocationProviderClient =
+    fun fusedLocationProviderClient(context: Context): FusedLocationProviderClient =
         LocationServices.getFusedLocationProviderClient(context)
 }

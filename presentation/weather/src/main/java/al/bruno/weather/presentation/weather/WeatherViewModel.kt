@@ -2,7 +2,7 @@ package al.bruno.weather.presentation.weather
 
 import al.bruno.domain.weather.model.CacheSearch
 import al.bruno.domain.weather.model.Result
-import al.bruno.domain.weather.repository.LocationRepository
+import al.bruno.domain.weather.location.LocationProvider
 import al.bruno.domain.weather.usecase.DeleteCacheSearchUseCase
 import al.bruno.domain.weather.usecase.GetCacheSearchUseCase
 import al.bruno.domain.weather.usecase.GetDefaultCityUseCase
@@ -10,6 +10,7 @@ import al.bruno.domain.weather.usecase.GetForecastUseCase
 import al.bruno.domain.weather.usecase.GetWeatherUseCase
 import al.bruno.domain.weather.usecase.GetLargeTemperatureUseCase
 import al.bruno.domain.weather.usecase.InsertCacheSearchUseCase
+import al.bruno.domain.weather.usecase.ObserveDefaultCityUseCase
 import al.bruno.domain.weather.usecase.SetLargeTemperatureUseCase
 import al.bruno.weather.core.viewmodel.MviViewModel
 import al.bruno.weather.presentation.model.mapper.toCacheSearchUiModelList
@@ -21,7 +22,6 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 
@@ -39,7 +39,8 @@ class WeatherViewModel(
     private val getLargeTemperatureUseCase: GetLargeTemperatureUseCase,
     private val setLargeTemperatureUseCase: SetLargeTemperatureUseCase,
     private val getDefaultCityUseCase: GetDefaultCityUseCase,
-    private val locationRepository: LocationRepository,
+    private val observeDefaultCityUseCase: ObserveDefaultCityUseCase,
+    private val locationProvider: LocationProvider,
 ) : MviViewModel<WeatherUIState, WeatherUIEvent, WeatherUIEffect, WeatherCommand>(
     initialState = WeatherUIState(),
     reducer = WeatherReducer,
@@ -65,7 +66,7 @@ class WeatherViewModel(
             }
 
             WeatherCommand.ObserveDefaultCity -> launchUnique(WeatherCommand.ObserveDefaultCity) {
-                getDefaultCityUseCase()
+                observeDefaultCityUseCase()
                     .drop(1) // The first is the current value, not a change
                     .catch { /* Unreadable settings: keep the current city */ }
                     .collect { sendEvent(WeatherUIEvent.DefaultCityChanged) }
@@ -81,11 +82,8 @@ class WeatherViewModel(
                 }
             }
 
-            is WeatherCommand.ResolveStart -> viewModelScope.launch {
-                // Unreadable settings: use the location
-                val city = getDefaultCityUseCase().catch { emit(null) }.first()
-                if (city != null) sendEvent(WeatherUIEvent.DefaultCityResolved(command.requestId, city))
-                else resolveLocation(command.requestId)
+            is WeatherCommand.ResolveStart -> launchUnique(RESOLVE_START) {
+                sendEvent(resolveStart(command.requestId))
             }
 
             is WeatherCommand.FetchWeather -> fetchWeather(command)
@@ -112,17 +110,17 @@ class WeatherViewModel(
         }
     }
 
-    private fun resolveLocation(requestId: Long) {
-        try {
-            locationRepository.fetchLocation { coord ->
-                sendEvent(
-                    if (coord != null) WeatherUIEvent.LocationResolved(requestId, lat = coord.lat, lon = coord.lon)
-                    else WeatherUIEvent.LocationUnavailable(requestId)
-                )
-            }
-        } catch (_: SecurityException) {
-            sendEvent(WeatherUIEvent.LocationUnavailable(requestId))
+    private suspend fun resolveStart(requestId: Long): WeatherUIEvent {
+        val city = try {
+            getDefaultCityUseCase()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null // Unreadable settings: use the location
         }
+        if (city != null) return WeatherUIEvent.DefaultCityResolved(requestId, city)
+        val coord = locationProvider.currentLocation() ?: return WeatherUIEvent.LocationUnavailable(requestId)
+        return WeatherUIEvent.LocationResolved(requestId, lat = coord.lat, lon = coord.lon)
     }
 
     private fun fetchWeather(command: WeatherCommand.FetchWeather) = launchUnique(FETCH_WEATHER) {
@@ -161,5 +159,6 @@ class WeatherViewModel(
 
     private companion object {
         const val FETCH_WEATHER = "fetchWeather"
+        const val RESOLVE_START = "resolveStart"
     }
 }

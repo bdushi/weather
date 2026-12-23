@@ -403,7 +403,7 @@ class WeatherViewModel(
     private val getCacheSearchUseCase: GetCacheSearchUseCase,
     private val insertCacheSearchUseCase: InsertCacheSearchUseCase,
     private val deleteCacheSearchUseCase: DeleteCacheSearchUseCase,
-    private val locationRepository: LocationRepository,
+    private val locationProvider: LocationProvider,
 ) : MviViewModel<WeatherUIState, WeatherUIEvent, WeatherUIEffect, WeatherCommand>(
     initialState = WeatherUIState(),
     reducer = WeatherReducer,
@@ -422,12 +422,12 @@ class WeatherViewModel(
                     .collect { sendEvent(WeatherUIEvent.HistoryChanged(it.toCacheSearchUiModelList())) }
             }
 
-            is WeatherCommand.ResolveLocation -> try {
-                locationRepository.fetchLocation { coord ->
-                    sendEvent(WeatherUIEvent.LocationResolved(command.requestId, lat = coord.lat, lon = coord.lon))
-                }
-            } catch (e: SecurityException) {
-                sendEvent(WeatherUIEvent.WeatherFailed(command.requestId, e.message))
+            is WeatherCommand.ResolveLocation -> viewModelScope.launch {
+                val coord = locationProvider.currentLocation()
+                sendEvent(
+                    if (coord == null) WeatherUIEvent.LocationUnavailable(command.requestId)
+                    else WeatherUIEvent.LocationResolved(command.requestId, lat = coord.lat, lon = coord.lon)
+                )
             }
 
             is WeatherCommand.FetchWeather -> fetchWeather(command)

@@ -1,7 +1,7 @@
 package al.bruno.weather.di
 
+import al.bruno.domain.weather.location.LocationProvider
 import al.bruno.domain.weather.repository.CacheSearchRepository
-import al.bruno.domain.weather.repository.LocationRepository
 import al.bruno.domain.weather.repository.SettingsRepository
 import al.bruno.domain.weather.repository.WeatherRepository
 import al.bruno.domain.weather.usecase.DeleteCacheSearchUseCase
@@ -10,7 +10,8 @@ import al.bruno.domain.weather.usecase.GetCacheSearchUseCase
 import al.bruno.domain.weather.usecase.GetDefaultCityUseCase
 import al.bruno.domain.weather.usecase.GetForecastUseCase
 import al.bruno.domain.weather.usecase.GetLargeTemperatureUseCase
-import al.bruno.domain.weather.usecase.GetOnboardingDoneUseCase
+import al.bruno.domain.weather.usecase.IsOnboardingDoneUseCase
+import al.bruno.domain.weather.usecase.ObserveDefaultCityUseCase
 import al.bruno.domain.weather.usecase.GetWeatherUseCase
 import al.bruno.domain.weather.usecase.InsertCacheSearchUseCase
 import al.bruno.domain.weather.usecase.SetDefaultCityUseCase
@@ -57,8 +58,8 @@ class UseCaseModule {
         SetLargeTemperatureUseCase(settingsRepository)
 
     @Single(createdAtStart = false)
-    fun getOnboardingDoneUseCaseModule(settingsRepository: SettingsRepository) =
-        GetOnboardingDoneUseCase(settingsRepository)
+    fun isOnboardingDoneUseCaseModule(settingsRepository: SettingsRepository) =
+        IsOnboardingDoneUseCase(settingsRepository)
 
     @Single(createdAtStart = false)
     fun setOnboardingDoneUseCaseModule(settingsRepository: SettingsRepository) =
@@ -69,10 +70,14 @@ class UseCaseModule {
         GetDefaultCityUseCase(settingsRepository)
 
     @Single(createdAtStart = false)
+    fun observeDefaultCityUseCaseModule(settingsRepository: SettingsRepository) =
+        ObserveDefaultCityUseCase(settingsRepository)
+
+    @Single(createdAtStart = false)
     fun setDefaultCityUseCaseModule(settingsRepository: SettingsRepository) =
         SetDefaultCityUseCase(settingsRepository)
 
     @Single(createdAtStart = false)
-    fun detectCityUseCaseModule(locationRepository: LocationRepository, weatherRepository: WeatherRepository) =
-        DetectCityUseCase(locationRepository, weatherRepository)
+    fun detectCityUseCaseModule(locationProvider: LocationProvider, weatherRepository: WeatherRepository) =
+        DetectCityUseCase(locationProvider, weatherRepository)
 }
