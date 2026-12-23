@@ -68,8 +68,8 @@ A simple screen whose reducer returns no commands needs no `Command` file and an
 | Member | Purpose |
 |---|---|
 | `sendEvent(event)` | The only entry point. Reduce, log, emit effects, run commands |
-| `execute(command)` | Abstract: run the work, report back with `sendEvent` |
-| `launchUnique(key) { }` | Starting new work under a key cancels the old work (switch-latest) |
+| `execute(command)` | Abstract, `suspend`: run the work, report back with `sendEvent`. Each command gets its own coroutine |
+| `Latest` | Marks a command that cancels its previous run (switch-latest). The others all run to the end |
 | `onTransition(event, old, next)` | Hook for logging. For analytics, the reducer returns a `Track` command |
 | `onReducerError(event, state, e)` | Rethrows by default; release builds may log and keep the old state |
 | `effects` / `effectHandled(id)` | Pending UI effects as `StateFlow<List<Pending<Eff>>>`, and removing one once it's handled |

@@ -25,6 +25,14 @@ data class Next<out S : UIState, out Eff : UIEffect, out Cmd>(
 )
 
 /**
+ * A command that replaces its previous run: executing it cancels the one of the same type that is
+ * still running, if any. Commands without it all run to the end.
+ *
+ * It only saves work. Ignoring outdated results is the reducer's job, e.g. with a `requestId`.
+ */
+interface Latest
+
+/**
  * The only place state changes. Must be pure: no suspend, no I/O, no clock or randomness.
  * Anything it needs to remember between asking for work and getting the result goes into state.
  */

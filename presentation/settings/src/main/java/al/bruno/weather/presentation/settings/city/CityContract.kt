@@ -1,5 +1,6 @@
 package al.bruno.weather.presentation.settings.city
 
+import al.bruno.weather.core.viewmodel.Latest
 import al.bruno.weather.core.viewmodel.UIEffect
 import al.bruno.weather.core.viewmodel.UIEvent
 import al.bruno.weather.core.viewmodel.UIState
@@ -61,8 +62,8 @@ sealed interface CityUIEffect : UIEffect {
 
 sealed interface CityCommand {
     data class Track(val event: CityAnalyticsEvent) : CityCommand
-    data object LoadSavedCity : CityCommand
-    data object DetectCity : CityCommand
-    data class CheckCity(val city: String) : CityCommand
-    data class SaveCity(val city: String?) : CityCommand
+    data object LoadSavedCity : CityCommand, Latest
+    data object DetectCity : CityCommand, Latest
+    data class CheckCity(val city: String) : CityCommand, Latest
+    data class SaveCity(val city: String?) : CityCommand, Latest
 }

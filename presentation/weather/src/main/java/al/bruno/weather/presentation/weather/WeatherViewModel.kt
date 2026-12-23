@@ -19,13 +19,11 @@ import al.bruno.weather.core.viewmodel.MviViewModel
 import al.bruno.weather.presentation.model.mapper.toCacheSearchUiModelList
 import al.bruno.weather.presentation.model.mapper.toForecastUiModel
 import al.bruno.weather.presentation.model.mapper.toWeatherUiModel
-import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 
 /**
@@ -55,46 +53,46 @@ class WeatherViewModel(
         sendEvent(WeatherUIEvent.Started)
     }
 
-    override fun execute(command: WeatherCommand) {
+    override suspend fun execute(command: WeatherCommand) {
         when (command) {
             is WeatherCommand.Track -> analytics(command.event)
 
-            WeatherCommand.ObserveHistory -> launchUnique(WeatherCommand.ObserveHistory) {
+            WeatherCommand.ObserveHistory -> {
                 getCacheSearchUseCase()
                     .catch { e -> sendEvent(WeatherUIEvent.HistoryFailed(e.message)) }
                     .collect { sendEvent(WeatherUIEvent.HistoryChanged(it.toCacheSearchUiModelList())) }
             }
 
-            WeatherCommand.ObserveSettings -> launchUnique(WeatherCommand.ObserveSettings) {
+            WeatherCommand.ObserveSettings -> {
                 getLargeTemperatureUseCase()
                     .catch { /* Unreadable settings: keep the default */ }
                     .collect { sendEvent(WeatherUIEvent.TemperatureStyleChanged(it)) }
             }
 
-            WeatherCommand.ObserveDefaultCity -> launchUnique(WeatherCommand.ObserveDefaultCity) {
+            WeatherCommand.ObserveDefaultCity -> {
                 observeDefaultCityUseCase()
                     .drop(1) // The first is the current value, not a change
                     .catch { /* Unreadable settings: keep the current city */ }
                     .collect { sendEvent(WeatherUIEvent.DefaultCityChanged) }
             }
 
-            is WeatherCommand.SaveTemperatureStyle -> viewModelScope.launch {
+            is WeatherCommand.SaveTemperatureStyle -> {
                 // Not critical if it fails: the choice still applies until the app closes.
                 orElse(Unit) { setLargeTemperatureUseCase(command.large) }
             }
 
-            is WeatherCommand.ResolveStart -> launchUnique(RESOLVE_START) {
+            is WeatherCommand.ResolveStart -> {
                 sendEvent(resolveStart(command.requestId))
             }
 
             is WeatherCommand.FetchWeather -> fetchWeather(command)
 
-            is WeatherCommand.SaveQuery -> viewModelScope.launch {
+            is WeatherCommand.SaveQuery -> {
                 // Not critical if it fails: the search itself succeeded.
                 orElse(Unit) { insertCacheSearchUseCase(CacheSearch(id = 0, query = command.query)) }
             }
 
-            is WeatherCommand.DeleteQuery -> viewModelScope.launch {
+            is WeatherCommand.DeleteQuery -> {
                 try {
                     deleteCacheSearchUseCase(CacheSearch(id = command.item.id, query = command.item.query))
                 } catch (e: CancellationException) {
@@ -114,7 +112,7 @@ class WeatherViewModel(
         return WeatherUIEvent.LocationResolved(requestId, lat = coord.lat, lon = coord.lon)
     }
 
-    private fun fetchWeather(command: WeatherCommand.FetchWeather) = launchUnique(FETCH_WEATHER) {
+    private suspend fun fetchWeather(command: WeatherCommand.FetchWeather) {
         val params = command.target.toParams()
         val event = try {
             val (weather, forecast) = coroutineScope {
@@ -144,10 +142,5 @@ class WeatherViewModel(
     private fun WeatherTarget.toParams(): Map<String, String> = when (this) {
         is WeatherTarget.City -> mapOf("q" to name)
         is WeatherTarget.Coordinates -> mapOf("lat" to lat.toString(), "lon" to lon.toString())
-    }
-
-    private companion object {
-        const val FETCH_WEATHER = "fetchWeather"
-        const val RESOLVE_START = "resolveStart"
     }
 }

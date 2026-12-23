@@ -85,6 +85,14 @@ data class Next<out S : UIState, out Eff : UIEffect, out Cmd>(
 )
 
 /**
+ * A command that replaces its previous run: executing it cancels the one of the same type that is
+ * still running, if any. Commands without it all run to the end.
+ *
+ * It only saves work. Ignoring outdated results is the reducer's job, e.g. with a `requestId`.
+ */
+interface Latest
+
+/**
  * The only place state changes. Must be pure: no suspend, no I/O, no clock or randomness.
  * Anything it needs to remember between asking for work and getting the result goes into state.
  */
@@ -124,7 +132,7 @@ interface MviHost<S : UIState, Ev : UIEvent, Eff : UIEffect> {
  * @param debugChecks when true, every event is reduced twice and the results compared, to catch an
  * impure reducer. Pass `BuildConfig.DEBUG`.
  */
-abstract class MviViewModel<S : UIState, Ev : UIEvent, Eff : UIEffect, Cmd>(
+abstract class MviViewModel<S : UIState, Ev : UIEvent, Eff : UIEffect, Cmd : Any>(
     initialState: S,
     private val reducer: Reducer<S, Ev, Eff, Cmd>,
     private val debugChecks: Boolean = false,
@@ -139,7 +147,8 @@ abstract class MviViewModel<S : UIState, Ev : UIEvent, Eff : UIEffect, Cmd>(
     final override val effects: StateFlow<List<Pending<Eff>>> = _effects.asStateFlow()
     private var nextEffectId = 0L
 
-    private val uniqueJobs = mutableMapOf<Any, Job>()
+    /** The last run of each [Latest] command, by its type. */
+    private val latestJobs = mutableMapOf<Class<*>, Job>()
 
     /**
      * The only way to change state. Main thread only, so events are processed one at a time, in order.
@@ -164,20 +173,24 @@ abstract class MviViewModel<S : UIState, Ev : UIEvent, Eff : UIEffect, Cmd>(
         if (next.effects.isNotEmpty()) {
             _effects.update { queue -> queue + next.effects.map { Pending(nextEffectId++, it) } }
         }
-        next.commands.forEach(::execute)
+        next.commands.forEach(::launchCommand)
     }
 
     final override fun effectHandled(id: Long) {
         _effects.update { queue -> queue.filterNot { it.id == id } }
     }
 
-    /** Run the work for [command]. Report back ONLY via [sendEvent]. Never decide, never touch state. */
-    protected abstract fun execute(command: Cmd)
+    /**
+     * Run the work for [command]. Report back ONLY via [sendEvent]. Never decide, never touch state.
+     * Each command runs in its own coroutine; mark it [Latest] to cancel its previous run.
+     */
+    protected abstract suspend fun execute(command: Cmd)
 
-    /** Starts [block], cancelling any running work started with the same [key] (switch-latest). Main thread only. */
-    protected fun launchUnique(key: Any, block: suspend CoroutineScope.() -> Unit) {
-        uniqueJobs[key]?.cancel()
-        uniqueJobs[key] = viewModelScope.launch(block = block)
+    private fun launchCommand(command: Cmd) {
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) { execute(command) }
+        // Remembered before it starts, as it can lead to the same command again right away
+        if (command is Latest) latestJobs.put(command.javaClass, job)?.cancel()
+        job.start()
     }
 
     /** Called after every reduction. Hook for logging and analytics. */
@@ -262,9 +275,9 @@ Commands. `WeatherTarget` keeps API parameter names (`q`, `lat`, `lon`) out of t
 ```kotlin
 /** Work the reducer asks the executor (WeatherViewModel) to do. Never seen by the UI. */
 sealed interface WeatherCommand {
-    data object ObserveHistory : WeatherCommand
+    data object ObserveHistory : WeatherCommand, Latest
     data class ResolveLocation(val requestId: Long) : WeatherCommand
-    data class FetchWeather(val requestId: Long, val target: WeatherTarget) : WeatherCommand
+    data class FetchWeather(val requestId: Long, val target: WeatherTarget) : WeatherCommand, Latest
     data class SaveQuery(val query: String) : WeatherCommand
     data class DeleteQuery(val item: CacheSearchUiModel) : WeatherCommand
 }
@@ -383,7 +396,7 @@ internal fun validate(query: String): String? = when {
 
 Three things that are hard in Option A and easy here:
 
-- **Races, handled purely.** Each fetch gets a `requestId`, and the reducer ignores results that aren't for the current request. `launchUnique` in the executor only saves work. Correctness lives in the reducer, so it can be tested.
+- **Races, handled purely.** Each fetch gets a `requestId`, and the reducer ignores results that aren't for the current request. Marking `FetchWeather` as `Latest` only saves work. Correctness lives in the reducer, so it can be tested.
 - **A slow location fix can't overwrite a search.** Location is asked for with `ResolveLocation(id)`, and the answer comes back as `LocationResolved(id, …)`. If the user has searched in the meantime, `requestId` has moved on and the reducer ignores it. The executor never fetches by coordinates on its own.
 - **"Save only if the search succeeded."** The reducer remembers its intent in `pendingSave` and issues `SaveQuery` when `WeatherLoaded` arrives. The rule is visible and testable.
 
@@ -414,15 +427,15 @@ class WeatherViewModel(
         sendEvent(WeatherUIEvent.Started)
     }
 
-    override fun execute(command: WeatherCommand) {
+    override suspend fun execute(command: WeatherCommand) {
         when (command) {
-            WeatherCommand.ObserveHistory -> launchUnique(WeatherCommand.ObserveHistory) {
+            WeatherCommand.ObserveHistory -> {
                 getCacheSearchUseCase()
                     .catch { e -> sendEvent(WeatherUIEvent.HistoryFailed(e.message)) }
                     .collect { sendEvent(WeatherUIEvent.HistoryChanged(it.toCacheSearchUiModelList())) }
             }
 
-            is WeatherCommand.ResolveLocation -> viewModelScope.launch {
+            is WeatherCommand.ResolveLocation -> {
                 val coord = locationProvider.currentLocation()
                 sendEvent(
                     if (coord == null) WeatherUIEvent.LocationUnavailable(command.requestId)
@@ -432,7 +445,7 @@ class WeatherViewModel(
 
             is WeatherCommand.FetchWeather -> fetchWeather(command)
 
-            is WeatherCommand.SaveQuery -> viewModelScope.launch {
+            is WeatherCommand.SaveQuery -> {
                 try {
                     insertCacheSearchUseCase(CacheSearch(id = 0, query = command.query))
                 } catch (e: CancellationException) {
@@ -442,7 +455,7 @@ class WeatherViewModel(
                 }
             }
 
-            is WeatherCommand.DeleteQuery -> viewModelScope.launch {
+            is WeatherCommand.DeleteQuery -> {
                 try {
                     deleteCacheSearchUseCase(CacheSearch(id = command.item.id, query = command.item.query))
                 } catch (e: CancellationException) {
@@ -454,7 +467,7 @@ class WeatherViewModel(
         }
     }
 
-    private fun fetchWeather(command: WeatherCommand.FetchWeather) = launchUnique(FETCH_WEATHER) {
+    private suspend fun fetchWeather(command: WeatherCommand.FetchWeather) {
         val params = command.target.toParams()
         val event = try {
             val (weather, forecast) = coroutineScope {
@@ -486,10 +499,6 @@ class WeatherViewModel(
     private fun WeatherTarget.toParams(): Map<String, String> = when (this) {
         is WeatherTarget.City -> mapOf("q" to name)
         is WeatherTarget.Coordinates -> mapOf("lat" to lat.toString(), "lon" to lon.toString())
-    }
-
-    private companion object {
-        const val FETCH_WEATHER = "fetchWeather"
     }
 }
 ```
@@ -630,14 +639,16 @@ class WeatherReducerTest {
 
 The UI models are `mockk()` instances. The reducer only passes them through, so equality by identity is enough.
 
-`MviViewModelTest` (8 tests, `core/viewmodel`) covers the base itself:
+`MviViewModelTest` (10 tests, `core/viewmodel`) covers the base itself:
 
 - events go through the reducer;
 - commands run in order after the new state is set;
 - effects are queued with unique ids until handled;
 - a throwing reducer leaves state unchanged;
 - the debug purity check catches an impure reducer;
-- `launchUnique` cancels only work with the same key.
+- a `Latest` command cancels only the previous run of the same type;
+- other commands all run to the end;
+- a `Latest` command that leads to itself keeps track of the newest run.
 
 These tests need no Koin and no fake use cases. Only the base class tests need `Dispatchers.setMain`, because they use `viewModelScope`.
 

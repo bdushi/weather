@@ -4,7 +4,7 @@ What we take from each library into our own base ([04](04-elm-commands.md)). The
 
 | # | Idea | From | Where it lands |
 |---|---|---|---|
-| 1 | Cancel the previous job of the same kind | adidas `UniqueIntent`, TCA `cancelInFlight`, NgRx `switchMap`, FlowRedux `CancelPrevious`, Ballast `sideJob(key)` | `MviViewModel.launchUnique(key)` |
+| 1 | Cancel the previous job of the same kind | adidas `UniqueIntent`, TCA `cancelInFlight`, NgRx `switchMap`, FlowRedux `CancelPrevious`, Ballast `sideJob(key)` | `Latest` on the command, handled by `MviViewModel` |
 | 2 | Effects held as state until handled, processed only while STARTED | Google "UI events" guidance, adidas `SideEffects`, TCA `@Presents`, Orbit `collectSideEffect(STARTED)` | Pending queue in `MviViewModel` + `HandleEffects` composable (`presentation/ui`) |
 | 3 | A host interface the UI depends on | Orbit `OrbitContainerHost`, adidas `MviHost` | `MviHost<S, Ev, Eff>` |
 | 4 | One place that logs every transition | adidas logger, Ballast debugger | `onTransition(event, old, next)` → `core/logging`, `core/analytics` |
@@ -15,17 +15,14 @@ What we take from each library into our own base ([04](04-elm-commands.md)). The
 | 9 | Sealed states where states are exclusive | FlowRedux `inState<>`, Workflow | Per screen, when it fits |
 | 10 | Commands as comparable data | redux-loop, Mobius | Already in [04](04-elm-commands.md) (an improvement over Elm/TCA closures) |
 
-## 1. `launchUnique`
+## 1. `Latest` commands
 
 ```kotlin
-private val uniqueJobs = mutableMapOf<Any, Job>()
-
-/** Starting work under a key cancels any running work with the same key. Main thread only. */
-protected fun launchUnique(key: Any, block: suspend CoroutineScope.() -> Unit) {
-    uniqueJobs[key]?.cancel()
-    uniqueJobs[key] = viewModelScope.launch(block = block)
-}
+data class FetchWeather(...) : WeatherCommand, Latest   // a new one cancels the previous one
+data class SaveQuery(...) : WeatherCommand              // every one runs to the end
 ```
+
+The command says how it runs, and `MviViewModel` does the rest, so a ViewModel needs no `launch`, `Job` or key. The previous run is found by the command's class; `core/viewmodel/consumer-rules.pro` keeps R8 from merging those classes.
 
 This is NgRx's `switchMap` / FlowRedux's `CancelPrevious`. It saves work. **Correctness still comes from `requestId` in the reducer**, because that's what tests can see.
 
@@ -49,7 +46,7 @@ final override fun sendEvent(event: Ev) {
     _state.value = next.state
     onTransition(event, old, next)                                                                        // 4
     if (next.effects.isNotEmpty()) _effects.update { q -> q + next.effects.map { Pending(nextEffectId++, it) } }
-    next.commands.forEach(::execute)
+    next.commands.forEach(::launchCommand)
 }
 ```
 

@@ -99,7 +99,7 @@ viewModel.testWithInternalState(this, WeatherUIState()) {
 |---|---|
 | Decisions in `intent {}`, which is impure and suspending | Decisions in the pure reducer |
 | Intents run concurrently | Events processed one at a time, in order |
-| Cancel the returned `Job` yourself | `launchUnique` plus `requestId` |
+| Cancel the returned `Job` yourself | Mark the command `Latest`, plus `requestId` |
 | "Save on success" is a line after `reduce` | A `pendingSave` field, then a `SaveQuery` command |
 
 ## What we take

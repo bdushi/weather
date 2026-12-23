@@ -74,7 +74,7 @@ search$ = createEffect(() => this.actions$.pipe(
 ```
 
 - Effects are **actions in, actions out**. Results go back through the reducer, just like our result events.
-- **Races are handled by choosing an operator**: `switchMap` (cancel the previous one), `exhaustMap` (ignore new ones while busy), `concatMap` (queue) or `mergeMap` (run in parallel). That's a useful vocabulary for naming `launchUnique` variants.
+- **Races are handled by choosing an operator**: `switchMap` (cancel the previous one), `exhaustMap` (ignore new ones while busy), `concatMap` (queue) or `mergeMap` (run in parallel). That's a useful vocabulary for naming variants of `Latest`.
 - Errors must be caught *inside* the flattening operator, or the effect stream stops.
 - Testing: `provideMockStore`, `overrideSelector` and `provideMockActions` with marble tests.
 
@@ -92,7 +92,7 @@ A direct port: one global store, reducers that return only state, side effects v
 1. **The purity rule, quoted** in our rules (see [ADR 0001](../adr/0001-pure-reducer-mvi.md)).
 2. **Commands as comparable data** (redux-loop), which we already do in [04](04-elm-commands.md).
 3. **Memoized selectors**: derived values computed from state, not stored in it. In Kotlin these are extension properties on the state (`val WeatherUIState.isEmpty get() = ...`), not extra fields the reducer has to keep in sync.
-4. **NgRx's operator vocabulary** for concurrency policy: `launchUnique` is `switchMap`. If needed, add `launchExhaust` (ignore while busy) and plain `launch` (merge).
+4. **NgRx's operator vocabulary** for concurrency policy: a `Latest` command is `switchMap`, and any other command is `mergeMap`. If needed, add a marker for `exhaustMap` (ignore while busy).
 
 ## References
 

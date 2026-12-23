@@ -3,7 +3,7 @@ package al.bruno.weather.core.viewmodel
 import androidx.annotation.MainThread
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
  * @param debugChecks when true, every event is reduced twice and the results compared, to catch an
  * impure reducer. Pass `BuildConfig.DEBUG`.
  */
-abstract class MviViewModel<S : UIState, Ev : UIEvent, Eff : UIEffect, Cmd>(
+abstract class MviViewModel<S : UIState, Ev : UIEvent, Eff : UIEffect, Cmd : Any>(
     initialState: S,
     private val reducer: Reducer<S, Ev, Eff, Cmd>,
     private val debugChecks: Boolean = false,
@@ -38,7 +38,8 @@ abstract class MviViewModel<S : UIState, Ev : UIEvent, Eff : UIEffect, Cmd>(
     final override val effects: StateFlow<List<Pending<Eff>>> = _effects.asStateFlow()
     private var nextEffectId = 0L
 
-    private val uniqueJobs = mutableMapOf<Any, Job>()
+    /** The last run of each [Latest] command, by its type. */
+    private val latestJobs = mutableMapOf<Class<*>, Job>()
 
     /**
      * The only way to change state. Main thread only, so events are processed one at a time, in order.
@@ -63,20 +64,24 @@ abstract class MviViewModel<S : UIState, Ev : UIEvent, Eff : UIEffect, Cmd>(
         if (next.effects.isNotEmpty()) {
             _effects.update { queue -> queue + next.effects.map { Pending(nextEffectId++, it) } }
         }
-        next.commands.forEach(::execute)
+        next.commands.forEach(::launchCommand)
     }
 
     final override fun effectHandled(id: Long) {
         _effects.update { queue -> queue.filterNot { it.id == id } }
     }
 
-    /** Run the work for [command]. Report back ONLY via [sendEvent]. Never decide, never touch state. */
-    protected abstract fun execute(command: Cmd)
+    /**
+     * Run the work for [command]. Report back ONLY via [sendEvent]. Never decide, never touch state.
+     * Each command runs in its own coroutine; mark it [Latest] to cancel its previous run.
+     */
+    protected abstract suspend fun execute(command: Cmd)
 
-    /** Starts [block], cancelling any running work started with the same [key] (switch-latest). Main thread only. */
-    protected fun launchUnique(key: Any, block: suspend CoroutineScope.() -> Unit) {
-        uniqueJobs[key]?.cancel()
-        uniqueJobs[key] = viewModelScope.launch(block = block)
+    private fun launchCommand(command: Cmd) {
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) { execute(command) }
+        // Remembered before it starts, as it can lead to the same command again right away
+        if (command is Latest) latestJobs.put(command.javaClass, job)?.cancel()
+        job.start()
     }
 
     /** Called after every reduction. Hook for logging; for analytics, the reducer returns a `Track` command. */

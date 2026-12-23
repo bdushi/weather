@@ -119,13 +119,13 @@ class WeatherViewModel(...) : ViewModel(), MviHost<WeatherIntent, State<WeatherU
 |---|---|
 | Executor decides | Reducer decides |
 | Named `ViewTransform` classes | Named result **events**, so they're already named. Adding transforms would name each change twice |
-| `UniqueIntent` (cancel by intent class) | `launchUnique(key)` (cancel by key) + `requestId` |
+| `UniqueIntent` (cancel by intent class) | `Latest` (cancel by command class) + `requestId` |
 | Effects stored inside the state type, consumed once on read | Effects held as a pending queue next to the state, removed after the UI confirms with `effectHandled(id)` |
 | Logger + failure containment built in | `onTransition` + `onReducerError` hooks |
 
 ## What we take
 
-1. **`UniqueIntent` → `launchUnique(key)`.**
+1. **`UniqueIntent` → `Latest`.**
 2. **Central logging → `onTransition(event, old, next)`.**
 3. **Failure containment → `onReducerError`.** It keeps the old state. We rethrow in debug because a pure reducer throwing is a bug.
 4. **`MviHost` (the name too).**
