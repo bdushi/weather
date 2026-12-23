@@ -8,6 +8,7 @@ import al.bruno.weather.data.network.WeatherNetworkDataSource
 import al.bruno.weather.data.repository.mapper.toForecast
 import al.bruno.weather.data.repository.mapper.toWeather
 import io.ktor.client.plugins.ResponseException
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import org.koin.core.annotation.Single
 
@@ -23,7 +24,7 @@ class WeatherRepositoryImpl(
                     .toWeather()
             )
         } catch (ex: ResponseException) {
-            Result.Error(ex.response.status.description)
+            Result.Error(ex.response.status.description, isNotFound = ex.response.status == HttpStatusCode.NotFound)
         } catch (ex: CancellationException) {
             throw ex
         } catch (ex: Exception) {
@@ -40,7 +41,7 @@ class WeatherRepositoryImpl(
                     .toForecast()
             )
         } catch (ex: ResponseException) {
-            Result.Error(ex.response.status.description)
+            Result.Error(ex.response.status.description, isNotFound = ex.response.status == HttpStatusCode.NotFound)
         } catch (ex: CancellationException) {
             throw ex
         } catch (ex: Exception) {

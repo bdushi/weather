@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="search">Cerca</string>
+    <string name="back">Indietro</string>
+    <string name="clear">Cancella</string>
+    <string name="loading">Caricamento</string>
+    <string name="re_try">Riprova</string>
+    <string name="delete">Elimina</string>
+    <string name="general_error_message">Qualcosa è andato storto! Riprova</string>
+</resources>

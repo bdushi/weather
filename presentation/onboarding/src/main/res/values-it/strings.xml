@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skip">Salta</string>
+    <string name="next">Avanti</string>
+    <string name="start">Inizia</string>
+    <string name="page_of_description">Pagina %1$d di %2$d</string>
+    <string name="welcome_title">Il meteo in bianco e nero</string>
+    <string name="welcome_text">Un grande numero, e i dettagli quando li vuoi.</string>
+    <string name="time_title">Scorri nel tempo</string>
+    <string name="time_text">Prova: scorri o tocca le ore. Le previsioni funzionano allo stesso modo.</string>
+    <string name="now">Ora</string>
+    <string name="location_title">Dove sei?</string>
+    <string name="location_text">Usa la tua posizione per vedere il meteo intorno a te. Per qualsiasi altro luogo, tocca il nome della città in alto.</string>
+    <string name="use_location">Usa la mia posizione</string>
+    <string name="not_now">Non ora</string>
+    <string name="city_title">La tua città predefinita</string>
+    <string name="city_text">L\'app si apre con il suo meteo. Puoi comunque cercare qualsiasi altra città.</string>
+    <string name="checking">Verifica in corso…</string>
+</resources>

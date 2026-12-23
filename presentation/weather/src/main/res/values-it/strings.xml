@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings">Impostazioni</string>
+    <string name="weather_now">Meteo attuale</string>
+    <string name="show_compact_temperature">Mostra temperatura compatta</string>
+    <string name="show_large_temperature">Mostra temperatura grande</string>
+    <string name="feels_like">Percepita %1$s</string>
+    <string name="high_low">Max %1$s  Min %2$s</string>
+    <string name="now">Ora</string>
+    <string name="back_to_now">Torna a ora</string>
+    <string name="forecast">Previsioni</string>
+    <string name="wind">Vento</string>
+    <string name="humidity">Umidità</string>
+    <string name="pressure">Pressione</string>
+    <string name="visibility">Visibilità</string>
+    <string name="sunrise">Alba</string>
+    <string name="sunset">Tramonto</string>
+    <string name="city_not_found">Città non trovata</string>
+    <string name="search_empty">Scrivi il nome di una città</string>
+    <string name="search_too_short">Scrivi almeno 2 caratteri</string>
+    <string name="history_cleared">Tutte le ricerche sono state cancellate</string>
+    <string name="history_failed">Impossibile caricare le ricerche precedenti</string>
+    <string name="delete_failed">Impossibile eliminare la ricerca</string>
+    <string name="condition_thunderstorm">Temporale</string>
+    <string name="condition_drizzle">Pioviggine</string>
+    <string name="condition_rain">Pioggia</string>
+    <string name="condition_snow">Neve</string>
+    <string name="condition_clear">Sereno</string>
+    <string name="condition_clouds">Nuvole</string>
+    <string name="condition_mist">Foschia</string>
+    <string name="condition_smoke">Fumo</string>
+    <string name="condition_haze">Caligine</string>
+    <string name="condition_dust">Polvere</string>
+    <string name="condition_fog">Nebbia</string>
+    <string name="condition_sand">Sabbia</string>
+    <string name="condition_ash">Cenere</string>
+    <string name="condition_squall">Burrasca</string>
+    <string name="condition_tornado">Tornado</string>
+    <!-- Clockwise from north -->
+    <string-array name="compass_points">
+        <item>N</item>
+        <item>NE</item>
+        <item>E</item>
+        <item>SE</item>
+        <item>S</item>
+        <item>SO</item>
+        <item>O</item>
+        <item>NO</item>
+    </string-array>
+</resources>

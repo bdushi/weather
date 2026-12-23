@@ -47,19 +47,20 @@ class WeatherReducerTest {
 
     @Test
     fun `resolved location fetches weather by coordinates`() {
+        val here = WeatherTarget.Coordinates(lat = 41.3, lon = 19.8)
         val state = WeatherUIState(requestId = 1)
         assertEquals(
-            next(state, commands = listOf(WeatherCommand.FetchWeather(1, WeatherTarget.Coordinates(lat = 41.3, lon = 19.8)))),
+            next(state.copy(target = here), commands = listOf(WeatherCommand.FetchWeather(1, here))),
             reduce(state, WeatherUIEvent.LocationResolved(requestId = 1, lat = 41.3, lon = 19.8)),
         )
     }
 
     @Test
     fun `a new default city replaces the weather on screen`() {
-        val state = WeatherUIState(requestId = 3, query = "Oslo", loadState = LoadState.Success)
+        val state = WeatherUIState(requestId = 3, query = "Oslo", loadState = LoadState.Success, target = WeatherTarget.City("Oslo"))
         assertEquals(
             next(
-                state = state.copy(requestId = 4, loadState = LoadState.Loading),
+                state = state.copy(requestId = 4, loadState = LoadState.Loading, target = null),
                 commands = listOf(WeatherCommand.ResolveStart(requestId = 4)),
             ),
             reduce(state, WeatherUIEvent.DefaultCityChanged),
@@ -71,7 +72,7 @@ class WeatherReducerTest {
         val state = WeatherUIState(requestId = 1)
         assertEquals(
             next(
-                state = state.copy(query = "Tirana"),
+                state = state.copy(query = "Tirana", target = WeatherTarget.City("Tirana")),
                 commands = listOf(WeatherCommand.FetchWeather(1, WeatherTarget.City("Tirana"))),
             ),
             reduce(state, WeatherUIEvent.DefaultCityResolved(requestId = 1, city = "Tirana")),
@@ -84,7 +85,7 @@ class WeatherReducerTest {
     fun `without a location the default city is fetched, unless the user already searched`() {
         assertEquals(
             next(
-                state = WeatherUIState(requestId = 2, query = DEFAULT_QUERY, loadState = LoadState.Loading),
+                state = WeatherUIState(requestId = 2, query = DEFAULT_QUERY, loadState = LoadState.Loading, target = WeatherTarget.City(DEFAULT_QUERY)),
                 commands = listOf(WeatherCommand.FetchWeather(2, WeatherTarget.City(DEFAULT_QUERY))),
             ),
             reduce(WeatherUIState(requestId = 1), WeatherUIEvent.LocationUnavailable(requestId = 1)),
@@ -129,7 +130,7 @@ class WeatherReducerTest {
     fun `valid search trims, starts a fetch and remembers to save`() {
         assertEquals(
             next(
-                state = WeatherUIState(query = "Paris", loadState = LoadState.Loading, requestId = 1, pendingSave = "Paris"),
+                state = WeatherUIState(query = "Paris", loadState = LoadState.Loading, requestId = 1, pendingSave = "Paris", target = WeatherTarget.City("Paris")),
                 commands = listOf(WeatherCommand.FetchWeather(1, WeatherTarget.City("Paris"))),
             ),
             reduce(WeatherUIState(), WeatherUIEvent.Search("  Paris ")),
@@ -140,7 +141,7 @@ class WeatherReducerTest {
     fun `blank search shows an error and does not fetch`() {
         val state = WeatherUIState()
         assertEquals(
-            next(state, effects = listOf(WeatherUIEffect.ShowError("Search query cannot be empty"))),
+            next(state, effects = listOf(WeatherUIEffect.ShowError(WeatherMessage.EMPTY_SEARCH))),
             reduce(state, WeatherUIEvent.Search("   ")),
         )
     }
@@ -149,7 +150,7 @@ class WeatherReducerTest {
     fun `one-character search shows an error and does not fetch`() {
         val state = WeatherUIState()
         assertEquals(
-            next(state, effects = listOf(WeatherUIEffect.ShowError("Search query must be at least 2 characters"))),
+            next(state, effects = listOf(WeatherUIEffect.ShowError(WeatherMessage.SHORT_SEARCH))),
             reduce(state, WeatherUIEvent.Search("P")),
         )
     }
@@ -158,7 +159,7 @@ class WeatherReducerTest {
     fun `selecting a history item fetches without saving`() {
         assertEquals(
             next(
-                state = WeatherUIState(query = "Rome", loadState = LoadState.Loading, requestId = 1),
+                state = WeatherUIState(query = "Rome", loadState = LoadState.Loading, requestId = 1, target = WeatherTarget.City("Rome")),
                 commands = listOf(WeatherCommand.FetchWeather(1, WeatherTarget.City("Rome"))),
             ),
             reduce(WeatherUIState(), WeatherUIEvent.OnSelectedItems("Rome")),
@@ -182,7 +183,7 @@ class WeatherReducerTest {
     fun `clear fetches and saves the default city`() {
         assertEquals(
             next(
-                state = WeatherUIState(query = DEFAULT_QUERY, loadState = LoadState.Loading, requestId = 1, pendingSave = DEFAULT_QUERY),
+                state = WeatherUIState(query = DEFAULT_QUERY, loadState = LoadState.Loading, requestId = 1, pendingSave = DEFAULT_QUERY, target = WeatherTarget.City(DEFAULT_QUERY)),
                 commands = listOf(WeatherCommand.FetchWeather(1, WeatherTarget.City(DEFAULT_QUERY))),
             ),
             reduce(WeatherUIState(query = "Paris"), WeatherUIEvent.OnClear),
@@ -194,11 +195,49 @@ class WeatherReducerTest {
         val failed = WeatherUIState(query = "Paris", requestId = 3, loadState = LoadState.Error("boom"))
         assertEquals(
             next(
-                state = failed.copy(requestId = 4, loadState = LoadState.Loading),
+                state = failed.copy(requestId = 4, loadState = LoadState.Loading, target = WeatherTarget.City("Paris")),
                 commands = listOf(WeatherCommand.FetchWeather(4, WeatherTarget.City("Paris"))),
             ),
             reduce(failed, WeatherUIEvent.OnRetry),
         )
+    }
+
+    @Test
+    fun `retry at the current location stays there`() {
+        val here = WeatherTarget.Coordinates(lat = 41.3, lon = 19.8)
+        val failed = WeatherUIState(requestId = 1, loadState = LoadState.Error("offline"), target = here)
+        assertEquals(
+            next(failed.copy(requestId = 2, loadState = LoadState.Loading), commands = listOf(WeatherCommand.FetchWeather(2, here))),
+            reduce(failed, WeatherUIEvent.OnRetry),
+        )
+    }
+
+    // ---- language ----
+
+    @Test
+    fun `another language fetches the same place again, also while it loads`() {
+        val oslo = WeatherTarget.City("Oslo")
+        val loaded = WeatherUIState(requestId = 1, loadState = LoadState.Success, target = oslo, language = "en")
+        for (state in listOf(loaded, loaded.copy(loadState = LoadState.Loading, pendingSave = "Oslo"))) {
+            assertEquals(
+                next(
+                    state = state.copy(requestId = 2, loadState = LoadState.Loading, language = "it"),
+                    commands = listOf(WeatherCommand.FetchWeather(2, oslo)),
+                ),
+                reduce(state, WeatherUIEvent.OnLanguageShown("it")),
+            )
+        }
+    }
+
+    @Test
+    fun `the first or the same language fetches nothing`() {
+        val state = WeatherUIState(requestId = 1, loadState = LoadState.Success, target = WeatherTarget.City("Oslo"))
+        assertEquals(next(state.copy(language = "en")), reduce(state, WeatherUIEvent.OnLanguageShown("en")))
+        val english = state.copy(language = "en")
+        assertEquals(next(english), reduce(english, WeatherUIEvent.OnLanguageShown("en")))
+        // Still finding out where to start: that fetch will use the new language
+        val starting = english.copy(target = null)
+        assertEquals(next(starting.copy(language = "it")), reduce(starting, WeatherUIEvent.OnLanguageShown("it")))
     }
 
     @Test
@@ -274,7 +313,7 @@ class WeatherReducerTest {
     fun `history failure shows an error`() {
         val state = WeatherUIState()
         assertEquals(
-            next(state, effects = listOf(WeatherUIEffect.ShowError("Failed to load search history: disk full"))),
+            next(state, effects = listOf(WeatherUIEffect.ShowError(WeatherMessage.HISTORY_FAILED))),
             reduce(state, WeatherUIEvent.HistoryFailed("disk full")),
         )
     }
@@ -295,7 +334,7 @@ class WeatherReducerTest {
         assertEquals(
             next(
                 state = WeatherUIState(cacheSearch = emptyList()),
-                effects = listOf(WeatherUIEffect.ShowToast("All search history cleared")),
+                effects = listOf(WeatherUIEffect.ShowToast(WeatherMessage.HISTORY_CLEARED)),
                 commands = listOf(WeatherCommand.DeleteQuery(paris)),
             ),
             reduce(WeatherUIState(cacheSearch = listOf(paris)), WeatherUIEvent.OnDeleteCacheSearch(paris)),
@@ -307,7 +346,7 @@ class WeatherReducerTest {
         assertEquals(
             next(
                 state = WeatherUIState(cacheSearch = listOf(rome, paris)),
-                effects = listOf(WeatherUIEffect.ShowError("Failed to delete search: locked")),
+                effects = listOf(WeatherUIEffect.ShowError(WeatherMessage.DELETE_FAILED)),
             ),
             reduce(WeatherUIState(cacheSearch = listOf(rome)), WeatherUIEvent.DeleteFailed(paris, "locked")),
         )
@@ -317,7 +356,7 @@ class WeatherReducerTest {
     fun `failed delete does not duplicate an item the history already restored`() {
         val state = WeatherUIState(cacheSearch = listOf(paris))
         assertEquals(
-            next(state, effects = listOf(WeatherUIEffect.ShowError("Failed to delete search: locked"))),
+            next(state, effects = listOf(WeatherUIEffect.ShowError(WeatherMessage.DELETE_FAILED))),
             reduce(state, WeatherUIEvent.DeleteFailed(paris, "locked")),
         )
     }

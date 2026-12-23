@@ -42,6 +42,12 @@ android {
         }
     }
 
+    androidResources {
+        // Leaves out library texts in languages the app isn't translated into. Keep in step with
+        // AppLanguage and locales_config.xml
+        localeFilters += listOf("en", "sq", "de", "es", "fr", "it")
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -58,6 +64,7 @@ koinCompiler {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.appcompat)
     implementation(libs.androidx.lifecycle.runtime)
     implementation(libs.androidx.activity.compose)
     implementation(libs.com.google.android.material)
@@ -83,6 +90,7 @@ dependencies {
     implementation(project(":presentation:ui"))
     implementation(project(":core:di"))
     implementation(project(":core:location"))
+    implementation(project(":core:language"))
     implementation(project(":core:analytics"))
 
     testImplementation(libs.junit)

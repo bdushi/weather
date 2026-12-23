@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import al.bruno.weather.presentation.weather.preview.WeatherUIStatePreviewProvider
 import al.bruno.presentation.ui.R
+import al.bruno.weather.presentation.weather.R as WeatherR
 import al.bruno.weather.presentation.model.LoadState
 import al.bruno.weather.presentation.weather.component.ContactItem
 import al.bruno.weather.presentation.ui.ErrorContentComponent
@@ -46,6 +47,8 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -63,15 +66,18 @@ fun WeatherRootScreen(
 ) {
     val weatherUIState by weatherViewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    val language = LocalConfiguration.current.locales[0].toLanguageTag()
+    LaunchedEffect(language) { weatherViewModel.sendEvent(WeatherUIEvent.OnLanguageShown(language)) }
 
     // One-shot effects: handled while STARTED, confirmed only after the snackbar is dismissed
     HandleEffects(weatherViewModel) { effect ->
         when (effect) {
             is WeatherUIEffect.ShowError ->
-                snackbarHostState.showSnackbar(message = effect.message, duration = SnackbarDuration.Long)
+                snackbarHostState.showSnackbar(resources.getString(effect.message.text), duration = SnackbarDuration.Long)
 
             is WeatherUIEffect.ShowToast ->
-                snackbarHostState.showSnackbar(message = effect.message, duration = SnackbarDuration.Short)
+                snackbarHostState.showSnackbar(resources.getString(effect.message.text), duration = SnackbarDuration.Short)
         }
     }
 
@@ -121,7 +127,9 @@ private fun WeatherContent(
                         WeatherUIEvent.OnRetry
                     )
                 },
-                errorMessages = state.message ?: stringResource(R.string.general_error_message),
+                errorMessages = stringResource(
+                    if (state.isNotFound) WeatherR.string.city_not_found else R.string.general_error_message
+                ),
                 errorButton = stringResource(R.string.re_try)
             )
         }
@@ -213,7 +221,8 @@ private fun WeatherDetails(
     largeTemperature: Boolean,
     modifier: Modifier = Modifier
 ) {
-    val moments = remember(weather, forecast) { moments(weather, forecast) }
+    val locale = LocalConfiguration.current.locales[0]
+    val moments = remember(weather, forecast, locale) { moments(weather, forecast, locale) }
     val forecastState = rememberLazyListState()
     val selected by remember(moments) {
         derivedStateOf { moments[forecastState.selectedStep.coerceIn(moments.indices)] }

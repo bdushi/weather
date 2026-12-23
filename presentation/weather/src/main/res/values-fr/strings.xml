@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings">Réglages</string>
+    <string name="weather_now">Météo actuelle</string>
+    <string name="show_compact_temperature">Afficher la température compacte</string>
+    <string name="show_large_temperature">Afficher la grande température</string>
+    <string name="feels_like">Ressenti %1$s</string>
+    <string name="high_low">Max. %1$s  Min. %2$s</string>
+    <string name="now">Actuel</string>
+    <string name="back_to_now">Revenir à maintenant</string>
+    <string name="forecast">Prévisions</string>
+    <string name="wind">Vent</string>
+    <string name="humidity">Humidité</string>
+    <string name="pressure">Pression</string>
+    <string name="visibility">Visibilité</string>
+    <string name="sunrise">Lever du soleil</string>
+    <string name="sunset">Coucher du soleil</string>
+    <string name="city_not_found">Ville introuvable</string>
+    <string name="search_empty">Saisis le nom d\'une ville</string>
+    <string name="search_too_short">Saisis au moins 2 caractères</string>
+    <string name="history_cleared">Toutes les recherches ont été effacées</string>
+    <string name="history_failed">Impossible de charger les recherches précédentes</string>
+    <string name="delete_failed">Impossible de supprimer la recherche</string>
+    <string name="condition_thunderstorm">Orage</string>
+    <string name="condition_drizzle">Bruine</string>
+    <string name="condition_rain">Pluie</string>
+    <string name="condition_snow">Neige</string>
+    <string name="condition_clear">Dégagé</string>
+    <string name="condition_clouds">Nuages</string>
+    <string name="condition_mist">Brume</string>
+    <string name="condition_smoke">Fumée</string>
+    <string name="condition_haze">Brume sèche</string>
+    <string name="condition_dust">Poussière</string>
+    <string name="condition_fog">Brouillard</string>
+    <string name="condition_sand">Sable</string>
+    <string name="condition_ash">Cendres</string>
+    <string name="condition_squall">Grains</string>
+    <string name="condition_tornado">Tornade</string>
+    <string name="humidity_value">%1$d\u00A0%%</string>
+    <!-- Clockwise from north -->
+    <string-array name="compass_points">
+        <item>N</item>
+        <item>NE</item>
+        <item>E</item>
+        <item>SE</item>
+        <item>S</item>
+        <item>SO</item>
+        <item>O</item>
+        <item>NO</item>
+    </string-array>
+</resources>

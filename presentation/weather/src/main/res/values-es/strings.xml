@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings">Ajustes</string>
+    <string name="weather_now">Tiempo actual</string>
+    <string name="show_compact_temperature">Mostrar temperatura compacta</string>
+    <string name="show_large_temperature">Mostrar temperatura grande</string>
+    <string name="feels_like">Sensación %1$s</string>
+    <string name="high_low">Máx. %1$s  Mín. %2$s</string>
+    <string name="now">Ahora</string>
+    <string name="back_to_now">Volver a ahora</string>
+    <string name="forecast">Pronóstico</string>
+    <string name="wind">Viento</string>
+    <string name="humidity">Humedad</string>
+    <string name="pressure">Presión</string>
+    <string name="visibility">Visibilidad</string>
+    <string name="sunrise">Amanecer</string>
+    <string name="sunset">Atardecer</string>
+    <string name="city_not_found">Ciudad no encontrada</string>
+    <string name="search_empty">Escribe el nombre de una ciudad</string>
+    <string name="search_too_short">Escribe al menos 2 caracteres</string>
+    <string name="history_cleared">Se borraron todas las búsquedas</string>
+    <string name="history_failed">No se pudieron cargar las búsquedas anteriores</string>
+    <string name="delete_failed">No se pudo eliminar la búsqueda</string>
+    <string name="condition_thunderstorm">Tormenta</string>
+    <string name="condition_drizzle">Llovizna</string>
+    <string name="condition_rain">Lluvia</string>
+    <string name="condition_snow">Nieve</string>
+    <string name="condition_clear">Despejado</string>
+    <string name="condition_clouds">Nubes</string>
+    <string name="condition_mist">Neblina</string>
+    <string name="condition_smoke">Humo</string>
+    <string name="condition_haze">Calima</string>
+    <string name="condition_dust">Polvo</string>
+    <string name="condition_fog">Niebla</string>
+    <string name="condition_sand">Arena</string>
+    <string name="condition_ash">Ceniza</string>
+    <string name="condition_squall">Turbonada</string>
+    <string name="condition_tornado">Tornado</string>
+    <string name="humidity_value">%1$d\u00A0%%</string>
+    <!-- Clockwise from north -->
+    <string-array name="compass_points">
+        <item>N</item>
+        <item>NE</item>
+        <item>E</item>
+        <item>SE</item>
+        <item>S</item>
+        <item>SO</item>
+        <item>O</item>
+        <item>NO</item>
+    </string-array>
+</resources>

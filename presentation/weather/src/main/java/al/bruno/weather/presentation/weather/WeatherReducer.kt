@@ -37,7 +37,16 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
         WeatherUIEvent.OnSearchDismissed -> Next(state.copy(query = state.weatherUiModel?.name ?: state.query))
         is WeatherUIEvent.OnSelectedItems -> state.startFetch(event.query, save = false)
         WeatherUIEvent.OnClear -> state.startFetch(DEFAULT_QUERY, save = true)
-        WeatherUIEvent.OnRetry -> state.startFetch(state.query, save = false)
+        WeatherUIEvent.OnRetry ->
+            if (state.target == null) state.startFetch(state.query, save = false)
+            else state.refetch(state.target)
+
+        // The weather descriptions come translated from the server
+        is WeatherUIEvent.OnLanguageShown -> {
+            val shown = state.copy(language = event.language)
+            if (state.language == null || state.language == event.language || state.target == null) Next(shown)
+            else shown.refetch(state.target)
+        }
 
         WeatherUIEvent.OnToggleTemperatureStyle -> {
             val large = !state.largeTemperature
@@ -49,7 +58,7 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
             val remaining = state.cacheSearch.filterNot { it.id == event.item.id }
             Next(
                 state = state.copy(cacheSearch = remaining),
-                effects = if (remaining.isEmpty()) listOf(WeatherUIEffect.ShowToast("All search history cleared")) else emptyList(),
+                effects = if (remaining.isEmpty()) listOf(WeatherUIEffect.ShowToast(WeatherMessage.HISTORY_CLEARED)) else emptyList(),
                 commands = listOf(WeatherCommand.DeleteQuery(event.item)),
             )
         }
@@ -58,28 +67,30 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
 
         is WeatherUIEvent.LocationResolved ->
             if (event.requestId != state.requestId) Next(state)                       // a newer fetch started
-            else Next(
-                state,
-                commands = listOf(
-                    WeatherCommand.FetchWeather(event.requestId, WeatherTarget.Coordinates(event.lat, event.lon))
-                ),
-            )
+            else WeatherTarget.Coordinates(event.lat, event.lon).let { target ->
+                Next(
+                    state = state.copy(target = target),
+                    commands = listOf(WeatherCommand.FetchWeather(event.requestId, target)),
+                )
+            }
 
         // Show the new choice right away, as if the app had just opened
         WeatherUIEvent.DefaultCityChanged -> {
             val id = state.requestId + 1
             Next(
-                state = state.copy(requestId = id, loadState = LoadState.Loading, pendingSave = null),
+                state = state.copy(requestId = id, loadState = LoadState.Loading, pendingSave = null, target = null),
                 commands = listOf(WeatherCommand.ResolveStart(id)),
             )
         }
 
         is WeatherUIEvent.DefaultCityResolved ->
             if (event.requestId != state.requestId) Next(state)
-            else Next(
-                state = state.copy(query = event.city),
-                commands = listOf(WeatherCommand.FetchWeather(event.requestId, WeatherTarget.City(event.city))),
-            )
+            else WeatherTarget.City(event.city).let { target ->
+                Next(
+                    state = state.copy(query = event.city, target = target),
+                    commands = listOf(WeatherCommand.FetchWeather(event.requestId, target)),
+                )
+            }
 
         is WeatherUIEvent.LocationUnavailable ->
             if (event.requestId != state.requestId) Next(state)
@@ -100,42 +111,53 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
 
         is WeatherUIEvent.WeatherFailed ->
             if (event.requestId != state.requestId) Next(state)
-            else Next(state.copy(loadState = LoadState.Error(event.message), pendingSave = null))
+            else Next(state.copy(loadState = LoadState.Error(event.message, event.isNotFound), pendingSave = null))
 
         is WeatherUIEvent.TemperatureStyleChanged -> Next(state.copy(largeTemperature = event.large))
 
         is WeatherUIEvent.HistoryChanged -> Next(state.copy(cacheSearch = event.items))
 
         is WeatherUIEvent.HistoryFailed ->
-            Next(state, effects = listOf(WeatherUIEffect.ShowError("Failed to load search history: ${event.message}")))
+            Next(state, effects = listOf(WeatherUIEffect.ShowError(WeatherMessage.HISTORY_FAILED)))
 
         is WeatherUIEvent.DeleteFailed -> Next(
             state = state.copy(
                 cacheSearch = if (state.cacheSearch.any { it.id == event.item.id }) state.cacheSearch
                 else state.cacheSearch + event.item,
             ),
-            effects = listOf(WeatherUIEffect.ShowError("Failed to delete search: ${event.message}")),
+            effects = listOf(WeatherUIEffect.ShowError(WeatherMessage.DELETE_FAILED)),
         )
     }
 
     /** Starts a new fetch by city name; any in-flight fetch becomes stale. */
     private fun WeatherUIState.startFetch(query: String, save: Boolean): WeatherNext {
         val id = requestId + 1
+        val target = WeatherTarget.City(query)
         return Next(
             state = copy(
                 requestId = id,
                 query = query,
                 loadState = LoadState.Loading,
                 pendingSave = if (save) query else null,
+                target = target,
             ),
-            commands = listOf(WeatherCommand.FetchWeather(id, WeatherTarget.City(query))),
+            commands = listOf(WeatherCommand.FetchWeather(id, target)),
+        )
+    }
+
+    /** Fetches the same place again; any in-flight fetch becomes stale. */
+    private fun WeatherUIState.refetch(target: WeatherTarget): WeatherNext {
+        val id = requestId + 1
+        return Next(
+            state = copy(requestId = id, loadState = LoadState.Loading),
+            commands = listOf(WeatherCommand.FetchWeather(id, target)),
         )
     }
 }
 
-/** Returns an error message for an invalid (already trimmed) query, or null if it's valid. */
-internal fun validate(query: String): String? = when {
-    query.isEmpty() -> "Search query cannot be empty"
-    query.length < 2 -> "Search query must be at least 2 characters"
+/** Returns the error for an invalid (already trimmed) query, or null if it's valid. */
+internal fun validate(query: String): WeatherMessage? = when {
+    query.isEmpty() -> WeatherMessage.EMPTY_SEARCH
+    query.length < 2 -> WeatherMessage.SHORT_SEARCH
     else -> null
 }

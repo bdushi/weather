@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings">Cilësimet</string>
+    <string name="weather_now">Moti tani</string>
+    <string name="show_compact_temperature">Shfaq temperaturën e vogël</string>
+    <string name="show_large_temperature">Shfaq temperaturën e madhe</string>
+    <string name="feels_like">Ndihet si %1$s</string>
+    <string name="high_low">Maks. %1$s  Min. %2$s</string>
+    <string name="now">Tani</string>
+    <string name="back_to_now">Kthehu te tani</string>
+    <string name="forecast">Parashikimi</string>
+    <string name="wind">Era</string>
+    <string name="humidity">Lagështia</string>
+    <string name="pressure">Presioni</string>
+    <string name="visibility">Dukshmëria</string>
+    <string name="sunrise">Lindja e diellit</string>
+    <string name="sunset">Perëndimi i diellit</string>
+    <string name="city_not_found">Qyteti nuk u gjet</string>
+    <string name="search_empty">Shkruaj emrin e një qyteti</string>
+    <string name="search_too_short">Shkruaj të paktën 2 shkronja</string>
+    <string name="history_cleared">Të gjitha kërkimet u fshinë</string>
+    <string name="history_failed">Kërkimet e mëparshme nuk u ngarkuan</string>
+    <string name="delete_failed">Kërkimi nuk u fshi</string>
+    <string name="condition_thunderstorm">Stuhi</string>
+    <string name="condition_drizzle">Vesë shiu</string>
+    <string name="condition_rain">Shi</string>
+    <string name="condition_snow">Borë</string>
+    <string name="condition_clear">Kthjellët</string>
+    <string name="condition_clouds">Re</string>
+    <string name="condition_mist">Mjegullinë</string>
+    <string name="condition_smoke">Tym</string>
+    <string name="condition_haze">Turbullirë</string>
+    <string name="condition_dust">Pluhur</string>
+    <string name="condition_fog">Mjegull</string>
+    <string name="condition_sand">Rërë</string>
+    <string name="condition_ash">Hi vullkanik</string>
+    <string name="condition_squall">Shtrëngatë</string>
+    <string name="condition_tornado">Tornado</string>
+    <!-- Clockwise from north -->
+    <string-array name="compass_points">
+        <item>V</item>
+        <item>VL</item>
+        <item>L</item>
+        <item>JL</item>
+        <item>J</item>
+        <item>JP</item>
+        <item>P</item>
+        <item>VP</item>
+    </string-array>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skip">Omitir</string>
+    <string name="next">Siguiente</string>
+    <string name="start">Empezar</string>
+    <string name="page_of_description">Página %1$d de %2$d</string>
+    <string name="welcome_title">El tiempo en blanco y negro</string>
+    <string name="welcome_text">Un número grande, y los detalles cuando los quieras.</string>
+    <string name="time_title">Deslízate por el tiempo</string>
+    <string name="time_text">Pruébalo: desliza o toca las horas. El pronóstico funciona igual.</string>
+    <string name="now">Ahora</string>
+    <string name="location_title">¿Dónde estás?</string>
+    <string name="location_text">Usa tu ubicación para ver el tiempo a tu alrededor. Para cualquier otro lugar, toca el nombre de la ciudad arriba.</string>
+    <string name="use_location">Usar mi ubicación</string>
+    <string name="not_now">Ahora no</string>
+    <string name="city_title">Tu ciudad predeterminada</string>
+    <string name="city_text">La app se abre con su tiempo. Puedes seguir buscando cualquier otra ciudad.</string>
+    <string name="checking">Comprobando…</string>
+</resources>

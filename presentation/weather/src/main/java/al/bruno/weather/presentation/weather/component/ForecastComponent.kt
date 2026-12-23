@@ -32,6 +32,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
@@ -117,7 +118,7 @@ internal fun ForecastComponent(
 private fun ForecastComponentPreview() {
     WeatherPreviewTheme {
         ForecastComponent(
-            moments = moments(PreviewData.weather, PreviewData.forecast),
+            moments = moments(PreviewData.weather, PreviewData.forecast, LocalConfiguration.current.locales[0]),
             listState = rememberLazyListState()
         )
     }
