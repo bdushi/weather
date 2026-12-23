@@ -1,0 +1,116 @@
+package al.bruno.weather.presentation.settings.city
+
+import al.bruno.weather.presentation.settings.R
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+
+/** Text field and one-tap choices for the default city. Used by the onboarding and the settings. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun CitySelection(
+    state: CityUIState,
+    onEvent: (CityUIEvent) -> Unit,
+    /** "My location" was picked without the permission for it. */
+    onAskLocation: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val focusManager = LocalFocusManager.current
+    val label = stringResource(R.string.default_city)
+    val style = MaterialTheme.typography.displaySmall
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    val ink = MaterialTheme.colorScheme.onSurface
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        BasicTextField(
+            value = state.fieldText,
+            onValueChange = { onEvent(CityUIEvent.OnTextChange(it)) },
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+            textStyle = style.copy(color = ink),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                imeAction = ImeAction.Done,
+            ),
+            keyboardActions = KeyboardActions(onDone = { onEvent(CityUIEvent.OnSave) }),
+            cursorBrush = SolidColor(ink),
+            decorationBox = { field ->
+                Box {
+                    if (state.fieldText.isEmpty()) {
+                        Text(
+                            text = when {
+                                !state.hasLocationPermission -> SuggestedCities.first()
+                                else -> stringResource(R.string.my_location)
+                            },
+                            style = style,
+                            color = quiet,
+                            maxLines = 1,
+                        )
+                    }
+                    field()
+                }
+            },
+        )
+        HorizontalDivider(modifier = Modifier.padding(top = 12.dp), color = ink)
+        val isProblem = state.check == CityCheck.NOT_FOUND || state.locationDenied
+        Text(
+            text = stringResource(
+                when {
+                    state.check == CityCheck.NOT_FOUND -> R.string.city_not_found
+                    state.locationDenied -> R.string.location_denied
+                    state.detecting && state.useLocation && state.detectedCity == null -> R.string.finding_city
+                    else -> R.string.city_hint
+                }
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (isProblem) ink else quiet,
+            modifier = Modifier
+                .padding(top = 8.dp, bottom = 16.dp)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FilterChip(
+                selected = state.hasLocationPermission && state.followsLocation,
+                onClick = {
+                    focusManager.clearFocus()
+                    if (state.hasLocationPermission) onEvent(CityUIEvent.OnUseLocation) else onAskLocation()
+                },
+                label = { Text(stringResource(R.string.my_location)) },
+            )
+            SuggestedCities.forEachIndexed { index, city ->
+                val isFallback = index == 0 && !state.hasLocationPermission && state.followsLocation
+                FilterChip(
+                    selected = isFallback || !state.useLocation && city.equals(state.text.trim(), ignoreCase = true),
+                    onClick = {
+                        focusManager.clearFocus()
+                        onEvent(CityUIEvent.OnCityPicked(city))
+                    },
+                    label = { Text(city) },
+                )
+            }
+        }
+    }
+}

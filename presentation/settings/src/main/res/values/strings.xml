@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings">Settings</string>
+    <string name="save">Save</string>
+    <string name="default_city">Default city</string>
+    <string name="default_city_text">The app opens with its weather. You can still look up any other city.</string>
+    <string name="city_hint">Type a city, or pick one</string>
+    <string name="city_not_found">City not found. Check the spelling and your connection.</string>
+    <string name="location_denied">Location isn\'t allowed. You can allow it for this app in the phone\'s settings.</string>
+    <string name="my_location">My location</string>
+    <string name="my_location_in">My location (%1$s)</string>
+    <string name="finding_city">Finding your city…</string>
+    <string name="checking">Checking…</string>
+</resources>

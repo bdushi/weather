@@ -3,6 +3,7 @@ package al.bruno.weather.presentation.weather.component
 import al.bruno.presentation.ui.R
 import al.bruno.weather.presentation.ui.glass
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
+import al.bruno.weather.presentation.weather.R as WeatherR
 import al.bruno.weather.presentation.weather.preview.PreviewData
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -13,7 +14,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,13 +35,14 @@ internal val BarPadding = 8.dp
 /** Space the bar covers at the top of the screen. */
 internal val WeatherTopBarHeight = BarHeight + BarPadding * 2
 
-/** Current city and temperature style on glass, floating over the weather. A tap opens the search. */
+/** Current city, temperature style and settings on glass, floating over the weather. A tap opens the search. */
 @Composable
 internal fun WeatherTopBar(
     city: String,
     largeTemperature: Boolean,
     onSearchClick: () -> Unit,
     onToggleTemperatureStyle: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(
@@ -69,6 +73,9 @@ internal fun WeatherTopBar(
             modifier = Modifier.weight(1f),
         )
         TemperatureStyleButton(largeTemperature = largeTemperature, onClick = onToggleTemperatureStyle)
+        IconButton(onClick = onOpenSettings) {
+            Icon(imageVector = Icons.Outlined.Settings, contentDescription = stringResource(WeatherR.string.settings))
+        }
     }
 }
 
@@ -84,6 +91,7 @@ private fun WeatherTopBarPreview() {
                 largeTemperature = true,
                 onSearchClick = {},
                 onToggleTemperatureStyle = {},
+                onOpenSettings = {},
             )
         }
     }

@@ -24,6 +24,10 @@ sealed interface WeatherUIEvent : UIEvent {
     // ---- Results: sent only by the executor (WeatherViewModel), never by the UI ----
 
     data class LocationResolved(val requestId: Long, val lat: Double, val lon: Double) : WeatherUIEvent
+    data class DefaultCityResolved(val requestId: Long, val city: String) : WeatherUIEvent
+    /** Another default city was chosen in the settings. */
+    data object DefaultCityChanged : WeatherUIEvent
+    data class LocationUnavailable(val requestId: Long) : WeatherUIEvent
     data class WeatherLoaded(
         val requestId: Long,
         val cityName: String,

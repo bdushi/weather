@@ -1,15 +1,21 @@
 package al.bruno.weather.di
 
 import al.bruno.domain.weather.repository.CacheSearchRepository
+import al.bruno.domain.weather.repository.LocationRepository
 import al.bruno.domain.weather.repository.SettingsRepository
 import al.bruno.domain.weather.repository.WeatherRepository
 import al.bruno.domain.weather.usecase.DeleteCacheSearchUseCase
+import al.bruno.domain.weather.usecase.DetectCityUseCase
 import al.bruno.domain.weather.usecase.GetCacheSearchUseCase
+import al.bruno.domain.weather.usecase.GetDefaultCityUseCase
 import al.bruno.domain.weather.usecase.GetForecastUseCase
-import al.bruno.domain.weather.usecase.GetWeatherUseCase
 import al.bruno.domain.weather.usecase.GetLargeTemperatureUseCase
+import al.bruno.domain.weather.usecase.GetOnboardingDoneUseCase
+import al.bruno.domain.weather.usecase.GetWeatherUseCase
 import al.bruno.domain.weather.usecase.InsertCacheSearchUseCase
+import al.bruno.domain.weather.usecase.SetDefaultCityUseCase
 import al.bruno.domain.weather.usecase.SetLargeTemperatureUseCase
+import al.bruno.domain.weather.usecase.SetOnboardingDoneUseCase
 import org.koin.core.annotation.ComponentScan
 import org.koin.core.annotation.Configuration
 import org.koin.core.annotation.Module
@@ -49,4 +55,24 @@ class UseCaseModule {
     @Single(createdAtStart = false)
     fun setLargeTemperatureUseCaseModule(settingsRepository: SettingsRepository) =
         SetLargeTemperatureUseCase(settingsRepository)
+
+    @Single(createdAtStart = false)
+    fun getOnboardingDoneUseCaseModule(settingsRepository: SettingsRepository) =
+        GetOnboardingDoneUseCase(settingsRepository)
+
+    @Single(createdAtStart = false)
+    fun setOnboardingDoneUseCaseModule(settingsRepository: SettingsRepository) =
+        SetOnboardingDoneUseCase(settingsRepository)
+
+    @Single(createdAtStart = false)
+    fun getDefaultCityUseCaseModule(settingsRepository: SettingsRepository) =
+        GetDefaultCityUseCase(settingsRepository)
+
+    @Single(createdAtStart = false)
+    fun setDefaultCityUseCaseModule(settingsRepository: SettingsRepository) =
+        SetDefaultCityUseCase(settingsRepository)
+
+    @Single(createdAtStart = false)
+    fun detectCityUseCaseModule(locationRepository: LocationRepository, weatherRepository: WeatherRepository) =
+        DetectCityUseCase(locationRepository, weatherRepository)
 }

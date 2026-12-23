@@ -30,14 +30,15 @@ class WeatherReducerTest {
     // ---- start ----
 
     @Test
-    fun `started observes history and resolves location`() {
+    fun `started observes history and finds out where to start`() {
         assertEquals(
             next(
                 state = WeatherUIState(requestId = 1, loadState = LoadState.Loading),
                 commands = listOf(
                     WeatherCommand.ObserveHistory,
                     WeatherCommand.ObserveSettings,
-                    WeatherCommand.ResolveLocation(requestId = 1),
+                    WeatherCommand.ObserveDefaultCity,
+                    WeatherCommand.ResolveStart(requestId = 1),
                 ),
             ),
             reduce(WeatherUIState(), WeatherUIEvent.Started),
@@ -51,6 +52,45 @@ class WeatherReducerTest {
             next(state, commands = listOf(WeatherCommand.FetchWeather(1, WeatherTarget.Coordinates(lat = 41.3, lon = 19.8)))),
             reduce(state, WeatherUIEvent.LocationResolved(requestId = 1, lat = 41.3, lon = 19.8)),
         )
+    }
+
+    @Test
+    fun `a new default city replaces the weather on screen`() {
+        val state = WeatherUIState(requestId = 3, query = "Oslo", loadState = LoadState.Success)
+        assertEquals(
+            next(
+                state = state.copy(requestId = 4, loadState = LoadState.Loading),
+                commands = listOf(WeatherCommand.ResolveStart(requestId = 4)),
+            ),
+            reduce(state, WeatherUIEvent.DefaultCityChanged),
+        )
+    }
+
+    @Test
+    fun `a default city is fetched by name, unless the user already searched`() {
+        val state = WeatherUIState(requestId = 1)
+        assertEquals(
+            next(
+                state = state.copy(query = "Tirana"),
+                commands = listOf(WeatherCommand.FetchWeather(1, WeatherTarget.City("Tirana"))),
+            ),
+            reduce(state, WeatherUIEvent.DefaultCityResolved(requestId = 1, city = "Tirana")),
+        )
+        val searched = WeatherUIState(requestId = 2, query = "Paris")
+        assertEquals(next(searched), reduce(searched, WeatherUIEvent.DefaultCityResolved(requestId = 1, city = "Tirana")))
+    }
+
+    @Test
+    fun `without a location the default city is fetched, unless the user already searched`() {
+        assertEquals(
+            next(
+                state = WeatherUIState(requestId = 2, query = DEFAULT_QUERY, loadState = LoadState.Loading),
+                commands = listOf(WeatherCommand.FetchWeather(2, WeatherTarget.City(DEFAULT_QUERY))),
+            ),
+            reduce(WeatherUIState(requestId = 1), WeatherUIEvent.LocationUnavailable(requestId = 1)),
+        )
+        val searched = WeatherUIState(requestId = 2, query = "Paris")
+        assertEquals(next(searched), reduce(searched, WeatherUIEvent.LocationUnavailable(requestId = 1)))
     }
 
     @Test

@@ -15,7 +15,12 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
             val id = state.requestId + 1
             Next(
                 state = state.copy(requestId = id, loadState = LoadState.Loading, pendingSave = null),
-                commands = listOf(WeatherCommand.ObserveHistory, WeatherCommand.ObserveSettings, WeatherCommand.ResolveLocation(id)),
+                commands = listOf(
+                    WeatherCommand.ObserveHistory,
+                    WeatherCommand.ObserveSettings,
+                    WeatherCommand.ObserveDefaultCity,
+                    WeatherCommand.ResolveStart(id),
+                ),
             )
         }
 
@@ -59,6 +64,26 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
                     WeatherCommand.FetchWeather(event.requestId, WeatherTarget.Coordinates(event.lat, event.lon))
                 ),
             )
+
+        // Show the new choice right away, as if the app had just opened
+        WeatherUIEvent.DefaultCityChanged -> {
+            val id = state.requestId + 1
+            Next(
+                state = state.copy(requestId = id, loadState = LoadState.Loading, pendingSave = null),
+                commands = listOf(WeatherCommand.ResolveStart(id)),
+            )
+        }
+
+        is WeatherUIEvent.DefaultCityResolved ->
+            if (event.requestId != state.requestId) Next(state)
+            else Next(
+                state = state.copy(query = event.city),
+                commands = listOf(WeatherCommand.FetchWeather(event.requestId, WeatherTarget.City(event.city))),
+            )
+
+        is WeatherUIEvent.LocationUnavailable ->
+            if (event.requestId != state.requestId) Next(state)
+            else state.startFetch(DEFAULT_QUERY, save = false)
 
         is WeatherUIEvent.WeatherLoaded ->
             if (event.requestId != state.requestId) Next(state)                       // stale -> ignore
