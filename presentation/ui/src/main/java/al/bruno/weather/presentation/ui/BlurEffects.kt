@@ -1,5 +1,6 @@
 package al.bruno.weather.presentation.ui
 
+import android.os.Build
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -7,12 +8,17 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.ScrollableState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.backdropBlur
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.blur.BlurRadiusSpec
 import androidx.compose.ui.graphics.blur.BlurStop
 import androidx.compose.ui.unit.dp
@@ -65,4 +71,19 @@ fun Modifier.scrollEndBlur(state: ScrollableState): Modifier = blur {
     )
 }
 
+/**
+ * Frosted glass in [shape]: blurs whatever is drawn behind it. Before Android 12 there is no blur, so
+ * the color is almost solid there to keep the content readable.
+ *
+ * @param tint how much the glass color covers the blur, 0..1.
+ */
+@Composable
+fun Modifier.glass(shape: Shape, tint: Float = 0.6f, outlined: Boolean = true): Modifier {
+    val canBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val glass = backdropBlur(GlassBlurRadius, BlurredEdgeTreatment(shape))
+        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (canBlur) tint else 0.95f), shape)
+    return if (outlined) glass.border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f), shape) else glass
+}
+
+private val GlassBlurRadius = 16.dp
 private val EdgeBlurRadius = 12.dp
