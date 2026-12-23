@@ -18,4 +18,10 @@
     <string name="phone_language">Phone language</string>
     <string name="choose_language">Choose your language</string>
     <string name="cancel">Cancel</string>
+    <string name="language_albanian">Albanian</string>
+    <string name="language_german">German</string>
+    <string name="language_english">English</string>
+    <string name="language_spanish">Spanish</string>
+    <string name="language_french">French</string>
+    <string name="language_italian">Italian</string>
 </resources>

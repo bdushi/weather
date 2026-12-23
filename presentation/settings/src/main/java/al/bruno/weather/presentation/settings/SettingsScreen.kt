@@ -10,7 +10,7 @@ import al.bruno.weather.presentation.settings.city.CityUIState
 import al.bruno.weather.presentation.settings.city.CityViewModel
 import al.bruno.weather.presentation.settings.language.LanguageSheet
 import al.bruno.weather.presentation.settings.language.LanguageViewModel
-import al.bruno.weather.presentation.settings.language.nativeName
+import al.bruno.weather.presentation.settings.language.label
 import al.bruno.weather.presentation.ui.HandleEffects
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import androidx.activity.compose.BackHandler
@@ -168,7 +168,7 @@ private fun SettingsList(
                 modifier = Modifier.weight(1f),
             )
             SettingsValue(
-                text = language?.nativeName ?: stringResource(R.string.phone_language),
+                text = stringResource(language.label),
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
         }
