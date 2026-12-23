@@ -1,0 +1,99 @@
+name: Android
+
+on:
+  pull_request:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Needs no secrets, so it also works for pull requests from forks
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Use a placeholder API key
+        run: |
+          echo "API_KEY=placeholder" > debug.properties
+          touch local.properties
+      - name: Build, test and lint
+        run: ./gradlew :app:assembleDebug testDebugUnitTest :domain:test :app:lintDebug --continue
+      - name: Keep the reports of a failed build
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: reports
+          path: '**/build/reports/'
+          retention-days: 7
+
+  # Sends a signed release build to the testers after every merge into develop
+  distribute:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          cache-disabled: true
+      - name: Write the keys
+        env:
+          API_KEY: ${{ secrets.API_KEY }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          for name in API_KEY GOOGLE_SERVICES_JSON KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS; do
+            [ -n "${!name}" ] || { echo "::error::The secret $name is not set"; exit 1; }
+          done
+          umask 077
+          touch local.properties
+          printf 'API_KEY=%s\n' "$API_KEY" > release.properties
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+            "$RUNNER_TEMP/upload.jks" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEYSTORE_PASSWORD" > keystore.properties
+      - name: Build the signed app
+        run: ./gradlew :app:assembleRelease -PbuildNumber=${{ github.run_number }}
+      - name: Remove the signing key
+        if: always()
+        run: rm -f keystore.properties release.properties "$RUNNER_TEMP/upload.jks"
+      - name: Send it to the testers
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          [ -n "$FIREBASE_SERVICE_ACCOUNT" ] || { echo "::error::The secret FIREBASE_SERVICE_ACCOUNT is not set"; exit 1; }
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/firebase.json"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          (umask 077; printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS")
+          unset FIREBASE_SERVICE_ACCOUNT
+          app_id=$(jq -er '.client[].client_info | select(.android_client_info.package_name == "al.bruno.weather") | .mobilesdk_app_id' app/google-services.json)
+          git log -1 --format='%s%n%n%b' > "$RUNNER_TEMP/notes.txt"
+          npx --yes firebase-tools@16.0.1 appdistribution:distribute app/build/outputs/apk/release/app-release.apk \
+            --app "$app_id" --groups testers --release-notes-file "$RUNNER_TEMP/notes.txt"

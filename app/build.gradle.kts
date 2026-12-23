@@ -1,3 +1,4 @@
+import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import java.util.Properties
 
@@ -5,6 +6,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.io.kotzilla)
+    alias(libs.plugins.com.google.gms.google.services)
     alias(libs.plugins.com.google.devtools.ksp)
     alias(libs.plugins.koin.compiler)
 }
@@ -22,7 +24,8 @@ android {
         applicationId = "al.bruno.weather"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
+        // GitHub Actions passes its run number, so every build for the testers has its own
+        versionCode = providers.gradleProperty("buildNumber").map(String::toInt).getOrElse(1)
         versionName = "1.0.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -71,6 +74,11 @@ android {
         compose = true
         buildConfig = true
     }
+}
+
+// google-services.json is not in Git. Without it the app builds, but sends no analytics
+googleServices {
+    missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN
 }
 
 kotzilla {

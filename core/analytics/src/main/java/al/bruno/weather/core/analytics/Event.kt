@@ -1,8 +1,26 @@
 package al.bruno.weather.core.analytics
 
 /** Identifies one analytics backend, e.g. `ServiceId("Firebase")`. */
-@JvmInline
-value class ServiceId(val name: String)
+data class ServiceId(val name: String)
+
+/** Which of the installed services something is sent to. Services that aren't installed are skipped. */
+sealed interface SendTo {
+    /** The services installed as default, see [AnalyticsBuilder.service]. */
+    data object Default : SendTo
+
+    /** Every service. */
+    data object All : SendTo
+
+    data class Only internal constructor(val services: Set<ServiceId>) : SendTo
+
+    data class AllExcept internal constructor(val services: Set<ServiceId>) : SendTo
+
+    companion object {
+        fun only(first: ServiceId, vararg more: ServiceId): SendTo = Only(setOf(first, *more))
+
+        fun allExcept(first: ServiceId, vararg more: ServiceId): SendTo = AllExcept(setOf(first, *more))
+    }
+}
 
 @DslMarker
 annotation class AnalyticsDsl
@@ -18,7 +36,7 @@ typealias EventConfiguration = EventConfigurator.() -> Unit
  *     override val configuration: EventConfiguration = {
  *         set("city", city)
  *         require("app_version")              // filled in by a properties provider
- *         service(FIREBASE) { name { "weather_$it" } }
+ *         service(AMPLITUDE) { name { "weather_$it" } }
  *     }
  * }
  * ```
@@ -27,9 +45,9 @@ interface Event {
     /** The name sent to analytics services (each service may rename it, see [EventConfigurator.service]). */
     val name: String
 
-    /** Only send to this service; null sends to every service. */
-    val serviceId: ServiceId?
-        get() = null
+    /** The services that get this event. */
+    val sendTo: SendTo
+        get() = SendTo.Default
 
     /** Declares the event's properties with the DSL. */
     val configuration: EventConfiguration
@@ -39,13 +57,13 @@ interface Event {
 /** Creates an event inline: `event("retry_tapped") { set("screen", "weather") }`. */
 fun event(
     name: String,
-    serviceId: ServiceId? = null,
+    sendTo: SendTo = SendTo.Default,
     configuration: EventConfiguration = {},
-): Event = InlineEvent(name, serviceId, configuration)
+): Event = InlineEvent(name, sendTo, configuration)
 
 private class InlineEvent(
     override val name: String,
-    override val serviceId: ServiceId?,
+    override val sendTo: SendTo,
     override val configuration: EventConfiguration,
 ) : Event {
     override fun toString() = "Event($name)"

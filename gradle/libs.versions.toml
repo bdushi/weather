@@ -1,6 +1,7 @@
 [versions]
 agp = "9.5.3"
 googleServices = "4.6.0"
+firebaseBom = "35.3.0"
 kotlin = "2.4.21"
 googleDevtoolsKsp = "2.3.6"
 googleSecrets = "2.0.1"
@@ -36,6 +37,8 @@ androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = 
 androidx-lifecycle-runtime = { group = "androidx.lifecycle", name = "lifecycle-runtime", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel = { group = "androidx.lifecycle", name = "lifecycle-viewmodel", version.ref = "lifecycle" }
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
+com-google-firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
+com-google-firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
 com-google-play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
 com-google-android-material = { group = "com.google.android.material", name = "material", version.ref = "materialDesigne" }
 
