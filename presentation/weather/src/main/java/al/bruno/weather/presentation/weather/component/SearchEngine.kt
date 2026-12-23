@@ -4,6 +4,7 @@ import al.bruno.presentation.ui.R
 import al.bruno.weather.presentation.model.CacheSearchUiModel
 import al.bruno.weather.presentation.ui.glass
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
+import al.bruno.weather.presentation.weather.R as WeatherR
 import al.bruno.weather.presentation.weather.preview.PreviewData
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -42,6 +43,9 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
@@ -54,8 +58,10 @@ internal fun SearchEngine(
     /** Closed without searching: back arrow or system back. */
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Starts empty, and only the user changes it: weather that loads meanwhile must not. */
+    /** Only the user changes it: weather that loads meanwhile must not. */
     query: TextFieldState = rememberTextFieldState(),
+    /** The last search, if it found nothing. */
+    notFoundCity: String? = null,
     itemContent: @Composable (CacheSearchUiModel) -> Unit,
 ) {
     BackHandler(onBack = onDismiss)
@@ -67,9 +73,28 @@ internal fun SearchEngine(
             .pointerInput(Unit) { detectTapGestures {} }
     ) {
         SearchField(query, onSearch, onDismiss)
+        // Until the name is changed
+        if (notFoundCity != null && query.text.trim() == notFoundCity) CityNotFound()
         LazyColumn(modifier = Modifier.weight(1f).imePadding()) {
             items(itemsList) { itemContent(it) }
         }
+    }
+}
+
+@Composable
+private fun CityNotFound() {
+    Column(
+        modifier = Modifier
+            .padding(horizontal = 28.dp, vertical = 8.dp)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+    ) {
+        Text(text = stringResource(WeatherR.string.city_not_found), style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = stringResource(WeatherR.string.city_not_found_text),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp),
+        )
     }
 }
 
@@ -134,7 +159,8 @@ private fun SearchEnginePreview() {
             itemsList = PreviewData.searches,
             onSearch = {},
             onDismiss = {},
-            query = rememberTextFieldState("Tirana"),
+            query = rememberTextFieldState("Osloo"),
+            notFoundCity = "Osloo",
             itemContent = { ContactItem(contact = it, onClick = {}, onDelete = {}) },
         )
     }

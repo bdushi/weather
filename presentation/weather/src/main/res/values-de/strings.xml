@@ -16,6 +16,8 @@
     <string name="sunrise">Sonnenaufgang</string>
     <string name="sunset">Sonnenuntergang</string>
     <string name="city_not_found">Stadt nicht gefunden</string>
+    <string name="city_not_found_text">Prüfe die Schreibweise oder versuche eine größere Stadt in der Nähe.</string>
+    <string name="edit_search">Suche bearbeiten</string>
     <string name="no_location">Dein Standort ist nicht verfügbar</string>
     <string name="choose_city">Stadt wählen</string>
     <string name="search_empty">Gib den Namen einer Stadt ein</string>

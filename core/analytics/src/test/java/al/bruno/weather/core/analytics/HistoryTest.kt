@@ -43,7 +43,7 @@ class HistoryTest {
     @Test
     fun `history records failed events through analytics`() {
         val history = InMemoryAnalyticsHistory()
-        val analytics = analytics {
+        val analytics = buildAnalytics {
             service(object : GenericAnalyticsService() {
                 override val id = firebase
                 override fun sendEvent(name: String, properties: Map<String, String>) = Unit
@@ -51,8 +51,8 @@ class HistoryTest {
             history(history)
         }
 
-        analytics.logEvent("ok")
-        analytics.logEvent("broken") { require("missing") }
+        analytics("ok")
+        analytics("broken") { require("missing") }
 
         val (broken, ok) = history.events()
         assertEquals("ok", ok.name)
@@ -74,13 +74,13 @@ class HistoryTest {
     fun `logEvents interceptor logs sent events at debug`() {
         val sink = RecordingSink()
         val appLogging = logging { sink(sink) }
-        val analytics = analytics {
+        val analytics = buildAnalytics {
             logging = appLogging
             service(LoggingAnalyticsService(appLogging, level = LogLevel.INFO))
             logEvents()
         }
 
-        analytics.logEvent("city_searched") { set("city", "Paris") }
+        analytics("city_searched") { set("city", "Paris") }
 
         assertEquals(
             listOf(

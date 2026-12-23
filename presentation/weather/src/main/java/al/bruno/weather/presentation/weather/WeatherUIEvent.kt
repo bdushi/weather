@@ -11,6 +11,8 @@ sealed interface WeatherUIEvent : UIEvent {
 
     data object Started : WeatherUIEvent
     data class Search(val query: String) : WeatherUIEvent
+    /** The search was closed without searching. */
+    data object OnSearchDismissed : WeatherUIEvent
     data class OnSelectedItems(val query: String) : WeatherUIEvent
     /** The screen is in front, also after coming back to it. */
     data object OnResumed : WeatherUIEvent

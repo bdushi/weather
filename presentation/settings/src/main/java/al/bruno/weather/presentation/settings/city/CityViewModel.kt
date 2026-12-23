@@ -5,6 +5,8 @@ import al.bruno.domain.weather.usecase.DetectCityUseCase
 import al.bruno.domain.weather.usecase.GetDefaultCityUseCase
 import al.bruno.domain.weather.usecase.GetWeatherUseCase
 import al.bruno.domain.weather.usecase.SetDefaultCityUseCase
+import al.bruno.weather.core.analytics.Analytics
+import al.bruno.weather.core.analytics.invoke
 import al.bruno.weather.core.viewmodel.MviViewModel
 import al.bruno.weather.presentation.settings.BuildConfig
 import kotlinx.coroutines.CancellationException
@@ -17,6 +19,7 @@ class CityViewModel(
     private val setDefaultCityUseCase: SetDefaultCityUseCase,
     private val detectCityUseCase: DetectCityUseCase,
     private val getWeatherUseCase: GetWeatherUseCase,
+    private val analytics: Analytics,
 ) : MviViewModel<CityUIState, CityUIEvent, CityUIEffect, CityCommand>(
     initialState = CityUIState(),
     reducer = CityReducer,
@@ -29,6 +32,8 @@ class CityViewModel(
 
     override fun execute(command: CityCommand) {
         when (command) {
+            is CityCommand.Track -> analytics(command.event)
+
             CityCommand.LoadSavedCity -> launchUnique(CityCommand.LoadSavedCity) {
                 sendEvent(CityUIEvent.SavedCityLoaded(orElse(null) { getDefaultCityUseCase() }))
             }

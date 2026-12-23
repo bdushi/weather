@@ -12,6 +12,8 @@ import al.bruno.domain.weather.usecase.GetLargeTemperatureUseCase
 import al.bruno.domain.weather.usecase.InsertCacheSearchUseCase
 import al.bruno.domain.weather.usecase.ObserveDefaultCityUseCase
 import al.bruno.domain.weather.usecase.SetLargeTemperatureUseCase
+import al.bruno.weather.core.analytics.Analytics
+import al.bruno.weather.core.analytics.invoke
 import al.bruno.weather.core.viewmodel.MviViewModel
 import al.bruno.weather.presentation.model.mapper.toCacheSearchUiModelList
 import al.bruno.weather.presentation.model.mapper.toForecastUiModel
@@ -41,6 +43,7 @@ class WeatherViewModel(
     private val getDefaultCityUseCase: GetDefaultCityUseCase,
     private val observeDefaultCityUseCase: ObserveDefaultCityUseCase,
     private val locationProvider: LocationProvider,
+    private val analytics: Analytics,
 ) : MviViewModel<WeatherUIState, WeatherUIEvent, WeatherUIEffect, WeatherCommand>(
     initialState = WeatherUIState(),
     reducer = WeatherReducer,
@@ -53,6 +56,8 @@ class WeatherViewModel(
 
     override fun execute(command: WeatherCommand) {
         when (command) {
+            is WeatherCommand.Track -> analytics(command.event)
+
             WeatherCommand.ObserveHistory -> launchUnique(WeatherCommand.ObserveHistory) {
                 getCacheSearchUseCase()
                     .catch { e -> sendEvent(WeatherUIEvent.HistoryFailed(e.message)) }

@@ -1,7 +1,7 @@
 package al.bruno.weather
 
 import al.bruno.weather.core.analytics.Analytics
-import al.bruno.weather.core.analytics.logEvent
+import al.bruno.weather.core.analytics.invoke
 import android.app.Application
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -34,12 +34,8 @@ class WeatherApp : Application(), SingletonImageLoader.Factory {
             androidContext(this@WeatherApp)
             analytics()
         }
-        get<Analytics>().apply {
-            initialize()
-            logEvent("app_open") {
-                require("app_version")
-                require("build_type")
-            }
-        }
+        val analytics = get<Analytics>()
+        analytics.initialize()
+        analytics(AppAnalyticsEvent.AppOpened)
     }
 }

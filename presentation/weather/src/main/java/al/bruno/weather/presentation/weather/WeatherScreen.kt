@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.progressSemantics
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -131,92 +132,102 @@ private fun WeatherContent(
     onChooseCity: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    when (val state = weatherUIState.loadState) {
-        is LoadState.Error -> {
-            ErrorContentComponent(
-                onRetry = {
-                    processWeatherUIEvent(
-                        WeatherUIEvent.OnRetry
+    val loadState = weatherUIState.loadState
+    if (loadState == LoadState.NoLocation) {
+        ErrorContentComponent(
+            title = stringResource(WeatherR.string.no_location),
+            button = stringResource(WeatherR.string.choose_city),
+            onClick = onChooseCity,
+            modifier = modifier,
+        )
+        return
+    }
+    val weather = weatherUIState.weatherUiModel
+    val forecast = weatherUIState.forecastUiModel
+    val isLoading = loadState == LoadState.Loading
+    val loadingText = stringResource(R.string.loading)
+    if (isLoading && weather == null) {
+        LoadingContentComponent(text = loadingText, largeTemperature = weatherUIState.largeTemperature)
+        return
+    }
+    val isNotFound = loadState is LoadState.Error && loadState.isNotFound
+    // After a city that was not found, the last weather stays behind the search
+    val showsWeather = weather != null && forecast != null && (loadState !is LoadState.Error || isNotFound)
+    var isSearching by remember { mutableStateOf(false) }
+    // A new fetch closes the search
+    LaunchedEffect(weatherUIState.requestId) { isSearching = false }
+    val showsSearch = isSearching || (isNotFound && showsWeather)
+
+    // Screen readers should only see the search while it is open
+    val behindSearch = if (showsSearch) Modifier.clearAndSetSemantics {} else Modifier
+    // Stays in place while the next city loads, so the old weather blurs instead of vanishing
+    Box(modifier = modifier.fillMaxSize()) {
+        when {
+            showsWeather -> {
+                // A new city starts at the top, and at now
+                key(weather.id) {
+                    WeatherDetails(
+                        weather = weather,
+                        forecast = forecast,
+                        largeTemperature = weatherUIState.largeTemperature,
+                        modifier = behindSearch
+                            .then(
+                                if (isLoading) Modifier.progressSemantics().semantics { contentDescription = loadingText }
+                                else Modifier
+                            )
+                            .loadingBlur(isLoading)
                     )
-                },
-                errorMessages = stringResource(
-                    if (state.isNotFound) WeatherR.string.city_not_found else R.string.general_error_message
-                ),
-                errorButton = stringResource(R.string.re_try)
+                }
+            }
+
+            // The same name would not be found again, so change it instead of retrying
+            isNotFound -> ErrorContentComponent(
+                title = stringResource(WeatherR.string.city_not_found),
+                text = stringResource(WeatherR.string.city_not_found_text),
+                button = stringResource(WeatherR.string.edit_search),
+                onClick = { isSearching = true },
+                symbol = "?°",
+                modifier = behindSearch,
+            )
+
+            else -> ErrorContentComponent(
+                title = stringResource(R.string.general_error_message),
+                button = stringResource(R.string.re_try),
+                onClick = { processWeatherUIEvent(WeatherUIEvent.OnRetry) },
+                modifier = behindSearch,
             )
         }
-
-        LoadState.NoLocation -> ErrorContentComponent(
-            onRetry = onChooseCity,
-            errorMessages = stringResource(WeatherR.string.no_location),
-            errorButton = stringResource(WeatherR.string.choose_city),
-        )
-
-        LoadState.Loading, LoadState.Success -> {
-            val isLoading = state is LoadState.Loading
-            val loadingText = stringResource(R.string.loading)
-            if (isLoading && weatherUIState.weatherUiModel == null) {
-                LoadingContentComponent(text = loadingText, largeTemperature = weatherUIState.largeTemperature)
-                return
-            }
-            var isSearching by remember { mutableStateOf(false) }
-            // A new fetch closes the search
-            LaunchedEffect(weatherUIState.requestId) { isSearching = false }
-
-            val weather = weatherUIState.weatherUiModel
-            val forecast = weatherUIState.forecastUiModel
-            // Stays in place while the next city loads, so the old weather blurs instead of vanishing
-            Box(modifier = modifier.fillMaxSize()) {
-                if (weather == null || forecast == null) {
-                    ErrorContentComponent(
-                        onRetry = { processWeatherUIEvent(WeatherUIEvent.OnRetry) },
-                        errorMessages = stringResource(R.string.general_error_message),
-                        errorButton = stringResource(R.string.re_try)
-                    )
-                } else {
-                    // A new city starts at the top, and at now
-                    key(weather.id) {
-                        WeatherDetails(
-                            weather = weather,
-                            forecast = forecast,
-                            largeTemperature = weatherUIState.largeTemperature,
-                            modifier = Modifier
-                                // Screen readers should only see the search while it is open
-                                .then(if (isSearching) Modifier.clearAndSetSemantics {} else Modifier)
-                                .then(
-                                    if (isLoading) Modifier.progressSemantics().semantics { contentDescription = loadingText }
-                                    else Modifier
-                                )
-                                .loadingBlur(isLoading)
-                        )
-                    }
-                }
-                // Both are drawn after the weather, which they blur
-                AnimatedVisibility(visible = !isSearching, enter = fadeIn(), exit = fadeOut()) {
-                    WeatherTopBar(
-                        city = weather?.name.takeUnless { isLoading } ?: weatherUIState.query,
-                        largeTemperature = weatherUIState.largeTemperature,
-                        onSearchClick = { isSearching = true },
-                        onToggleTemperatureStyle = { processWeatherUIEvent(WeatherUIEvent.OnToggleTemperatureStyle) },
-                        onOpenSettings = onOpenSettings,
-                    )
-                }
-                AnimatedVisibility(visible = isSearching, enter = fadeIn(), exit = fadeOut()) {
-                    SearchEngine(
-                        itemsList = weatherUIState.cacheSearch,
-                        onSearch = { processWeatherUIEvent(WeatherUIEvent.Search(it)) },
-                        onDismiss = { isSearching = false },
-                    ) { item ->
-                        ContactItem(
-                            contact = item,
-                            onClick = {
-                                isSearching = false
-                                processWeatherUIEvent(WeatherUIEvent.OnSelectedItems(it.query))
-                            },
-                            onDelete = { processWeatherUIEvent(WeatherUIEvent.OnDeleteCacheSearch(it)) }
-                        )
-                    }
-                }
+        // Both are drawn after the weather, which they blur
+        AnimatedVisibility(visible = !showsSearch, enter = fadeIn(), exit = fadeOut()) {
+            WeatherTopBar(
+                city = weather?.name.takeIf { showsWeather && !isLoading } ?: weatherUIState.query,
+                largeTemperature = weatherUIState.largeTemperature,
+                onSearchClick = { isSearching = true },
+                onToggleTemperatureStyle =
+                    if (showsWeather) ({ processWeatherUIEvent(WeatherUIEvent.OnToggleTemperatureStyle) }) else null,
+                onOpenSettings = onOpenSettings,
+            )
+        }
+        AnimatedVisibility(visible = showsSearch, enter = fadeIn(), exit = fadeOut()) {
+            SearchEngine(
+                itemsList = weatherUIState.cacheSearch,
+                onSearch = { processWeatherUIEvent(WeatherUIEvent.Search(it)) },
+                onDismiss = {
+                    isSearching = false
+                    processWeatherUIEvent(WeatherUIEvent.OnSearchDismissed)
+                },
+                notFoundCity = weatherUIState.query.takeIf { isNotFound },
+                // A name that was not found is there to be corrected
+                query = rememberTextFieldState(if (isNotFound) weatherUIState.query else ""),
+            ) { item ->
+                ContactItem(
+                    contact = item,
+                    onClick = {
+                        isSearching = false
+                        processWeatherUIEvent(WeatherUIEvent.OnSelectedItems(it.query))
+                    },
+                    onDelete = { processWeatherUIEvent(WeatherUIEvent.OnDeleteCacheSearch(it)) }
+                )
             }
         }
     }

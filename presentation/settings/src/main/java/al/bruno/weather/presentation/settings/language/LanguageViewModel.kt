@@ -2,6 +2,8 @@ package al.bruno.weather.presentation.settings.language
 
 import al.bruno.domain.weather.language.AppLanguage
 import al.bruno.domain.weather.language.LanguageProvider
+import al.bruno.weather.core.analytics.Analytics
+import al.bruno.weather.core.analytics.invoke
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -9,7 +11,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import org.koin.core.annotation.KoinViewModel
 
 @KoinViewModel
-class LanguageViewModel(private val languageProvider: LanguageProvider) : ViewModel() {
+class LanguageViewModel(
+    private val languageProvider: LanguageProvider,
+    private val analytics: Analytics,
+) : ViewModel() {
 
     private val _selected = MutableStateFlow(languageProvider.selected())
 
@@ -24,6 +29,7 @@ class LanguageViewModel(private val languageProvider: LanguageProvider) : ViewMo
     fun select(language: AppLanguage?) {
         if (language == _selected.value) return
         _selected.value = language
+        analytics(LanguageChanged(language))
         languageProvider.select(language)
     }
 }

@@ -5,7 +5,7 @@
     <string name="default_city">Ciudad predeterminada</string>
     <string name="default_city_text">La app se abre con su tiempo. Puedes seguir buscando cualquier otra ciudad.</string>
     <string name="city_hint">Escribe una ciudad o elige una</string>
-    <string name="city_not_found">Ciudad no encontrada. Revisa la ortografía y tu conexión.</string>
+    <string name="default_city_not_found">Ciudad no encontrada. Revisa la ortografía y tu conexión.</string>
     <string name="location_denied">La ubicación no está permitida. Puedes permitirla para esta app en los ajustes del teléfono.</string>
     <string name="location_not_found">No se encontró tu ciudad. Escribe una o toca Mi ubicación para volver a intentarlo.</string>
     <string name="your_city">Tu ciudad</string>

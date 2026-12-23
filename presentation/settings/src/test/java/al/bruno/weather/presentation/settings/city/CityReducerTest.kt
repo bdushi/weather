@@ -94,7 +94,13 @@ class CityReducerTest {
     @Test
     fun `an unknown city shows an error until it is changed`() {
         val notFound = reduce(typed("Osloo").copy(check = CityCheck.CHECKING), CityUIEvent.CityChecked("Osloo", found = false))
-        assertEquals(next(typed("Osloo").copy(check = CityCheck.NOT_FOUND)), notFound)
+        assertEquals(
+            next(
+                state = typed("Osloo").copy(check = CityCheck.NOT_FOUND),
+                commands = listOf(CityCommand.Track(CityAnalyticsEvent.NotFound)),
+            ),
+            notFound,
+        )
         assertEquals(next(typed("Oslo")), reduce(notFound.state, CityUIEvent.OnTextChange("Oslo")))
     }
 
@@ -112,7 +118,11 @@ class CityReducerTest {
     @Test
     fun `saving closes the selection, dismissing brings back the saved city`() {
         assertEquals(
-            next(typed("Paris").copy(savedCity = "Paris"), effects = listOf(CityUIEffect.Saved)),
+            next(
+                state = typed("Paris").copy(savedCity = "Paris"),
+                effects = listOf(CityUIEffect.Saved),
+                commands = listOf(CityCommand.Track(CityAnalyticsEvent.Chosen(CityAnalyticsEvent.Type.CITY))),
+            ),
             reduce(typed("Paris"), CityUIEvent.Saved("Paris")),
         )
         assertEquals(

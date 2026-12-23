@@ -27,15 +27,23 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
         is WeatherUIEvent.Search -> {
             val query = event.query.trim()
             when (val error = validate(query)) {
-                null -> state.startFetch(query, save = true)
+                null -> state.startFetch(query, save = true).track(WeatherAnalyticsEvent.CitySearched)
                 else -> Next(state, effects = listOf(WeatherUIEffect.ShowError(error)))
             }
         }
 
-        is WeatherUIEvent.OnSelectedItems -> state.startFetch(event.query, save = false)
+        is WeatherUIEvent.OnSelectedItems -> state.startFetch(event.query, save = false).track(WeatherAnalyticsEvent.RecentSearchOpened)
+
+        // Back from a city that was not found to the weather that is still on screen
+        WeatherUIEvent.OnSearchDismissed ->
+            if (state.weatherUiModel == null || (state.loadState as? LoadState.Error)?.isNotFound != true) Next(state)
+            else Next(
+                state.copy(loadState = LoadState.Success, query = state.weatherUiModel.name, target = state.shownTarget)
+            )
+
         WeatherUIEvent.OnRetry ->
-            if (state.target == null) state.restart(LoadState.Loading)
-            else state.refetch(state.target)
+            (if (state.target == null) state.restart(LoadState.Loading) else state.refetch(state.target))
+                .track(WeatherAnalyticsEvent.RetryTapped)
 
         // The location may have been turned on, or "My location" picked again, in the meantime
         WeatherUIEvent.OnResumed ->
@@ -51,17 +59,19 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
 
         WeatherUIEvent.OnToggleTemperatureStyle -> {
             val large = !state.largeTemperature
-            Next(state.copy(largeTemperature = large), commands = listOf(WeatherCommand.SaveTemperatureStyle(large)))
+            val style = if (large) WeatherAnalyticsEvent.Style.LARGE else WeatherAnalyticsEvent.Style.COMPACT
+            WeatherNext(state.copy(largeTemperature = large), commands = listOf(WeatherCommand.SaveTemperatureStyle(large)))
+                .track(WeatherAnalyticsEvent.TemperatureStyleChanged(style))
         }
 
         is WeatherUIEvent.OnDeleteCacheSearch -> {
             // Optimistic: remove now; DeleteFailed puts it back.
             val remaining = state.cacheSearch.filterNot { it.id == event.item.id }
-            Next(
+            WeatherNext(
                 state = state.copy(cacheSearch = remaining),
                 effects = if (remaining.isEmpty()) listOf(WeatherUIEffect.ShowToast(WeatherMessage.HISTORY_CLEARED)) else emptyList(),
                 commands = listOf(WeatherCommand.DeleteQuery(event.item)),
-            )
+            ).track(WeatherAnalyticsEvent.RecentSearchDeleted)
         }
 
         // ---- results ----
@@ -88,29 +98,40 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
             }
 
         is WeatherUIEvent.LocationUnavailable ->
-            if (event.requestId != state.requestId) Next(state)
-            else Next(
+            // Only the first time: going back without a choice must not open the city selection again
+            if (event.requestId != state.requestId || state.loadState == LoadState.NoLocation) Next(state)
+            else WeatherNext(
                 state = state.copy(loadState = LoadState.NoLocation),
-                // Only the first time: going back without a choice must not open it again
-                effects = if (state.loadState == LoadState.NoLocation) emptyList() else listOf(WeatherUIEffect.ChooseCity),
-            )
+                effects = listOf(WeatherUIEffect.ChooseCity),
+            ).track(WeatherAnalyticsEvent.LocationUnavailable)
 
         is WeatherUIEvent.WeatherLoaded ->
             if (event.requestId != state.requestId) Next(state)                       // stale -> ignore
-            else Next(
+            else WeatherNext(
                 state = state.copy(
                     loadState = LoadState.Success,
                     query = event.cityName,
                     weatherUiModel = event.weather,
                     forecastUiModel = event.forecast,
+                    shownTarget = state.target,
                     pendingSave = null,
                 ),
                 commands = listOfNotNull(state.pendingSave?.let(WeatherCommand::SaveQuery)),
+            ).track(
+                WeatherAnalyticsEvent.WeatherLoaded(
+                    if (state.target is WeatherTarget.Coordinates) WeatherAnalyticsEvent.Place.LOCATION
+                    else WeatherAnalyticsEvent.Place.CITY
+                )
             )
 
         is WeatherUIEvent.WeatherFailed ->
             if (event.requestId != state.requestId) Next(state)
-            else Next(state.copy(loadState = LoadState.Error(event.message, event.isNotFound), pendingSave = null))
+            else WeatherNext(state.copy(loadState = LoadState.Error(event.message, event.isNotFound), pendingSave = null))
+                .track(
+                    WeatherAnalyticsEvent.WeatherFailed(
+                        if (event.isNotFound) WeatherAnalyticsEvent.Reason.CITY_NOT_FOUND else WeatherAnalyticsEvent.Reason.OTHER
+                    )
+                )
 
         is WeatherUIEvent.TemperatureStyleChanged -> Next(state.copy(largeTemperature = event.large))
 
@@ -127,6 +148,10 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
             effects = listOf(WeatherUIEffect.ShowError(WeatherMessage.DELETE_FAILED)),
         )
     }
+
+    /** Also sends [event] to analytics. First, as the other commands can already lead to the next event. */
+    private fun WeatherNext.track(event: WeatherAnalyticsEvent): WeatherNext =
+        copy(commands = listOf(WeatherCommand.Track(event)) + commands)
 
     /** Finds out again where to start, showing [loadState] meanwhile; any in-flight fetch becomes stale. */
     private fun WeatherUIState.restart(loadState: LoadState): WeatherNext {

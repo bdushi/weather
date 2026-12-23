@@ -60,6 +60,7 @@ sealed interface CityUIEffect : UIEffect {
 }
 
 sealed interface CityCommand {
+    data class Track(val event: CityAnalyticsEvent) : CityCommand
     data object LoadSavedCity : CityCommand
     data object DetectCity : CityCommand
     data class CheckCity(val city: String) : CityCommand

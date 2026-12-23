@@ -57,7 +57,7 @@ fun OnboardingRootScreen(
     val showOnboarding by viewModel.showOnboarding.collectAsStateWithLifecycle()
     Crossfade(targetState = showOnboarding, label = "onboarding") { show ->
         when (show) {
-            true -> Onboarding(onFinish = viewModel::finish, modifier = modifier)
+            true -> Onboarding(onFinish = viewModel::finish, onLocationAnswered = viewModel::onLocationAnswered, modifier = modifier)
             false -> content()
             null -> Unit // Still reading: too short for a loading state
         }
@@ -68,12 +68,16 @@ fun OnboardingRootScreen(
 @Composable
 private fun Onboarding(
     onFinish: () -> Unit,
+    onLocationAnswered: (granted: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     cityViewModel: CityViewModel = koinViewModel(),
 ) {
     val cityState by cityViewModel.state.collectAsStateWithLifecycle()
     var locationAnswered by remember { mutableStateOf(false) }
-    val permission = rememberLocationPermission { locationAnswered = true }
+    val permission = rememberLocationPermission { granted ->
+        locationAnswered = true
+        onLocationAnswered(granted)
+    }
     // Asked again from the city selection, by picking "My location" there
     val cityPermission = rememberLocationPermission { granted ->
         cityViewModel.sendEvent(if (granted) CityUIEvent.OnUseLocation else CityUIEvent.LocationDenied)

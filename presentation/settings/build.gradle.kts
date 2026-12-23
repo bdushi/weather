@@ -68,6 +68,7 @@ dependencies {
     implementation(project(":domain"))
     implementation(project(":presentation:ui"))
     implementation(project(":core:viewmodel"))
+    implementation(project(":core:analytics"))
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)

@@ -17,7 +17,10 @@ internal object CityReducer : Reducer<CityUIState, CityUIEvent, CityUIEffect, Ci
                 )
                 else Next(state.copy(hasLocationPermission = false, detecting = false, detectedCity = null))
 
-            CityUIEvent.LocationDenied -> Next(state.copy(locationDenied = true, check = CityCheck.NONE))
+            CityUIEvent.LocationDenied -> Next(
+                state.copy(locationDenied = true, check = CityCheck.NONE),
+                commands = listOf(CityCommand.Track(CityAnalyticsEvent.LocationDenied)),
+            )
 
             is CityUIEvent.OnTextChange -> Next(state.withCity(event.text))
             is CityUIEvent.OnCityPicked -> Next(state.withCity(event.city))
@@ -67,10 +70,20 @@ internal object CityReducer : Reducer<CityUIState, CityUIEvent, CityUIEffect, Ci
                     state.copy(check = CityCheck.NONE),
                     commands = listOf(CityCommand.SaveCity(event.city)),
                 )
-                else -> Next(state.copy(check = CityCheck.NOT_FOUND))
+                else -> Next(
+                    state.copy(check = CityCheck.NOT_FOUND),
+                    commands = listOf(CityCommand.Track(CityAnalyticsEvent.NotFound)),
+                )
             }
 
-            is CityUIEvent.Saved -> Next(state.copy(savedCity = event.city), effects = listOf(CityUIEffect.Saved))
+            is CityUIEvent.Saved -> {
+                val type = if (event.city == null) CityAnalyticsEvent.Type.LOCATION else CityAnalyticsEvent.Type.CITY
+                Next(
+                    state.copy(savedCity = event.city),
+                    effects = listOf(CityUIEffect.Saved),
+                    commands = listOf(CityCommand.Track(CityAnalyticsEvent.Chosen(type))),
+                )
+            }
         }
 
     private fun CityUIState.withCity(city: String) =

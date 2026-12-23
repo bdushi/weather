@@ -16,6 +16,8 @@
     <string name="sunrise">Lever du soleil</string>
     <string name="sunset">Coucher du soleil</string>
     <string name="city_not_found">Ville introuvable</string>
+    <string name="city_not_found_text">Vérifie l\'orthographe ou essaie une plus grande ville à proximité.</string>
+    <string name="edit_search">Modifier la recherche</string>
     <string name="no_location">Ta position n\'est pas disponible</string>
     <string name="choose_city">Choisir une ville</string>
     <string name="search_empty">Saisis le nom d\'une ville</string>

@@ -6,6 +6,7 @@ import al.bruno.weather.presentation.model.ForecastUiModel
 import al.bruno.weather.presentation.model.LoadState
 import al.bruno.weather.presentation.model.WeatherUiModel
 import io.mockk.mockk
+import al.bruno.weather.presentation.weather.preview.PreviewData
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -16,6 +17,8 @@ class WeatherReducerTest {
     private val forecast = mockk<ForecastUiModel>()
     private val paris = CacheSearchUiModel(id = 1, query = "Paris")
     private val rome = CacheSearchUiModel(id = 2, query = "Rome")
+
+    private val loadedCity = WeatherCommand.Track(WeatherAnalyticsEvent.WeatherLoaded(WeatherAnalyticsEvent.Place.CITY))
 
     private fun reduce(state: WeatherUIState, event: WeatherUIEvent) = WeatherReducer.reduce(state, event)
 
@@ -84,7 +87,7 @@ class WeatherReducerTest {
     fun `without a location the city selection opens, unless the user already searched`() {
         val state = WeatherUIState(requestId = 1)
         assertEquals(
-            next(state.copy(loadState = LoadState.NoLocation), effects = listOf(WeatherUIEffect.ChooseCity)),
+            next(state.copy(loadState = LoadState.NoLocation), effects = listOf(WeatherUIEffect.ChooseCity), commands = listOf(WeatherCommand.Track(WeatherAnalyticsEvent.LocationUnavailable))),
             reduce(state, WeatherUIEvent.LocationUnavailable(requestId = 1)),
         )
         val searched = WeatherUIState(requestId = 2, query = "Paris")
@@ -126,14 +129,15 @@ class WeatherReducerTest {
 
     @Test
     fun `toggling the temperature style switches it and saves the choice`() {
+        fun tracked(style: WeatherAnalyticsEvent.Style) = WeatherCommand.Track(WeatherAnalyticsEvent.TemperatureStyleChanged(style))
         val large = WeatherUIState(largeTemperature = true)
         val compact = WeatherUIState(largeTemperature = false)
         assertEquals(
-            next(compact, commands = listOf(WeatherCommand.SaveTemperatureStyle(large = false))),
+            next(compact, commands = listOf(tracked(WeatherAnalyticsEvent.Style.COMPACT), WeatherCommand.SaveTemperatureStyle(large = false))),
             reduce(large, WeatherUIEvent.OnToggleTemperatureStyle),
         )
         assertEquals(
-            next(large, commands = listOf(WeatherCommand.SaveTemperatureStyle(large = true))),
+            next(large, commands = listOf(tracked(WeatherAnalyticsEvent.Style.LARGE), WeatherCommand.SaveTemperatureStyle(large = true))),
             reduce(compact, WeatherUIEvent.OnToggleTemperatureStyle),
         )
     }
@@ -153,7 +157,7 @@ class WeatherReducerTest {
         assertEquals(
             next(
                 state = WeatherUIState(query = "Paris", loadState = LoadState.Loading, requestId = 1, pendingSave = "Paris", target = WeatherTarget.City("Paris")),
-                commands = listOf(WeatherCommand.FetchWeather(1, WeatherTarget.City("Paris"))),
+                commands = listOf(WeatherCommand.Track(WeatherAnalyticsEvent.CitySearched), WeatherCommand.FetchWeather(1, WeatherTarget.City("Paris"))),
             ),
             reduce(WeatherUIState(), WeatherUIEvent.Search("  Paris ")),
         )
@@ -182,10 +186,33 @@ class WeatherReducerTest {
         assertEquals(
             next(
                 state = WeatherUIState(query = "Rome", loadState = LoadState.Loading, requestId = 1, target = WeatherTarget.City("Rome")),
-                commands = listOf(WeatherCommand.FetchWeather(1, WeatherTarget.City("Rome"))),
+                commands = listOf(WeatherCommand.Track(WeatherAnalyticsEvent.RecentSearchOpened), WeatherCommand.FetchWeather(1, WeatherTarget.City("Rome"))),
             ),
             reduce(WeatherUIState(), WeatherUIEvent.OnSelectedItems("Rome")),
         )
+    }
+
+    @Test
+    fun `closing the search after a city that was not found brings back the weather`() {
+        val here = WeatherTarget.Coordinates(lat = 41.3, lon = 19.8)
+        val loaded = reduce(
+            WeatherUIState(requestId = 1, target = here),
+            WeatherUIEvent.WeatherLoaded(1, PreviewData.weather.name, PreviewData.weather, forecast),
+        ).state
+        val searching = reduce(loaded, WeatherUIEvent.Search("Osloo")).state
+        val notFound = reduce(searching, WeatherUIEvent.WeatherFailed(2, "404", isNotFound = true)).state
+        assertEquals("Osloo", notFound.query)
+
+        assertEquals(next(loaded.copy(requestId = 2)), reduce(notFound, WeatherUIEvent.OnSearchDismissed))
+    }
+
+    @Test
+    fun `closing the search otherwise changes nothing`() {
+        val notFound = WeatherUIState(query = "Osloo", loadState = LoadState.Error(null, isNotFound = true))
+        val offline = WeatherUIState(weatherUiModel = weather, loadState = LoadState.Error("offline"))
+        for (state in listOf(notFound, offline, WeatherUIState(weatherUiModel = weather, loadState = LoadState.Success))) {
+            assertEquals(next(state), reduce(state, WeatherUIEvent.OnSearchDismissed))
+        }
     }
 
     @Test
@@ -194,7 +221,7 @@ class WeatherReducerTest {
         assertEquals(
             next(
                 state = failed.copy(requestId = 4, loadState = LoadState.Loading, target = WeatherTarget.City("Paris")),
-                commands = listOf(WeatherCommand.FetchWeather(4, WeatherTarget.City("Paris"))),
+                commands = listOf(WeatherCommand.Track(WeatherAnalyticsEvent.RetryTapped), WeatherCommand.FetchWeather(4, WeatherTarget.City("Paris"))),
             ),
             reduce(failed, WeatherUIEvent.OnRetry),
         )
@@ -205,7 +232,10 @@ class WeatherReducerTest {
         val here = WeatherTarget.Coordinates(lat = 41.3, lon = 19.8)
         val failed = WeatherUIState(requestId = 1, loadState = LoadState.Error("offline"), target = here)
         assertEquals(
-            next(failed.copy(requestId = 2, loadState = LoadState.Loading), commands = listOf(WeatherCommand.FetchWeather(2, here))),
+            next(
+                state = failed.copy(requestId = 2, loadState = LoadState.Loading),
+                commands = listOf(WeatherCommand.Track(WeatherAnalyticsEvent.RetryTapped), WeatherCommand.FetchWeather(2, here)),
+            ),
             reduce(failed, WeatherUIEvent.OnRetry),
         )
     }
@@ -252,23 +282,26 @@ class WeatherReducerTest {
                     loadState = LoadState.Success,
                     requestId = 1,
                 ),
-                commands = listOf(WeatherCommand.SaveQuery("paris")),
+                commands = listOf(loadedCity, WeatherCommand.SaveQuery("paris")),
             ),
             reduce(loading, WeatherUIEvent.WeatherLoaded(1, "Paris", weather, forecast)),
         )
     }
 
     @Test
-    fun `successful load without a pending save issues no command`() {
+    fun `successful load without a pending save saves nothing`() {
         val next = reduce(WeatherUIState(requestId = 1), WeatherUIEvent.WeatherLoaded(1, "Rome", weather, forecast))
-        assertEquals(emptyList<WeatherCommand>(), next.commands)
+        assertEquals(listOf<WeatherCommand>(loadedCity), next.commands)
     }
 
     @Test
     fun `failed load shows the error and drops the pending save`() {
         val loading = WeatherUIState(requestId = 1, pendingSave = "Paris")
         assertEquals(
-            next(WeatherUIState(requestId = 1, loadState = LoadState.Error("Not found"))),
+            next(
+                state = WeatherUIState(requestId = 1, loadState = LoadState.Error("Not found")),
+                commands = listOf(WeatherCommand.Track(WeatherAnalyticsEvent.WeatherFailed(WeatherAnalyticsEvent.Reason.OTHER))),
+            ),
             reduce(loading, WeatherUIEvent.WeatherFailed(1, "Not found")),
         )
     }
@@ -289,7 +322,7 @@ class WeatherReducerTest {
 
         assertEquals(next(afterRome), parisArrivesLate)
         assertEquals("Rome", romeArrives.state.query)
-        assertEquals(listOf(WeatherCommand.SaveQuery("Rome")), romeArrives.commands)
+        assertEquals(listOf(loadedCity, WeatherCommand.SaveQuery("Rome")), romeArrives.commands)
     }
 
     // ---- history ----
@@ -316,7 +349,7 @@ class WeatherReducerTest {
         assertEquals(
             next(
                 state = WeatherUIState(cacheSearch = listOf(rome)),
-                commands = listOf(WeatherCommand.DeleteQuery(paris)),
+                commands = listOf(WeatherCommand.Track(WeatherAnalyticsEvent.RecentSearchDeleted), WeatherCommand.DeleteQuery(paris)),
             ),
             reduce(WeatherUIState(cacheSearch = listOf(paris, rome)), WeatherUIEvent.OnDeleteCacheSearch(paris)),
         )
@@ -328,7 +361,7 @@ class WeatherReducerTest {
             next(
                 state = WeatherUIState(cacheSearch = emptyList()),
                 effects = listOf(WeatherUIEffect.ShowToast(WeatherMessage.HISTORY_CLEARED)),
-                commands = listOf(WeatherCommand.DeleteQuery(paris)),
+                commands = listOf(WeatherCommand.Track(WeatherAnalyticsEvent.RecentSearchDeleted), WeatherCommand.DeleteQuery(paris)),
             ),
             reduce(WeatherUIState(cacheSearch = listOf(paris)), WeatherUIEvent.OnDeleteCacheSearch(paris)),
         )

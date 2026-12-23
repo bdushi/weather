@@ -79,7 +79,7 @@ abstract class MviViewModel<S : UIState, Ev : UIEvent, Eff : UIEffect, Cmd>(
         uniqueJobs[key] = viewModelScope.launch(block = block)
     }
 
-    /** Called after every reduction. Hook for logging and analytics. */
+    /** Called after every reduction. Hook for logging; for analytics, the reducer returns a `Track` command. */
     protected open fun onTransition(event: Ev, old: S, next: Next<S, Eff, Cmd>) {}
 
     /** A reducer that throws is a bug. Fails fast by default; an override may log and keep [state] instead. */

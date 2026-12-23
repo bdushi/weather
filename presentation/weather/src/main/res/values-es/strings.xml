@@ -16,6 +16,8 @@
     <string name="sunrise">Amanecer</string>
     <string name="sunset">Atardecer</string>
     <string name="city_not_found">Ciudad no encontrada</string>
+    <string name="city_not_found_text">Revisa la ortografía o prueba con una ciudad más grande cercana.</string>
+    <string name="edit_search">Editar búsqueda</string>
     <string name="no_location">Tu ubicación no está disponible</string>
     <string name="choose_city">Elegir una ciudad</string>
     <string name="search_empty">Escribe el nombre de una ciudad</string>
