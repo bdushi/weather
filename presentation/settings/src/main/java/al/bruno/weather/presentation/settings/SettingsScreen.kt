@@ -61,12 +61,14 @@ import org.koin.compose.viewmodel.koinViewModel
 fun SettingsRootScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Shows only the city selection, and closes after it. */
+    onlyCity: Boolean = false,
     cityViewModel: CityViewModel = koinViewModel(),
     languageViewModel: LanguageViewModel = koinViewModel(),
 ) {
     val cityState by cityViewModel.state.collectAsStateWithLifecycle()
     val language by languageViewModel.selected.collectAsStateWithLifecycle()
-    var showCity by rememberSaveable { mutableStateOf(false) }
+    var showCity by rememberSaveable { mutableStateOf(onlyCity) }
     var showLanguages by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(LocalConfiguration.current) { languageViewModel.refresh() }
     val permission = rememberLocationPermission { granted ->
@@ -77,16 +79,12 @@ fun SettingsRootScreen(
     }
     HandleEffects(cityViewModel) { effect ->
         when (effect) {
-            CityUIEffect.Saved -> showCity = false
+            CityUIEffect.Saved -> if (onlyCity) onClose() else showCity = false
         }
     }
     val goBack = {
-        if (showCity) {
-            showCity = false
-            cityViewModel.sendEvent(CityUIEvent.OnDismiss)
-        } else {
-            onClose()
-        }
+        if (showCity) cityViewModel.sendEvent(CityUIEvent.OnDismiss)
+        if (showCity && !onlyCity) showCity = false else onClose()
     }
     BackHandler(onBack = goBack)
 

@@ -54,6 +54,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -61,6 +62,7 @@ import org.koin.compose.viewmodel.koinViewModel
 @Composable
 fun WeatherRootScreen(
     onOpenSettings: () -> Unit,
+    onChooseCity: () -> Unit,
     modifier: Modifier = Modifier,
     weatherViewModel: WeatherViewModel = koinViewModel(),
 ) {
@@ -69,6 +71,10 @@ fun WeatherRootScreen(
     val resources = LocalResources.current
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
     LaunchedEffect(language) { weatherViewModel.sendEvent(WeatherUIEvent.OnLanguageShown(language)) }
+    LifecycleResumeEffect(weatherViewModel) {
+        weatherViewModel.sendEvent(WeatherUIEvent.OnResumed)
+        onPauseOrDispose {}
+    }
 
     // One-shot effects: handled while STARTED, confirmed only after the snackbar is dismissed
     HandleEffects(weatherViewModel) { effect ->
@@ -78,6 +84,8 @@ fun WeatherRootScreen(
 
             is WeatherUIEffect.ShowToast ->
                 snackbarHostState.showSnackbar(resources.getString(effect.message.text), duration = SnackbarDuration.Short)
+
+            WeatherUIEffect.ChooseCity -> onChooseCity()
         }
     }
 
@@ -85,6 +93,7 @@ fun WeatherRootScreen(
         weatherUIState = weatherUIState,
         processWeatherUIEvent = weatherViewModel::sendEvent,
         onOpenSettings = onOpenSettings,
+        onChooseCity = onChooseCity,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
     )
@@ -96,6 +105,7 @@ fun WeatherUIScreen(
     weatherUIState: WeatherUIState,
     processWeatherUIEvent: (WeatherUIEvent) -> Unit,
     onOpenSettings: () -> Unit,
+    onChooseCity: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
@@ -104,6 +114,7 @@ fun WeatherUIScreen(
             weatherUIState = weatherUIState,
             processWeatherUIEvent = processWeatherUIEvent,
             onOpenSettings = onOpenSettings,
+            onChooseCity = onChooseCity,
         )
         SnackbarHost(
             hostState = snackbarHostState,
@@ -117,6 +128,7 @@ private fun WeatherContent(
     weatherUIState: WeatherUIState,
     processWeatherUIEvent: (WeatherUIEvent) -> Unit,
     onOpenSettings: () -> Unit,
+    onChooseCity: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     when (val state = weatherUIState.loadState) {
@@ -133,6 +145,12 @@ private fun WeatherContent(
                 errorButton = stringResource(R.string.re_try)
             )
         }
+
+        LoadState.NoLocation -> ErrorContentComponent(
+            onRetry = onChooseCity,
+            errorMessages = stringResource(WeatherR.string.no_location),
+            errorButton = stringResource(WeatherR.string.choose_city),
+        )
 
         LoadState.Loading, LoadState.Success -> {
             val isLoading = state is LoadState.Loading
@@ -246,6 +264,7 @@ private fun WeatherUIScreenPreview(
             weatherUIState = weatherUIState,
             processWeatherUIEvent = {},
             onOpenSettings = {},
+            onChooseCity = {},
         )
     }
 }

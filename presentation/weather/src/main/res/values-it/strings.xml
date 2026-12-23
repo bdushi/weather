@@ -16,6 +16,8 @@
     <string name="sunrise">Alba</string>
     <string name="sunset">Tramonto</string>
     <string name="city_not_found">Città non trovata</string>
+    <string name="no_location">La tua posizione non è disponibile</string>
+    <string name="choose_city">Scegli una città</string>
     <string name="search_empty">Scrivi il nome di una città</string>
     <string name="search_too_short">Scrivi almeno 2 caratteri</string>
     <string name="history_cleared">Tutte le ricerche sono state cancellate</string>

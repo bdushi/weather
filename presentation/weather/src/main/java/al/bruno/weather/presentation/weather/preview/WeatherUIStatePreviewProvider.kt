@@ -29,6 +29,7 @@ internal class WeatherUIStatePreviewProvider : PreviewParameterProvider<WeatherU
             forecastUiModel = PreviewData.forecast,
             loadState = LoadState.Loading,
         ),
+        "No location" to WeatherUIState(loadState = LoadState.NoLocation),
         "Error" to WeatherUIState(loadState = LoadState.Error("No internet connection")),
     )
 

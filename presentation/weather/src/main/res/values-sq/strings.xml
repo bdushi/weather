@@ -16,6 +16,8 @@
     <string name="sunrise">Lindja e diellit</string>
     <string name="sunset">Perëndimi i diellit</string>
     <string name="city_not_found">Qyteti nuk u gjet</string>
+    <string name="no_location">Vendndodhja jote nuk është e disponueshme</string>
+    <string name="choose_city">Zgjidh një qytet</string>
     <string name="search_empty">Shkruaj emrin e një qyteti</string>
     <string name="search_too_short">Shkruaj të paktën 2 shkronja</string>
     <string name="history_cleared">Të gjitha kërkimet u fshinë</string>

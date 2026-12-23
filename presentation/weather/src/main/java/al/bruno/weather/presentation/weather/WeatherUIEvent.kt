@@ -12,7 +12,8 @@ sealed interface WeatherUIEvent : UIEvent {
     data object Started : WeatherUIEvent
     data class Search(val query: String) : WeatherUIEvent
     data class OnSelectedItems(val query: String) : WeatherUIEvent
-    data object OnClear : WeatherUIEvent
+    /** The screen is in front, also after coming back to it. */
+    data object OnResumed : WeatherUIEvent
     data object OnRetry : WeatherUIEvent
     /** Switch between the large and the compact temperature. */
     data object OnToggleTemperatureStyle : WeatherUIEvent
