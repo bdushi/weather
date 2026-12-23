@@ -33,16 +33,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
-private val StepWidth = 56.dp
+/** Grows with the font size, so the time always fits. */
+private val stepWidth: Dp
+    @Composable get() = 56.dp * with(LocalDensity.current) { 14.sp.toDp() / 14.dp }.coerceAtLeast(1f)
 
 /** Index of the step at the start of the row: the one the rest of the screen shows. */
 internal val LazyListState.selectedStep: Int
@@ -76,13 +81,14 @@ internal fun ForecastComponent(
             text = stringResource(R.string.forecast),
             modifier = Modifier.padding(vertical = 12.dp)
         )
+        val stepWidth = stepWidth
         BoxWithConstraints {
             LazyRow(
                 state = listState,
                 flingBehavior = rememberSnapFlingBehavior(listState, SnapPosition.Start),
                 modifier = Modifier.scrollEndBlur(listState),
                 // Room for the last step to reach the start of the row
-                contentPadding = PaddingValues(end = (maxWidth - StepWidth).coerceAtLeast(0.dp)),
+                contentPadding = PaddingValues(end = (maxWidth - stepWidth).coerceAtLeast(0.dp)),
                 horizontalArrangement = Arrangement.spacedBy(20.dp),
             ) {
                 itemsIndexed(moments) { index, moment ->
@@ -91,7 +97,7 @@ internal fun ForecastComponent(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier
-                            .width(StepWidth)
+                            .width(stepWidth)
                             .graphicsLayer { this.alpha = alpha }
                             .clickable { scope.launch { listState.animateScrollToItem(index) } }
                             .semantics { this.selected = index == selected }
@@ -101,7 +107,7 @@ internal fun ForecastComponent(
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1
                         )
-                        WeatherIcon(moment.condition, Modifier.size(StepWidth))
+                        WeatherIcon(moment.condition, Modifier.size(56.dp))
                         Text(
                             text = moment.main.temp.toDegrees(),
                             style = MaterialTheme.typography.titleMedium
