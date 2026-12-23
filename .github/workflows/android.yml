@@ -1,21 +1,46 @@
 name: Android
 
+# To build any branch by hand: Actions > Android > Run workflow
 on:
-  pull_request:
   push:
-    branches: [develop]
+    branches: [main]
+  schedule:
+    - cron: '0 1 * * *' # Every night at 01:00 UTC, from the default branch
   workflow_dispatch:
+    inputs:
+      build_type:
+        description: What to build
+        type: choice
+        options: [debug, release]
+        default: debug
 
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  # Release from main, debug every night
+  BUILD_TYPE: ${{ inputs.build_type || (github.event_name == 'schedule' && 'debug' || 'release') }}
 
 jobs:
-  # Needs no secrets, so it also works for pull requests from forks
+  # No nightly build when nothing changed since the last one
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      found: ${{ steps.look.outputs.found }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: look
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != schedule ] || [ -n "$(git log -1 --since='25 hours ago' --format=%h)" ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          fi
+
   check:
+    needs: changes
+    if: needs.changes.outputs.found == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -41,10 +66,9 @@ jobs:
           path: '**/build/reports/'
           retention-days: 7
 
-  # Sends a signed release build to the testers after every merge into develop
+  # Sends the signed app to the testers
   distribute:
     needs: check
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -60,7 +84,7 @@ jobs:
           node-version: 24
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
-          cache-disabled: true
+          cache-read-only: true # Faster, and nothing from the job with the keys is saved
       - name: Write the keys
         env:
           API_KEY: ${{ secrets.API_KEY }}
@@ -69,22 +93,26 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
+          DEBUG_KEY_ALIAS: ${{ secrets.DEBUG_KEY_ALIAS }}
+          DEBUG_KEY_PASSWORD: ${{ secrets.DEBUG_KEY_PASSWORD }}
         run: |
-          for name in API_KEY GOOGLE_SERVICES_JSON KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
-            [ -n "${!name}" ] || { echo "::error::The secret $name is not set"; exit 1; }
-          done
+          secret() { [ -n "${!1}" ] || { echo "::error::The secret $1 is not set" >&2; exit 1; }; printf '%s' "${!1}"; }
+          case "$BUILD_TYPE" in release) p= ;; debug) p=DEBUG_ ;; *) exit 1 ;; esac
           umask 077
           touch local.properties
-          printf 'API_KEY=%s\n' "$API_KEY" > release.properties
-          printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
-          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
-          printf 'release.storeFile=%s\nrelease.storePassword=%s\nrelease.keyAlias=%s\nrelease.keyPassword=%s\n' \
-            "$RUNNER_TEMP/upload.jks" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > keystore.properties
+          key=$(secret API_KEY); printf 'API_KEY=%s\n' "$key" > "$BUILD_TYPE.properties"
+          secret GOOGLE_SERVICES_JSON > app/google-services.json
+          store=$(secret "${p}KEYSTORE_BASE64"); printf '%s' "$store" | base64 --decode > "$RUNNER_TEMP/key.jks"
+          store_password=$(secret "${p}KEYSTORE_PASSWORD"); alias=$(secret "${p}KEY_ALIAS"); key_password=$(secret "${p}KEY_PASSWORD")
+          printf "$BUILD_TYPE.%s=%s\n" storeFile "$RUNNER_TEMP/key.jks" storePassword "$store_password" \
+            keyAlias "$alias" keyPassword "$key_password" > keystore.properties
       - name: Build the signed app
-        run: ./gradlew :app:assembleRelease -PbuildNumber=${{ github.run_number }}
-      - name: Remove the signing key
+        run: ./gradlew ":app:assemble${BUILD_TYPE^}" -PbuildNumber=${{ github.run_number }}
+      - name: Remove the keys
         if: always()
-        run: rm -f keystore.properties release.properties "$RUNNER_TEMP/upload.jks"
+        run: rm -f keystore.properties release.properties debug.properties "$RUNNER_TEMP/key.jks"
       - name: Send it to the testers
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
@@ -94,7 +122,16 @@ jobs:
           trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
           (umask 077; printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS")
           unset FIREBASE_SERVICE_ACCOUNT
-          app_id=$(jq -er '.client[].client_info | select(.android_client_info.package_name == "al.bruno.weather") | .mobilesdk_app_id' app/google-services.json)
-          git log -1 --format='%s%n%n%b' > "$RUNNER_TEMP/notes.txt"
-          npx --yes firebase-tools@16.0.1 appdistribution:distribute app/build/outputs/apk/release/app-release.apk \
-            --app "$app_id" --groups testers --release-notes-file "$RUNNER_TEMP/notes.txt"
+          case "$BUILD_TYPE" in release) package=al.bruno.weather ;; debug) package=al.bruno.weather.dev ;; esac
+          app_id=$(jq -er --arg package "$package" \
+            '.client[].client_info | select(.android_client_info.package_name == $package) | .mobilesdk_app_id' app/google-services.json)
+          { echo "$BUILD_TYPE build of $GITHUB_REF_NAME"; echo; git log -1 --format='%s%n%n%b'; } > "$RUNNER_TEMP/notes.txt"
+          # These logs are public, and the tool prints a download link for the app
+          if npx --yes firebase-tools@16.0.1 appdistribution:distribute "app/build/outputs/apk/$BUILD_TYPE/app-$BUILD_TYPE.apk" \
+            --app "$app_id" --groups testers --release-notes-file "$RUNNER_TEMP/notes.txt" > "$RUNNER_TEMP/upload.log" 2>&1
+          then
+            echo "Sent the $BUILD_TYPE build of $GITHUB_REF_NAME to the testers"
+          else
+            sed -E 's#https?://[^[:space:]]+#<link>#g' "$RUNNER_TEMP/upload.log"
+            exit 1
+          fi
