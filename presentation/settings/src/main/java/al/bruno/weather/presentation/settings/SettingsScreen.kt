@@ -39,16 +39,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -90,6 +94,7 @@ fun SettingsRootScreen(
         showCity = showCity,
         cityState = cityState,
         language = language,
+        version = rememberAppVersion(),
         onCityEvent = cityViewModel::sendEvent,
         onAskLocation = permission.request,
         onOpenCity = { showCity = true },
@@ -113,6 +118,7 @@ internal fun SettingsUIScreen(
     cityState: CityUIState,
     /** Null follows the phone's language. */
     language: AppLanguage?,
+    version: AppVersion,
     onCityEvent: (CityUIEvent) -> Unit,
     onAskLocation: () -> Unit,
     onOpenCity: () -> Unit,
@@ -136,7 +142,7 @@ internal fun SettingsUIScreen(
                 )
             }
             if (city) CitySettings(cityState, onCityEvent, onAskLocation, Modifier.weight(1f))
-            else SettingsList(cityState, language, onOpenCity, onOpenLanguage)
+            else SettingsList(cityState, language, version, onOpenCity, onOpenLanguage)
         }
     }
 }
@@ -145,6 +151,7 @@ internal fun SettingsUIScreen(
 private fun SettingsList(
     cityState: CityUIState,
     language: AppLanguage?,
+    version: AppVersion,
     onOpenCity: () -> Unit,
     onOpenLanguage: () -> Unit,
 ) {
@@ -154,24 +161,44 @@ private fun SettingsList(
         detected != null -> stringResource(R.string.my_location_in, detected)
         else -> stringResource(R.string.my_location)
     }
-    Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-        SettingsRow(onClick = onOpenCity) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = stringResource(R.string.default_city), style = MaterialTheme.typography.bodyLarge)
-                SettingsValue(city, Modifier.padding(top = 4.dp))
+    Column(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            SettingsRow(onClick = onOpenCity) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = stringResource(R.string.default_city), style = MaterialTheme.typography.bodyLarge)
+                    SettingsValue(city, Modifier.padding(top = 4.dp))
+                }
+            }
+            SettingsRow(onClick = onOpenLanguage) {
+                Text(
+                    text = stringResource(R.string.language),
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.weight(1f),
+                )
+                SettingsValue(
+                    text = stringResource(language.label),
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                )
             }
         }
-        SettingsRow(onClick = onOpenLanguage) {
-            Text(
-                text = stringResource(R.string.language),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f),
-            )
-            SettingsValue(
-                text = stringResource(language.label),
-                modifier = Modifier.padding(horizontal = 8.dp),
-            )
-        }
+        Text(
+            text = stringResource(R.string.version, version.name, version.build),
+            style = MaterialTheme.typography.bodyLarge,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+        )
+    }
+}
+
+internal data class AppVersion(val name: String, val build: Long)
+
+/** Read from the installed app, as this module has no version of its own. */
+@Composable
+private fun rememberAppVersion(): AppVersion {
+    val context = LocalContext.current
+    return remember(context) {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        AppVersion(name = info.versionName.orEmpty(), build = PackageInfoCompat.getLongVersionCode(info))
     }
 }
 
@@ -250,6 +277,7 @@ private fun SettingsUIScreenPreview(
             showCity = preview.first,
             cityState = preview.second,
             language = null,
+            version = AppVersion(name = "1.0.0", build = 1),
             onCityEvent = {},
             onAskLocation = {},
             onOpenCity = {},
