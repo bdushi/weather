@@ -1,111 +1,127 @@
 package al.bruno.weather.presentation.weather.component
 
-import al.bruno.weather.presentation.ui.SearchBarInput
 import al.bruno.presentation.ui.R
-import al.bruno.weather.presentation.weather.preview.PreviewData
-import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
-import androidx.compose.ui.tooling.preview.PreviewLightDark
 import al.bruno.weather.presentation.model.CacheSearchUiModel
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import al.bruno.weather.presentation.ui.glass
+import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
+import al.bruno.weather.presentation.weather.preview.PreviewData
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Clear
-import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 
-@OptIn(ExperimentalLayoutApi::class)
+/** Full-screen search on glass, with the saved searches below the field. Shown only while searching. */
 @Composable
 internal fun SearchEngine(
     query: String,
     itemsList: List<CacheSearchUiModel>,
-    /** The search closes when this changes, e.g. when a new fetch starts. */
-    closeKey: Any?,
-    modifier: Modifier = Modifier,
     onQueryChange: (String) -> Unit,
     onSearch: (String) -> Unit,
-    onItemSelected: (CacheSearchUiModel) -> Unit,
+    /** Closed without searching: back arrow or system back. */
     onDismiss: () -> Unit,
-    leadingIcon: @Composable (() -> Unit)? = null,
-    /** Shown at the end of the bar while the search is closed. */
-    closedTrailingIcon: @Composable (() -> Unit)? = null,
-    placeholder: @Composable (() -> Unit)? = null,
-    contentDescription: String,
-    shape: RoundedCornerShape = RoundedCornerShape(8.dp),
-    itemContent: @Composable (CacheSearchUiModel, (CacheSearchUiModel) -> Unit) -> Unit,
+    modifier: Modifier = Modifier,
+    itemContent: @Composable (CacheSearchUiModel) -> Unit,
 ) {
-    // Manage search state internally
-    var isSearching by remember { mutableStateOf(false) }
-    LaunchedEffect(closeKey) { isSearching = false }
-
-    // Close without searching (back arrow or system back)
-    val dismissSearch: () -> Unit = {
-        isSearching = false
-        onDismiss()
-    }
-    SearchBarInput(
-        query = query,
-        onQueryChange = onQueryChange,
-        onSearch = onSearch,
-        expanded = isSearching,
-        onExpandedChange = { expanded -> if (expanded) isSearching = true else dismissSearch() },
-        modifier = modifier.fillMaxWidth(),
-        leadingIcon = leadingIcon ?: {
-            if (isSearching) {
-                IconButton(onClick = dismissSearch) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                        contentDescription = stringResource(R.string.back)
-                    )
-                }
-            } else {
-                Icon(
-                    imageVector = Icons.Outlined.LocationOn,
-                    contentDescription = contentDescription
-                )
-            }
-        },
-        trailingIcon = {
-            if (isSearching && query.isNotEmpty()) {
-                IconButton(onClick = { onQueryChange("") }) {
-                    Icon(
-                        imageVector = Icons.Outlined.Clear,
-                        contentDescription = stringResource(R.string.clear)
-                    )
-                }
-            } else if (!isSearching) {
-                closedTrailingIcon?.invoke()
-            }
-        },
-        placeholder = placeholder,
-        shape = shape,
+    BackHandler(onBack = onDismiss)
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .glass(RectangleShape, tint = 0.75f, outlined = false)
+            // Keep touches away from the weather behind
+            .pointerInput(Unit) { detectTapGestures {} }
     ) {
-        LazyColumn(
-            modifier = Modifier.weight(1f)
-        ) {
-            items(
-                count = itemsList.size,
-                itemContent = { index ->
-                    itemContent(itemsList[index]) {
-                        onItemSelected(itemsList[index])
-                        isSearching = false
-                    }
-                }
-            )
+        SearchField(query, onQueryChange, onSearch, onDismiss)
+        LazyColumn(modifier = Modifier.weight(1f).imePadding()) {
+            items(itemsList) { itemContent(it) }
         }
+    }
+}
 
+/** Same place and shape as [WeatherTopBar], so the bar seems to turn into the search field. */
+@Composable
+private fun SearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onSearch: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focusRequester.requestFocus() }
+
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 12.dp, vertical = BarPadding)
+            .fillMaxWidth()
+            .height(BarHeight)
+            .glass(CircleShape)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onDismiss) {
+            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.back))
+        }
+        BasicTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 4.dp)
+                .focusRequester(focusRequester),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(onSearch = { onSearch(query) }),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.onSurface),
+            decorationBox = { field ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.search),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    field()
+                }
+            },
+        )
+        // Stays visible, but faded, while there is nothing to clear
+        IconButton(onClick = { onQueryChange("") }, enabled = query.isNotEmpty()) {
+            Icon(Icons.Outlined.Clear, contentDescription = stringResource(R.string.clear))
+        }
     }
 }
 
@@ -116,13 +132,10 @@ private fun SearchEnginePreview() {
         SearchEngine(
             query = "Tirana",
             itemsList = PreviewData.searches,
-            closeKey = null,
             onQueryChange = {},
             onSearch = {},
-            onItemSelected = {},
             onDismiss = {},
-            contentDescription = "Search",
-            itemContent = { item, onClick -> ContactItem(contact = item, onClick = onClick, onDelete = {}) },
+            itemContent = { ContactItem(contact = it, onClick = {}, onDelete = {}) },
         )
     }
 }

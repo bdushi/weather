@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.progressSemantics
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -42,10 +42,10 @@ internal fun LoadingContentComponent(
             .semantics { contentDescription = text }
             .breathingBlur()
     ) {
-        // Search bar
+        // Top bar
         Placeholder(
-            Modifier.padding(vertical = 8.dp).fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(8.dp)
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp).fillMaxWidth().height(56.dp),
+            shape = CircleShape
         )
         Column(modifier = Modifier.padding(horizontal = 12.dp)) {
             // Current weather

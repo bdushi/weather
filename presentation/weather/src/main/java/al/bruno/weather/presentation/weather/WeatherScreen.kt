@@ -3,9 +3,10 @@ package al.bruno.weather.presentation.weather
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
-import al.bruno.weather.presentation.weather.component.TemperatureStyleButton
 import al.bruno.weather.presentation.weather.component.WeatherComponent
 import al.bruno.weather.presentation.weather.component.WeatherDetailsComponent
+import al.bruno.weather.presentation.weather.component.WeatherTopBar
+import al.bruno.weather.presentation.weather.component.WeatherTopBarHeight
 import al.bruno.weather.presentation.weather.component.moments
 import al.bruno.weather.presentation.weather.component.selectedStep
 import al.bruno.weather.presentation.model.ForecastUiModel
@@ -23,28 +24,30 @@ import al.bruno.weather.presentation.ui.HandleEffects
 import al.bruno.weather.presentation.weather.component.LoadingContentComponent
 import al.bruno.weather.presentation.weather.component.SearchEngine
 import al.bruno.weather.presentation.ui.loadingBlur
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.progressSemantics
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -125,52 +128,14 @@ private fun WeatherContent(
                 LoadingContentComponent(text = loadingText, largeTemperature = weatherUIState.largeTemperature)
                 return
             }
+            var isSearching by remember { mutableStateOf(false) }
+            // A new fetch closes the search
+            LaunchedEffect(weatherUIState.requestId) { isSearching = false }
+
+            val weather = weatherUIState.weatherUiModel
+            val forecast = weatherUIState.forecastUiModel
             // Stays in place while the next city loads, so the old weather blurs instead of vanishing
-            Column(
-                modifier = modifier
-                    .fillMaxSize()
-            ) {
-                SearchEngine(
-                    query = weatherUIState.query,
-                    itemsList = weatherUIState.cacheSearch,
-                    closeKey = weatherUIState.requestId,
-                    modifier = Modifier.fillMaxWidth(),
-                    onQueryChange = { query ->
-                        processWeatherUIEvent(
-                            WeatherUIEvent.OnQueryChange(query)
-                        )
-                    },
-                    onSearch = { query ->
-                        processWeatherUIEvent(
-                            WeatherUIEvent.Search(query)
-                        )
-                    },
-                    onItemSelected = { query ->
-                        processWeatherUIEvent(
-                            WeatherUIEvent.OnSelectedItems(query.query)
-                        )
-                    },
-                    onDismiss = { processWeatherUIEvent(WeatherUIEvent.OnSearchDismissed) },
-                    closedTrailingIcon = {
-                        TemperatureStyleButton(
-                            largeTemperature = weatherUIState.largeTemperature,
-                            onClick = { processWeatherUIEvent(WeatherUIEvent.OnToggleTemperatureStyle) },
-                        )
-                    },
-                    placeholder = { Text(text = stringResource(id = R.string.search)) },
-                    contentDescription = stringResource(id = R.string.search),
-                    shape = RoundedCornerShape(8.dp),
-                    itemContent = { t, onClick ->
-                        ContactItem(
-                            contact = t, onClick = onClick, onDelete = {
-                                processWeatherUIEvent(
-                                    WeatherUIEvent.OnDeleteCacheSearch(it)
-                                )
-                            })
-                    }
-                )
-                val weather = weatherUIState.weatherUiModel
-                val forecast = weatherUIState.forecastUiModel
+            Box(modifier = modifier.fillMaxSize()) {
                 if (weather == null || forecast == null) {
                     ErrorContentComponent(
                         onRetry = { processWeatherUIEvent(WeatherUIEvent.OnRetry) },
@@ -185,7 +150,8 @@ private fun WeatherContent(
                             forecast = forecast,
                             largeTemperature = weatherUIState.largeTemperature,
                             modifier = Modifier
-                                .weight(1f)
+                                // Screen readers should only see the search while it is open
+                                .then(if (isSearching) Modifier.clearAndSetSemantics {} else Modifier)
                                 .then(
                                     if (isLoading) Modifier.progressSemantics().semantics { contentDescription = loadingText }
                                     else Modifier
@@ -194,12 +160,46 @@ private fun WeatherContent(
                         )
                     }
                 }
+                // Both are drawn after the weather, which they blur
+                AnimatedVisibility(visible = !isSearching, enter = fadeIn(), exit = fadeOut()) {
+                    WeatherTopBar(
+                        city = weather?.name.takeUnless { isLoading } ?: weatherUIState.query,
+                        largeTemperature = weatherUIState.largeTemperature,
+                        onSearchClick = {
+                            // Start with an empty field. Closing the search restores the city.
+                            processWeatherUIEvent(WeatherUIEvent.OnQueryChange(""))
+                            isSearching = true
+                        },
+                        onToggleTemperatureStyle = { processWeatherUIEvent(WeatherUIEvent.OnToggleTemperatureStyle) },
+                    )
+                }
+                AnimatedVisibility(visible = isSearching, enter = fadeIn(), exit = fadeOut()) {
+                    SearchEngine(
+                        query = weatherUIState.query,
+                        itemsList = weatherUIState.cacheSearch,
+                        onQueryChange = { processWeatherUIEvent(WeatherUIEvent.OnQueryChange(it)) },
+                        onSearch = { processWeatherUIEvent(WeatherUIEvent.Search(it)) },
+                        onDismiss = {
+                            isSearching = false
+                            processWeatherUIEvent(WeatherUIEvent.OnSearchDismissed)
+                        },
+                    ) { item ->
+                        ContactItem(
+                            contact = item,
+                            onClick = {
+                                isSearching = false
+                                processWeatherUIEvent(WeatherUIEvent.OnSelectedItems(it.query))
+                            },
+                            onDelete = { processWeatherUIEvent(WeatherUIEvent.OnDeleteCacheSearch(it)) }
+                        )
+                    }
+                }
             }
         }
     }
 }
 
-/** Everything below the search bar. Scrolling the forecast row changes the time the rest shows. */
+/** The weather, which scrolls under the top bar. Scrolling the forecast row changes the time the rest shows. */
 @Composable
 private fun WeatherDetails(
     weather: WeatherUiModel,
@@ -214,11 +214,8 @@ private fun WeatherDetails(
     }
     val scope = rememberCoroutineScope()
     LazyColumn(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(12.dp)
-            .padding(top = 8.dp),
-        contentPadding = PaddingValues(bottom = 24.dp),
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 12.dp, top = WeatherTopBarHeight + 12.dp, end = 12.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         item {
