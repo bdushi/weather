@@ -35,11 +35,11 @@ class SettingsRepositoryTest {
             File(folder.root, "settings.preferences_pb")
         }
         val repository = SettingsRepositoryImpl(dataStore)
-        assertEquals(false, repository.onboardingDone.first())
+        assertEquals(false, repository.isOnboardingDone())
 
         repository.setOnboardingDone()
 
-        assertEquals(true, SettingsRepositoryImpl(dataStore).onboardingDone.first())
+        assertEquals(true, SettingsRepositoryImpl(dataStore).isOnboardingDone())
     }
 
     @Test
@@ -48,12 +48,13 @@ class SettingsRepositoryTest {
             File(folder.root, "settings.preferences_pb")
         }
         val repository = SettingsRepositoryImpl(dataStore)
-        assertEquals(null, repository.defaultCity.first())
+        assertEquals(null, repository.getDefaultCity())
 
         repository.setDefaultCity("Tirana")
-        assertEquals("Tirana", SettingsRepositoryImpl(dataStore).defaultCity.first())
+        assertEquals("Tirana", SettingsRepositoryImpl(dataStore).getDefaultCity())
 
         repository.setDefaultCity(null)
+        assertEquals(null, repository.getDefaultCity())
         assertEquals(null, repository.defaultCity.first())
     }
 }

@@ -8,8 +8,6 @@ import al.bruno.domain.weather.usecase.SetDefaultCityUseCase
 import al.bruno.weather.core.viewmodel.MviViewModel
 import al.bruno.weather.presentation.settings.BuildConfig
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.first
 import org.koin.core.annotation.KoinViewModel
 
 /** Executor for the city selection. Every decision lives in [CityReducer]. */
@@ -32,7 +30,7 @@ class CityViewModel(
     override fun execute(command: CityCommand) {
         when (command) {
             CityCommand.LoadSavedCity -> launchUnique(CityCommand.LoadSavedCity) {
-                sendEvent(CityUIEvent.SavedCityLoaded(getDefaultCityUseCase().catch { emit(null) }.first()))
+                sendEvent(CityUIEvent.SavedCityLoaded(orElse(null) { getDefaultCityUseCase() }))
             }
 
             CityCommand.DetectCity -> launchUnique(CityCommand.DetectCity) {

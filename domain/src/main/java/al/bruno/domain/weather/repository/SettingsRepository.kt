@@ -9,10 +9,12 @@ interface SettingsRepository {
     suspend fun setLargeTemperature(large: Boolean)
 
     /** True once the onboarding has been finished. */
-    val onboardingDone: Flow<Boolean>
+    suspend fun isOnboardingDone(): Boolean
     suspend fun setOnboardingDone()
 
     /** The city the app opens with, or null for the current location. */
     val defaultCity: Flow<String?>
+    /** The current value of [defaultCity], for reading it once. */
+    suspend fun getDefaultCity(): String?
     suspend fun setDefaultCity(city: String?)
 }

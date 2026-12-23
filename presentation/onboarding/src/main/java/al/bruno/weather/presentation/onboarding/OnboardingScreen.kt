@@ -171,7 +171,8 @@ internal fun OnboardingUIScreen(
                         else -> goTo(pagerState.currentPage + 1)
                     }
                 },
-                enabled = !checking,
+                // No way into the app without a default city
+                enabled = !checking && (page != OnboardingPage.CITY || cityState.hasChoice),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             ) {
                 Text(
@@ -189,23 +190,30 @@ internal fun OnboardingUIScreen(
     }
 }
 
-private class OnboardingPageProvider : PreviewParameterProvider<Int> {
-    override val values = OnboardingPage.entries.indices.asSequence()
-    override fun getDisplayName(index: Int): String? = OnboardingPage.entries.getOrNull(index)?.name
+/** Every page, and the city page before a city is chosen. */
+private class OnboardingPreviewProvider : PreviewParameterProvider<Pair<OnboardingPage, CityUIState>> {
+    private val located = CityUIState(hasLocationPermission = true, detectedCity = "Tirana")
+    private val previews = OnboardingPage.entries.map { it.name to (it to located) } +
+        ("CITY without a choice" to (OnboardingPage.CITY to CityUIState()))
+
+    override val values = previews.asSequence().map { it.second }
+    override fun getDisplayName(index: Int): String? = previews.getOrNull(index)?.first
 }
 
 @PreviewLightDark
 @Composable
-private fun OnboardingUIScreenPreview(@PreviewParameter(OnboardingPageProvider::class) page: Int) {
+private fun OnboardingUIScreenPreview(
+    @PreviewParameter(OnboardingPreviewProvider::class) preview: Pair<OnboardingPage, CityUIState>,
+) {
     WeatherPreviewTheme {
         OnboardingUIScreen(
             hasLocationPermission = false,
             locationAnswered = false,
-            cityState = CityUIState(hasLocationPermission = true, detectedCity = "Tirana"),
+            cityState = preview.second,
             onCityEvent = {},
             onUseLocation = {},
             onAskLocationForCity = {},
-            initialPage = page,
+            initialPage = preview.first.ordinal,
         )
     }
 }

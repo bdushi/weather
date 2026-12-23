@@ -21,20 +21,20 @@ internal object CityReducer : Reducer<CityUIState, CityUIEvent, CityUIEffect, Ci
 
             is CityUIEvent.OnTextChange -> Next(state.withCity(event.text))
             is CityUIEvent.OnCityPicked -> Next(state.withCity(event.city))
-            CityUIEvent.OnUseLocation ->
-                Next(state.copy(text = "", useLocation = true, locationDenied = false, check = CityCheck.NONE))
+            CityUIEvent.OnUseLocation -> {
+                val next = state.copy(text = "", useLocation = true, locationDenied = false, check = CityCheck.NONE)
+                // Not found before: try again
+                if (state.hasLocationPermission && state.detectedCity == null && !state.detecting)
+                    Next(next.copy(detecting = true), commands = listOf(CityCommand.DetectCity))
+                else Next(next)
+            }
 
             CityUIEvent.OnSave -> {
                 val city = state.text.trim()
                 when {
                     state.check == CityCheck.CHECKING -> Next(state)
-                    // Without the permission the first suggestion is the one shown as selected
-                    state.followsLocation -> Next(
-                        state,
-                        commands = listOf(
-                            CityCommand.SaveCity(if (state.hasLocationPermission) null else SuggestedCities.first())
-                        ),
-                    )
+                    !state.hasChoice -> Next(state)
+                    state.useLocation -> Next(state, commands = listOf(CityCommand.SaveCity(null)))
                     SuggestedCities.any { it.equals(city, ignoreCase = true) } ->
                         Next(state, commands = listOf(CityCommand.SaveCity(city)))
                     // A misspelled default city would show an error on every start

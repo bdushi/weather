@@ -65,8 +65,6 @@ dependencies {
 
     implementation(libs.org.jetbrains.kotlinx.serialization.json)
 
-    implementation(libs.com.google.play.services.location)
-
     implementation(project(":domain"))
 
     testImplementation(libs.io.mockk)

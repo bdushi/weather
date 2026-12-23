@@ -61,10 +61,9 @@ fun CitySelection(
                 Box {
                     if (state.fieldText.isEmpty()) {
                         Text(
-                            text = when {
-                                !state.hasLocationPermission -> SuggestedCities.first()
-                                else -> stringResource(R.string.my_location)
-                            },
+                            text = stringResource(
+                                if (state.useLocation && state.detecting) R.string.my_location else R.string.your_city
+                            ),
                             style = style,
                             color = quiet,
                             maxLines = 1,
@@ -75,12 +74,14 @@ fun CitySelection(
             },
         )
         HorizontalDivider(modifier = Modifier.padding(top = 12.dp), color = ink)
-        val isProblem = state.check == CityCheck.NOT_FOUND || state.locationDenied
+        val locationNotFound = state.useLocation && state.hasLocationPermission && !state.detecting && state.detectedCity == null
+        val isProblem = state.check == CityCheck.NOT_FOUND || state.locationDenied || locationNotFound
         Text(
             text = stringResource(
                 when {
                     state.check == CityCheck.NOT_FOUND -> R.string.city_not_found
                     state.locationDenied -> R.string.location_denied
+                    locationNotFound -> R.string.location_not_found
                     state.detecting && state.useLocation && state.detectedCity == null -> R.string.finding_city
                     else -> R.string.city_hint
                 }
@@ -93,17 +94,16 @@ fun CitySelection(
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
-                selected = state.hasLocationPermission && state.followsLocation,
+                selected = state.hasLocationPermission && state.useLocation,
                 onClick = {
                     focusManager.clearFocus()
                     if (state.hasLocationPermission) onEvent(CityUIEvent.OnUseLocation) else onAskLocation()
                 },
                 label = { Text(stringResource(R.string.my_location)) },
             )
-            SuggestedCities.forEachIndexed { index, city ->
-                val isFallback = index == 0 && !state.hasLocationPermission && state.followsLocation
+            SuggestedCities.forEach { city ->
                 FilterChip(
-                    selected = isFallback || !state.useLocation && city.equals(state.text.trim(), ignoreCase = true),
+                    selected = !state.useLocation && city.equals(state.text.trim(), ignoreCase = true),
                     onClick = {
                         focusManager.clearFocus()
                         onEvent(CityUIEvent.OnCityPicked(city))

@@ -82,6 +82,7 @@ dependencies {
     implementation(project(":presentation:settings"))
     implementation(project(":presentation:ui"))
     implementation(project(":core:di"))
+    implementation(project(":core:location"))
     implementation(project(":core:analytics"))
 
     testImplementation(libs.junit)

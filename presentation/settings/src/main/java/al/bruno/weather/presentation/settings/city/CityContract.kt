@@ -4,7 +4,7 @@ import al.bruno.weather.core.viewmodel.UIEffect
 import al.bruno.weather.core.viewmodel.UIEvent
 import al.bruno.weather.core.viewmodel.UIState
 
-/** One-tap choices, known to exist. The first is used when there is no location and no choice. */
+/** One-tap choices, known to exist. */
 internal val SuggestedCities = listOf("London", "Tirana", "New York", "Paris", "Tokyo")
 
 enum class CityCheck { NONE, CHECKING, NOT_FOUND }
@@ -30,8 +30,9 @@ data class CityUIState(
             else -> ""
         }
 
-    /** An empty field counts as the current location too. */
-    val followsLocation: Boolean get() = useLocation || text.isBlank()
+    /** False while there is no city to save: nothing typed or picked, and none found at the location. */
+    val hasChoice: Boolean
+        get() = if (useLocation) hasLocationPermission && detectedCity != null else text.isNotBlank()
 }
 
 sealed interface CityUIEvent : UIEvent {

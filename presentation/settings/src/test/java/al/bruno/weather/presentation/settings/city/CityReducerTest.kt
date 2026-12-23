@@ -2,6 +2,7 @@ package al.bruno.weather.presentation.settings.city
 
 import al.bruno.weather.core.viewmodel.Next
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -40,7 +41,7 @@ class CityReducerTest {
     fun `clearing the detected city leaves the field empty`() {
         val state = reduce(located, CityUIEvent.OnTextChange("")).state
         assertEquals("", state.fieldText)
-        assertTrue(state.followsLocation)
+        assertFalse(state.hasChoice)
     }
 
     @Test
@@ -55,8 +56,24 @@ class CityReducerTest {
     }
 
     @Test
-    fun `without a choice or the permission, the first suggestion is saved`() {
-        assertEquals(next(CityUIState(), commands = listOf(CityCommand.SaveCity("London"))), reduce(CityUIState(), CityUIEvent.OnSave))
+    fun `nothing is saved without a choice`() {
+        val detecting = CityUIState(hasLocationPermission = true, detecting = true)
+        for (state in listOf(CityUIState(), detecting, typed(" "))) {
+            assertFalse(state.hasChoice)
+            assertEquals(next(state), reduce(state, CityUIEvent.OnSave))
+        }
+        assertTrue(located.hasChoice)
+        assertTrue(typed("Oslo").hasChoice)
+    }
+
+    @Test
+    fun `picking the location again retries when no city was found`() {
+        val notFound = CityUIState(hasLocationPermission = true)
+        assertEquals(
+            next(notFound.copy(detecting = true), commands = listOf(CityCommand.DetectCity)),
+            reduce(notFound, CityUIEvent.OnUseLocation),
+        )
+        assertEquals(next(located), reduce(located, CityUIEvent.OnUseLocation))
     }
 
     @Test

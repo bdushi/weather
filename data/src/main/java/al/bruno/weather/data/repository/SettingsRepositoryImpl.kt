@@ -21,8 +21,7 @@ class SettingsRepositoryImpl(private val dataStore: DataStore<Preferences>) : Se
         dataStore.edit { it[LARGE_TEMPERATURE] = large }
     }
 
-    override val onboardingDone: Flow<Boolean> =
-        dataStore.data.map { it[ONBOARDING_DONE] ?: false }.distinctUntilChanged()
+    override suspend fun isOnboardingDone(): Boolean = dataStore.fetchCurrentData()[ONBOARDING_DONE] ?: false
 
     override suspend fun setOnboardingDone() {
         dataStore.edit { it[ONBOARDING_DONE] = true }
@@ -30,6 +29,8 @@ class SettingsRepositoryImpl(private val dataStore: DataStore<Preferences>) : Se
 
     override val defaultCity: Flow<String?> =
         dataStore.data.map { it[DEFAULT_CITY] }.distinctUntilChanged()
+
+    override suspend fun getDefaultCity(): String? = dataStore.fetchCurrentData()[DEFAULT_CITY]
 
     override suspend fun setDefaultCity(city: String?) {
         dataStore.edit { if (city == null) it.remove(DEFAULT_CITY) else it[DEFAULT_CITY] = city }
