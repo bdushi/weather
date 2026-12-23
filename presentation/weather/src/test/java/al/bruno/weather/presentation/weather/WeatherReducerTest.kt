@@ -81,16 +81,39 @@ class WeatherReducerTest {
     }
 
     @Test
-    fun `without a location the default city is fetched, unless the user already searched`() {
+    fun `without a location the city selection opens, unless the user already searched`() {
+        val state = WeatherUIState(requestId = 1)
         assertEquals(
-            next(
-                state = WeatherUIState(requestId = 2, query = DEFAULT_QUERY, loadState = LoadState.Loading, target = WeatherTarget.City(DEFAULT_QUERY)),
-                commands = listOf(WeatherCommand.FetchWeather(2, WeatherTarget.City(DEFAULT_QUERY))),
-            ),
-            reduce(WeatherUIState(requestId = 1), WeatherUIEvent.LocationUnavailable(requestId = 1)),
+            next(state.copy(loadState = LoadState.NoLocation), effects = listOf(WeatherUIEffect.ChooseCity)),
+            reduce(state, WeatherUIEvent.LocationUnavailable(requestId = 1)),
         )
         val searched = WeatherUIState(requestId = 2, query = "Paris")
         assertEquals(next(searched), reduce(searched, WeatherUIEvent.LocationUnavailable(requestId = 1)))
+    }
+
+    @Test
+    fun `coming back without a location looks for it again, but does not open the city selection again`() {
+        val noLocation = WeatherUIState(requestId = 1, loadState = LoadState.NoLocation)
+        val retrying = noLocation.copy(requestId = 2)
+        assertEquals(
+            next(retrying, commands = listOf(WeatherCommand.ResolveStart(requestId = 2))),
+            reduce(noLocation, WeatherUIEvent.OnResumed),
+        )
+        assertEquals(next(retrying), reduce(retrying, WeatherUIEvent.LocationUnavailable(requestId = 2)))
+
+        val here = WeatherTarget.Coordinates(lat = 41.3, lon = 19.8)
+        assertEquals(
+            next(retrying.copy(loadState = LoadState.Loading, target = here), commands = listOf(WeatherCommand.FetchWeather(2, here))),
+            reduce(retrying, WeatherUIEvent.LocationResolved(requestId = 2, lat = 41.3, lon = 19.8)),
+        )
+    }
+
+    @Test
+    fun `coming back to the weather changes nothing`() {
+        for (loadState in listOf(LoadState.Loading, LoadState.Success, LoadState.Error("offline"))) {
+            val state = WeatherUIState(requestId = 1, loadState = loadState)
+            assertEquals(next(state), reduce(state, WeatherUIEvent.OnResumed))
+        }
     }
 
     @Test
@@ -166,19 +189,8 @@ class WeatherReducerTest {
     }
 
     @Test
-    fun `clear fetches and saves the default city`() {
-        assertEquals(
-            next(
-                state = WeatherUIState(query = DEFAULT_QUERY, loadState = LoadState.Loading, requestId = 1, pendingSave = DEFAULT_QUERY, target = WeatherTarget.City(DEFAULT_QUERY)),
-                commands = listOf(WeatherCommand.FetchWeather(1, WeatherTarget.City(DEFAULT_QUERY))),
-            ),
-            reduce(WeatherUIState(query = "Paris"), WeatherUIEvent.OnClear),
-        )
-    }
-
-    @Test
     fun `retry refetches the current query without saving`() {
-        val failed = WeatherUIState(query = "Paris", requestId = 3, loadState = LoadState.Error("boom"))
+        val failed = WeatherUIState(query = "Paris", requestId = 3, loadState = LoadState.Error("boom"), target = WeatherTarget.City("Paris"))
         assertEquals(
             next(
                 state = failed.copy(requestId = 4, loadState = LoadState.Loading, target = WeatherTarget.City("Paris")),

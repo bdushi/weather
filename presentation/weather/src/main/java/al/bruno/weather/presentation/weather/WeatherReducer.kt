@@ -33,10 +33,14 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
         }
 
         is WeatherUIEvent.OnSelectedItems -> state.startFetch(event.query, save = false)
-        WeatherUIEvent.OnClear -> state.startFetch(DEFAULT_QUERY, save = true)
         WeatherUIEvent.OnRetry ->
-            if (state.target == null) state.startFetch(state.query, save = false)
+            if (state.target == null) state.restart(LoadState.Loading)
             else state.refetch(state.target)
+
+        // The location may have been turned on, or "My location" picked again, in the meantime
+        WeatherUIEvent.OnResumed ->
+            if (state.loadState == LoadState.NoLocation) state.restart(LoadState.NoLocation)
+            else Next(state)
 
         // The weather descriptions come translated from the server
         is WeatherUIEvent.OnLanguageShown -> {
@@ -66,32 +70,30 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
             if (event.requestId != state.requestId) Next(state)                       // a newer fetch started
             else WeatherTarget.Coordinates(event.lat, event.lon).let { target ->
                 Next(
-                    state = state.copy(target = target),
+                    state = state.copy(loadState = LoadState.Loading, target = target),
                     commands = listOf(WeatherCommand.FetchWeather(event.requestId, target)),
                 )
             }
 
         // Show the new choice right away, as if the app had just opened
-        WeatherUIEvent.DefaultCityChanged -> {
-            val id = state.requestId + 1
-            Next(
-                state = state.copy(requestId = id, loadState = LoadState.Loading, pendingSave = null, target = null),
-                commands = listOf(WeatherCommand.ResolveStart(id)),
-            )
-        }
+        WeatherUIEvent.DefaultCityChanged -> state.restart(LoadState.Loading)
 
         is WeatherUIEvent.DefaultCityResolved ->
             if (event.requestId != state.requestId) Next(state)
             else WeatherTarget.City(event.city).let { target ->
                 Next(
-                    state = state.copy(query = event.city, target = target),
+                    state = state.copy(query = event.city, loadState = LoadState.Loading, target = target),
                     commands = listOf(WeatherCommand.FetchWeather(event.requestId, target)),
                 )
             }
 
         is WeatherUIEvent.LocationUnavailable ->
             if (event.requestId != state.requestId) Next(state)
-            else state.startFetch(DEFAULT_QUERY, save = false)
+            else Next(
+                state = state.copy(loadState = LoadState.NoLocation),
+                // Only the first time: going back without a choice must not open it again
+                effects = if (state.loadState == LoadState.NoLocation) emptyList() else listOf(WeatherUIEffect.ChooseCity),
+            )
 
         is WeatherUIEvent.WeatherLoaded ->
             if (event.requestId != state.requestId) Next(state)                       // stale -> ignore
@@ -123,6 +125,15 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
                 else state.cacheSearch + event.item,
             ),
             effects = listOf(WeatherUIEffect.ShowError(WeatherMessage.DELETE_FAILED)),
+        )
+    }
+
+    /** Finds out again where to start, showing [loadState] meanwhile; any in-flight fetch becomes stale. */
+    private fun WeatherUIState.restart(loadState: LoadState): WeatherNext {
+        val id = requestId + 1
+        return Next(
+            state = copy(requestId = id, loadState = loadState, pendingSave = null, target = null),
+            commands = listOf(WeatherCommand.ResolveStart(id)),
         )
     }
 

@@ -7,8 +7,8 @@ import al.bruno.weather.presentation.model.LoadState
 import al.bruno.weather.presentation.model.WeatherUiModel
 
 data class WeatherUIState(
-    /** The city shown or being loaded, not what is being typed in the search. */
-    val query: String = DEFAULT_QUERY,
+    /** The city shown or being loaded, not what is being typed in the search. Empty until it is known. */
+    val query: String = "",
     val weatherUiModel: WeatherUiModel? = null,
     val forecastUiModel: ForecastUiModel? = null,
     val loadState: LoadState = LoadState.Loading,
@@ -25,5 +25,3 @@ data class WeatherUIState(
     /** Language tag the weather was fetched in. */
     val language: String? = null,
 ) : UIState
-
-const val DEFAULT_QUERY = "London"

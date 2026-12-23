@@ -20,6 +20,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 
+private enum class Screen { WEATHER, SETTINGS, CITY }
+
 /** An [AppCompatActivity] for the app language, which AppCompat applies before Android 13. */
 class MainActivity : AppCompatActivity() {
 
@@ -32,10 +34,20 @@ class MainActivity : AppCompatActivity() {
                     val screenModifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)
                     // The onboarding asks for the location, so the weather only starts after it
                     OnboardingRootScreen(modifier = screenModifier) {
-                        var showSettings by rememberSaveable { mutableStateOf(false) }
-                        Crossfade(targetState = showSettings, label = "settings") { settings ->
-                            if (settings) SettingsRootScreen(onClose = { showSettings = false }, modifier = screenModifier)
-                            else WeatherRootScreen(onOpenSettings = { showSettings = true }, modifier = screenModifier)
+                        var screen by rememberSaveable { mutableStateOf(Screen.WEATHER) }
+                        Crossfade(targetState = screen, label = "screen") { shown ->
+                            when (shown) {
+                                Screen.WEATHER -> WeatherRootScreen(
+                                    onOpenSettings = { screen = Screen.SETTINGS },
+                                    onChooseCity = { screen = Screen.CITY },
+                                    modifier = screenModifier,
+                                )
+                                Screen.SETTINGS, Screen.CITY -> SettingsRootScreen(
+                                    onClose = { screen = Screen.WEATHER },
+                                    modifier = screenModifier,
+                                    onlyCity = shown == Screen.CITY,
+                                )
+                            }
                         }
                     }
                 }
