@@ -10,4 +10,7 @@
 local.properties
 debug.properties
 release.properties
+keystore.properties
+*.jks
+/app/release/
 /.kotlin/
