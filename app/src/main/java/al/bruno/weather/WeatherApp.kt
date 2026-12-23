@@ -23,14 +23,14 @@ class WeatherApp : Application(), SingletonImageLoader.Factory {
             .crossfade(true)
             .diskCachePolicy(CachePolicy.ENABLED)
             .memoryCachePolicy(CachePolicy.ENABLED)
-            .logger(DebugLogger())
+            .apply { if (BuildConfig.DEBUG) logger(DebugLogger()) }
             .build()
     }
 
     override fun onCreate() {
         super.onCreate()
         startKoin<WeatherApp> {
-            androidLogger()
+            if (BuildConfig.DEBUG) androidLogger()
             androidContext(this@WeatherApp)
             analytics()
         }
