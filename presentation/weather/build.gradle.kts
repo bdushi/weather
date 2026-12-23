@@ -70,6 +70,7 @@ dependencies {
     implementation(project(":domain"))
     implementation(project(":presentation:ui"))
     implementation(project(":presentation:model"))
+    implementation(project(":core:common"))
     implementation(project(":core:viewmodel"))
     implementation(project(":core:analytics"))
     testImplementation(libs.junit)

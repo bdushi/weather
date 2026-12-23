@@ -7,9 +7,9 @@ import al.bruno.domain.weather.usecase.GetWeatherUseCase
 import al.bruno.domain.weather.usecase.SetDefaultCityUseCase
 import al.bruno.weather.core.analytics.Analytics
 import al.bruno.weather.core.analytics.invoke
+import al.bruno.weather.core.common.orElse
 import al.bruno.weather.core.viewmodel.MviViewModel
 import al.bruno.weather.presentation.settings.BuildConfig
-import kotlinx.coroutines.CancellationException
 import org.koin.core.annotation.KoinViewModel
 
 /** Executor for the city selection. Every decision lives in [CityReducer]. */
@@ -53,14 +53,6 @@ class CityViewModel(
                 sendEvent(CityUIEvent.Saved(command.city))
             }
         }
-    }
-
-    private suspend fun <T> orElse(fallback: T, block: suspend () -> T): T = try {
-        block()
-    } catch (e: CancellationException) {
-        throw e
-    } catch (_: Exception) {
-        fallback
     }
 
     private companion object {
