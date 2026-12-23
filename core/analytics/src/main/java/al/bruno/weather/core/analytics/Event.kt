@@ -11,9 +11,9 @@ sealed interface SendTo {
     /** Every service. */
     data object All : SendTo
 
-    data class Only internal constructor(val services: Set<ServiceId>) : SendTo
+    class Only internal constructor(val services: Set<ServiceId>) : SendTo
 
-    data class AllExcept internal constructor(val services: Set<ServiceId>) : SendTo
+    class AllExcept internal constructor(val services: Set<ServiceId>) : SendTo
 
     companion object {
         fun only(first: ServiceId, vararg more: ServiceId): SendTo = Only(setOf(first, *more))
