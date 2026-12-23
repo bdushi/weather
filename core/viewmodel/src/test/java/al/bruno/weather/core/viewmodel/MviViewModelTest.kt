@@ -1,6 +1,5 @@
 package al.bruno.weather.core.viewmodel
 
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
@@ -9,7 +8,6 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -46,11 +44,9 @@ class MviViewModelTest {
     ) : MviViewModel<CounterState, CounterEvent, Toast, Cmd>(CounterState(), reducer, debugChecks) {
         val executed = mutableListOf<Pair<Cmd, Int>>()
 
-        override fun execute(command: Cmd) {
+        override suspend fun execute(command: Cmd) {
             executed += command to state.value.count
         }
-
-        fun startUnique(key: Any, block: suspend () -> Unit) = launchUnique(key) { block() }
     }
 
     @Before
@@ -124,24 +120,65 @@ class MviViewModelTest {
     }
 
     @Test
-    fun `launchUnique cancels running work with the same key only`() {
-        val vm = TestViewModel(counterReducer)
-        val first = CompletableDeferred<Unit>()
-        val other = CompletableDeferred<Unit>()
-        var firstCancelled = false
+    fun `a Latest command cancels the previous run of the same type only`() {
+        val vm = RunningViewModel()
+        vm.sendEvent(RunEvent.Run(RunCmd.Fetch(1)))
+        vm.sendEvent(RunEvent.Run(RunCmd.Observe))
+        vm.sendEvent(RunEvent.Run(RunCmd.Fetch(2)))
 
-        vm.startUnique("fetch") {
+        assertEquals(listOf<RunCmd>(RunCmd.Fetch(1)), vm.cancelled)
+        assertEquals(listOf(RunCmd.Observe, RunCmd.Fetch(2)), vm.running)
+    }
+
+    @Test
+    fun `commands that are not Latest all keep running`() {
+        val vm = RunningViewModel()
+        vm.sendEvent(RunEvent.Run(RunCmd.Save(1)))
+        vm.sendEvent(RunEvent.Run(RunCmd.Save(2)))
+
+        assertEquals(emptyList<RunCmd>(), vm.cancelled)
+        assertEquals(listOf<RunCmd>(RunCmd.Save(1), RunCmd.Save(2)), vm.running)
+    }
+
+    @Test
+    fun `a Latest command that leads to itself keeps track of the newest run`() {
+        val vm = RunningViewModel()
+        vm.sendEvent(RunEvent.Run(RunCmd.Fetch(1, then = RunCmd.Fetch(2))))
+        assertEquals(listOf<RunCmd>(RunCmd.Fetch(2)), vm.running)
+
+        vm.sendEvent(RunEvent.Run(RunCmd.Fetch(3)))
+        assertEquals(listOf<RunCmd>(RunCmd.Fetch(3)), vm.running)
+    }
+
+    private data object RunState : UIState
+
+    private sealed interface RunEvent : UIEvent {
+        data class Run(val command: RunCmd) : RunEvent
+    }
+
+    private sealed interface RunCmd {
+        data class Fetch(val id: Int, val then: RunCmd? = null) : RunCmd, Latest
+        data object Observe : RunCmd, Latest
+        data class Save(val id: Int) : RunCmd
+    }
+
+    /** Every command runs until it is cancelled. */
+    private class RunningViewModel : MviViewModel<RunState, RunEvent, Toast, RunCmd>(
+        initialState = RunState,
+        reducer = { state, event -> Next(state, commands = listOf((event as RunEvent.Run).command)) },
+    ) {
+        val running = mutableListOf<RunCmd>()
+        val cancelled = mutableListOf<RunCmd>()
+
+        override suspend fun execute(command: RunCmd) {
+            running += command
             try {
+                (command as? RunCmd.Fetch)?.then?.let { sendEvent(RunEvent.Run(it)) }
                 awaitCancellation()
             } finally {
-                firstCancelled = true
-                first.complete(Unit)
+                running -= command
+                cancelled += command
             }
         }
-        vm.startUnique("history") { other.await() }
-        vm.startUnique("fetch") { awaitCancellation() }
-
-        assertTrue(firstCancelled)
-        assertFalse(other.isCompleted)
     }
 }

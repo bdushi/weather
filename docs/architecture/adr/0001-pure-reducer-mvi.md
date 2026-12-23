@@ -48,7 +48,7 @@ Implemented in commit `449a4b2` (branch `feature/mvi-pure-reducer`). The code is
 
 ### Borrowed infrastructure
 
-From other libraries we take only infrastructure: `launchUnique`, `HandleEffects`, `MviHost`, transition logging, failure containment, a debug purity check, and exhaustive reducer tests. See [borrowed-ideas.md](../mvi-patterns/borrowed-ideas.md).
+From other libraries we take only infrastructure: `Latest` commands, `HandleEffects`, `MviHost`, transition logging, failure containment, a debug purity check, and exhaustive reducer tests. See [borrowed-ideas.md](../mvi-patterns/borrowed-ideas.md).
 
 ### Effect delivery: a queue held as state (decided 2026-10-06)
 
@@ -63,7 +63,7 @@ Why: Google's "UI events" guidance says Channels don't guarantee delivery when t
 - Each screen's full behavior lives in one pure function that you can read top to bottom.
 - Reducer tests are plain JUnit, with no coroutines, mocks or Koin.
 - Every transition goes through one `sendEvent`, which is where `core/logging` and `core/analytics` hook in.
-- Races are handled the same way everywhere: a `requestId` in state guards correctness, and `launchUnique` cancels stale work.
+- Races are handled the same way everywhere: a `requestId` in state guards correctness, and marking a command `Latest` cancels stale work.
 
 **Negative (accepted)**
 

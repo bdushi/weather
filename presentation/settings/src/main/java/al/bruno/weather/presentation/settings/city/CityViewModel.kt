@@ -30,33 +30,28 @@ class CityViewModel(
         sendEvent(CityUIEvent.Started)
     }
 
-    override fun execute(command: CityCommand) {
+    override suspend fun execute(command: CityCommand) {
         when (command) {
             is CityCommand.Track -> analytics(command.event)
 
-            CityCommand.LoadSavedCity -> launchUnique(CityCommand.LoadSavedCity) {
+            CityCommand.LoadSavedCity -> {
                 sendEvent(CityUIEvent.SavedCityLoaded(orElse(null) { getDefaultCityUseCase() }))
             }
 
-            CityCommand.DetectCity -> launchUnique(CityCommand.DetectCity) {
+            CityCommand.DetectCity -> {
                 sendEvent(CityUIEvent.CityDetected(orElse(null) { detectCityUseCase() }))
             }
 
-            is CityCommand.CheckCity -> launchUnique(CHECK_CITY) {
+            is CityCommand.CheckCity -> {
                 val found = orElse(false) { getWeatherUseCase(mapOf("q" to command.city)) is Result.Success }
                 sendEvent(CityUIEvent.CityChecked(command.city, found))
             }
 
-            is CityCommand.SaveCity -> launchUnique(SAVE_CITY) {
+            is CityCommand.SaveCity -> {
                 // Not critical if it fails: the app then opens with the previous choice.
                 orElse(Unit) { setDefaultCityUseCase(command.city) }
                 sendEvent(CityUIEvent.Saved(command.city))
             }
         }
-    }
-
-    private companion object {
-        const val CHECK_CITY = "checkCity"
-        const val SAVE_CITY = "saveCity"
     }
 }

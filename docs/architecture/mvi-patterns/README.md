@@ -56,7 +56,7 @@ suspend fun loadWeather(query: String): Pair<WeatherUiModel, ForecastUiModel>
 | 01 Option A | ViewModel | Coroutine (`if (save)`) | `searchJob.cancel()` | Low |
 | 02 Hybrid | Reducer **and** `sendEvent` ⚠ | Coroutine | Nothing ⚠ | Partial |
 | 03 State diff | Reducer | `pendingSave` + `onTransition` rule | `requestId` | High |
-| **04 Commands** | **Reducer** | **Reducer → `SaveQuery`** | **`requestId` (+ `launchUnique`)** | **Highest** |
+| **04 Commands** | **Reducer** | **Reducer → `SaveQuery`** | **`requestId` (+ `Latest`)** | **Highest** |
 | 05 Orbit | ViewModel | Intent | `Job.cancel()` | Medium (pure state functions) |
 | 06 adidas | Executor flow | Executor flow | `UniqueIntent` | Medium (transforms) |
 | 07 MVIKotlin | Executor | Executor | `Job.cancel()` | Medium (reducer) |

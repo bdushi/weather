@@ -70,7 +70,7 @@ class WeatherStateMachine(...) : FlowReduxStateMachineFactory<WeatherState, Weat
 
 | Idea | Workflow / FlowRedux | Ours |
 |---|---|---|
-| Work tied to state | Declared per state and cancelled when the state is left | Commands are one-shot. Cancellation is by key (`launchUnique`) and `requestId` |
+| Work tied to state | Declared per state and cancelled when the state is left | Commands are one-shot. Cancellation is by command type (`Latest`) and `requestId` |
 | Valid actions depend on the state | `inState<Loading> { on<Search> }` | One `when (event)`. Checking state inside is up to you |
 | Composition | `renderChild` / sub-state machines | Split reducers by hand |
 
@@ -78,7 +78,7 @@ class WeatherStateMachine(...) : FlowReduxStateMachineFactory<WeatherState, Weat
 
 1. **Sealed states where they help.** If a screen's states really are exclusive (Idle / Loading / Loaded / Error), make the state a sealed type and `when (state to event)` in the reducer. Impossible combinations then can't be represented.
 2. **Long-running work tied to state** (Elm subscriptions, Workflow workers, `collectWhileInState`). If we need it later, a command like `ObserveX` paired with `StopObservingX`, both issued by the reducer, gives the same effect.
-3. **Execution-policy names.** `CancelPrevious` = our `launchUnique`. Add `Ordered` / `Throttled` variants only when a screen needs them.
+3. **Execution-policy names.** `CancelPrevious` = our `Latest`. Add `Ordered` / `Throttled` variants only when a screen needs them.
 
 ## References
 

@@ -67,14 +67,14 @@ await store.receive(\.weatherResponse.success) { $0.isLoading = false; $0.weathe
 | TCA | Ours ([04](04-elm-commands.md)) |
 |---|---|
 | `Effect` is a **closure** (`.run { send in }`), so you can't compare it in a test | `Command` is **data**, so you can compare it with `assertEquals` |
-| Cancellation is declared in the reducer (`.cancellable(id:)`) | Cancellation in the executor (`launchUnique`), plus `requestId` in state |
+| Cancellation is declared in the reducer (`.cancellable(id:)`) | Cancellation is declared on the command (`Latest`), plus `requestId` in state |
 | `inout State` mutation | `copy(...)` on an immutable data class |
 | `Scope` for composing children | Split reducers by hand (no helper yet) |
 
 ## What we take
 
 1. **Exhaustive tests.** Assert the *whole* `Next(state, effects, commands)`, not chosen fields (see the test section in [04](04-elm-commands.md#tests-plain-junit-comparing-the-whole-next)). Later, a small `ReducerTestStore` could also fail on unconsumed result events.
-2. **Declare cancellation where the work starts.** TCA keeps the cancel ID next to the effect. Our `launchUnique(key)` is the executor-side version, and `requestId` keeps correctness in the reducer.
+2. **Declare cancellation where the work starts.** TCA keeps the cancel ID next to the effect. Our `Latest` marker declares it on the command itself, and `requestId` keeps correctness in the reducer.
 3. **Use `Scope` to compose reducers** when one screen's reducer gets big.
 
 ## References
