@@ -2,6 +2,7 @@
 agp = "9.5.3"
 googleServices = "4.6.0"
 firebaseBom = "35.3.0"
+firebaseCrashlyticsGradle = "3.0.8"
 kotlin = "2.4.21"
 googleDevtoolsKsp = "2.3.6"
 googleSecrets = "2.0.1"
@@ -39,6 +40,7 @@ androidx-lifecycle-viewmodel = { group = "androidx.lifecycle", name = "lifecycle
 androidx-lifecycle-runtime-compose = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose", version.ref = "lifecycle" }
 com-google-firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
 com-google-firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
+com-google-firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
 com-google-play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
 com-google-android-material = { group = "com.google.android.material", name = "material", version.ref = "materialDesigne" }
 
@@ -117,4 +119,5 @@ com-google-devtools-ksp = { id = "com.google.devtools.ksp", version.ref = "googl
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 google-secrets = { id = "com.google.android.libraries.mapsplatform.secrets-gradle-plugin", version.ref = "googleSecrets" }
 com-google-gms-google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
+com-google-firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebaseCrashlyticsGradle" }
 koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koinCompiler" }

@@ -8,6 +8,7 @@ import al.bruno.weather.core.analytics.InMemoryAnalyticsHistory
 import al.bruno.weather.core.analytics.LoggingAnalyticsService
 import al.bruno.weather.core.analytics.buildAnalytics
 import al.bruno.weather.core.analytics.provider.FirebaseAnalyticsService
+import al.bruno.weather.core.crashlytics.CrashlyticsSink
 import al.bruno.weather.core.logging.LogLevel
 import al.bruno.weather.core.logging.LogcatSink
 import al.bruno.weather.core.logging.Logging
@@ -21,9 +22,10 @@ import org.koin.core.annotation.Single
 class AnalyticsModule {
 
     @Single(createdAtStart = false)
-    fun logging(): Logging = logging {
+    fun logging(crashlytics: Lazy<CrashlyticsSink>): Logging = logging {
         minLevel = if (BuildConfig.DEBUG) LogLevel.DEBUG else LogLevel.WARN
         sink(LogcatSink)
+        if (!BuildConfig.DEBUG) sink(crashlytics.value)
     }
 
     @Single(createdAtStart = false)
