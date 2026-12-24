@@ -1,6 +1,7 @@
 package al.bruno.weather.presentation.settings
 
 import al.bruno.domain.weather.language.AppLanguage
+import al.bruno.domain.weather.theme.AppTheme
 import al.bruno.presentation.ui.R as UiR
 import al.bruno.weather.presentation.settings.city.CityCheck
 import al.bruno.weather.presentation.settings.city.CitySelection
@@ -11,6 +12,9 @@ import al.bruno.weather.presentation.settings.city.CityViewModel
 import al.bruno.weather.presentation.settings.language.LanguageSheet
 import al.bruno.weather.presentation.settings.language.LanguageViewModel
 import al.bruno.weather.presentation.settings.language.label
+import al.bruno.weather.presentation.settings.theme.ThemeSheet
+import al.bruno.weather.presentation.settings.theme.ThemeViewModel
+import al.bruno.weather.presentation.settings.theme.label
 import al.bruno.weather.presentation.ui.HandleEffects
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import androidx.activity.compose.BackHandler
@@ -63,7 +67,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Connects [CityViewModel] and [LanguageViewModel] to [SettingsUIScreen].
+ * Connects [CityViewModel], [LanguageViewModel] and [ThemeViewModel] to [SettingsUIScreen].
  *
  * @param onlyCity Shows only the city selection, and closes after it.
  */
@@ -74,11 +78,14 @@ fun SettingsRootScreen(
     onlyCity: Boolean = false,
     cityViewModel: CityViewModel = koinViewModel(),
     languageViewModel: LanguageViewModel = koinViewModel(),
+    themeViewModel: ThemeViewModel = koinViewModel(),
 ) {
     val cityState by cityViewModel.state.collectAsStateWithLifecycle()
     val language by languageViewModel.selected.collectAsStateWithLifecycle()
+    val theme by themeViewModel.selected.collectAsStateWithLifecycle()
     var showCity by rememberSaveable { mutableStateOf(onlyCity) }
     var showLanguages by rememberSaveable { mutableStateOf(false) }
+    var showThemes by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(LocalConfiguration.current) { languageViewModel.refresh() }
     val permission = rememberLocationPermission { granted ->
         cityViewModel.sendEvent(if (granted) CityUIEvent.OnUseLocation else CityUIEvent.LocationDenied)
@@ -101,11 +108,13 @@ fun SettingsRootScreen(
         showCity = showCity,
         cityState = cityState,
         language = language,
+        theme = theme,
         version = rememberAppVersion(),
         onCityEvent = cityViewModel::sendEvent,
         onAskLocation = permission.request,
         onOpenCity = { showCity = true },
         onOpenLanguage = { showLanguages = true },
+        onOpenTheme = { showThemes = true },
         onBack = goBack,
         modifier = modifier,
     )
@@ -116,23 +125,33 @@ fun SettingsRootScreen(
             onDismiss = { showLanguages = false },
         )
     }
+    if (showThemes) {
+        ThemeSheet(
+            selected = theme,
+            onSelect = themeViewModel::select,
+            onDismiss = { showThemes = false },
+        )
+    }
 }
 
 /**
  * Stateless settings, so they can be previewed: the list, or the city selection opened from it.
  *
  * @param language Null follows the phone's language.
+ * @param theme Null follows the phone's theme.
  */
 @Composable
 internal fun SettingsUIScreen(
     showCity: Boolean,
     cityState: CityUIState,
     language: AppLanguage?,
+    theme: AppTheme?,
     version: AppVersion,
     onCityEvent: (CityUIEvent) -> Unit,
     onAskLocation: () -> Unit,
     onOpenCity: () -> Unit,
     onOpenLanguage: () -> Unit,
+    onOpenTheme: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -152,7 +171,7 @@ internal fun SettingsUIScreen(
                 )
             }
             if (city) CitySettings(cityState, onCityEvent, onAskLocation, Modifier.weight(1f))
-            else SettingsList(cityState, language, version, onOpenCity, onOpenLanguage)
+            else SettingsList(cityState, language, theme, version, onOpenCity, onOpenLanguage, onOpenTheme)
         }
     }
 }
@@ -161,9 +180,11 @@ internal fun SettingsUIScreen(
 private fun SettingsList(
     cityState: CityUIState,
     language: AppLanguage?,
+    theme: AppTheme?,
     version: AppVersion,
     onOpenCity: () -> Unit,
     onOpenLanguage: () -> Unit,
+    onOpenTheme: () -> Unit,
 ) {
     val detected = cityState.detectedCity
     val city = cityState.savedCity ?: when {
@@ -179,17 +200,8 @@ private fun SettingsList(
                     SettingsValue(city, Modifier.padding(top = 4.dp))
                 }
             }
-            SettingsRow(onClick = onOpenLanguage) {
-                Text(
-                    text = stringResource(R.string.language),
-                    style = MaterialTheme.typography.bodyLarge,
-                    modifier = Modifier.weight(1f),
-                )
-                SettingsValue(
-                    text = stringResource(language.label),
-                    modifier = Modifier.padding(horizontal = 8.dp),
-                )
-            }
+            SettingsChoice(stringResource(R.string.language), stringResource(language.label), onOpenLanguage)
+            SettingsChoice(stringResource(R.string.theme), stringResource(theme.label), onOpenTheme)
         }
         SuggestionsCredit(Modifier.fillMaxWidth().padding(horizontal = 24.dp))
         Text(
@@ -236,6 +248,15 @@ private fun rememberAppVersion(): AppVersion {
     return remember(context) {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
         AppVersion(name = info.versionName.orEmpty(), build = PackageInfoCompat.getLongVersionCode(info))
+    }
+}
+
+/** A setting with its current value next to it. */
+@Composable
+private fun SettingsChoice(title: String, value: String, onClick: () -> Unit) {
+    SettingsRow(onClick = onClick) {
+        Text(text = title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        SettingsValue(text = value, modifier = Modifier.padding(horizontal = 8.dp))
     }
 }
 
@@ -314,11 +335,13 @@ private fun SettingsUIScreenPreview(
             showCity = preview.first,
             cityState = preview.second,
             language = null,
+            theme = null,
             version = AppVersion(name = "1.0.0", build = 1),
             onCityEvent = {},
             onAskLocation = {},
             onOpenCity = {},
             onOpenLanguage = {},
+            onOpenTheme = {},
             onBack = {},
         )
     }

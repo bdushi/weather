@@ -24,6 +24,11 @@
     <string name="language_spanish">Spagnolo</string>
     <string name="language_french">Francese</string>
     <string name="language_italian">Italiano</string>
+    <string name="theme">Tema</string>
+    <string name="phone_theme">Tema del telefono</string>
+    <string name="choose_theme">Scegli il tema</string>
+    <string name="theme_light">Chiaro</string>
+    <string name="theme_dark">Scuro</string>
     <string name="version">Versione %1$s build %2$d</string>
     <string name="city_suggestions">Suggerimenti delle città</string>
 </resources>

@@ -1,5 +1,6 @@
 package al.bruno.weather
 
+import al.bruno.domain.weather.theme.ThemeProvider
 import al.bruno.weather.core.analytics.Analytics
 import al.bruno.weather.core.analytics.invoke
 import android.app.Application
@@ -34,6 +35,7 @@ class WeatherApp : Application(), SingletonImageLoader.Factory {
             androidContext(this@WeatherApp)
             analytics()
         }
+        get<ThemeProvider>().restore()
         val analytics = get<Analytics>()
         analytics.initialize()
         analytics(AppAnalyticsEvent.AppOpened)
