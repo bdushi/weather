@@ -46,6 +46,7 @@ dependencies {
     implementation(project(":core:di"))
     implementation(project(":core:location"))
     implementation(project(":core:language"))
+    implementation(project(":core:theme"))
     implementation(project(":core:analytics"))
 
     testImplementation(libs.junit)

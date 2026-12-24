@@ -24,6 +24,11 @@
     <string name="language_spanish">Spanjisht</string>
     <string name="language_french">Frëngjisht</string>
     <string name="language_italian">Italisht</string>
+    <string name="theme">Tema</string>
+    <string name="phone_theme">Tema e telefonit</string>
+    <string name="choose_theme">Zgjidh temën</string>
+    <string name="theme_light">E çelët</string>
+    <string name="theme_dark">E errët</string>
     <string name="version">Versioni %1$s build %2$d</string>
     <string name="city_suggestions">Sugjerimet e qyteteve</string>
 </resources>
