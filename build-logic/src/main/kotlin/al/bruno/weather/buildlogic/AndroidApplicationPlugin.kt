@@ -22,6 +22,7 @@ class AndroidApplicationPlugin : Plugin<Project> {
             "org.jetbrains.kotlin.plugin.compose",
             "io.kotzilla.kotzilla-plugin",
             "com.google.gms.google-services",
+            "com.google.firebase.crashlytics",
             "com.google.devtools.ksp",
             "io.insert-koin.compiler.plugin",
         ).forEach(pluginManager::apply)
@@ -30,7 +31,7 @@ class AndroidApplicationPlugin : Plugin<Project> {
         extensions.configure<KotlinAndroidProjectExtension> {
             compilerOptions { jvmTarget.set(JvmTarget.JVM_21) }
         }
-        // google-services.json is not in Git. Without it the app builds, but sends no analytics
+        // google-services.json is not in Git. Without it the app builds, but sends no analytics or crashes
         extensions.configure<GoogleServicesPluginConfig> {
             missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN
         }

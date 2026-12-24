@@ -48,6 +48,7 @@ dependencies {
     implementation(project(":core:language"))
     implementation(project(":core:theme"))
     implementation(project(":core:analytics"))
+    implementation(project(":core:crashlytics"))
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
