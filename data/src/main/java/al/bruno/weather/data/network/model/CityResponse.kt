@@ -1,6 +1,7 @@
 package al.bruno.weather.data.network.model
 
 import kotlinx.serialization.Contextual
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
 
@@ -8,7 +9,8 @@ import java.time.LocalDateTime
 data class CityResponse(
     val id: Int,
     val name: String,
-    val coord: CoordResponse,
+    @SerialName("coord")
+    val coordinates: CoordinatesResponse,
     val country: String,
     val population: Int,
     val timezone: Int,

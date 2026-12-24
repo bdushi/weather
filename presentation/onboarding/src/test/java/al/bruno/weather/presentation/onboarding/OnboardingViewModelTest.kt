@@ -1,5 +1,6 @@
 package al.bruno.weather.presentation.onboarding
 
+import al.bruno.domain.weather.model.DefaultCity
 import al.bruno.domain.weather.repository.SettingsRepository
 import al.bruno.domain.weather.usecase.IsOnboardingDoneUseCase
 import al.bruno.domain.weather.usecase.SetOnboardingDoneUseCase
@@ -29,9 +30,9 @@ class OnboardingViewModelTest {
     ) : SettingsRepository {
         override suspend fun isOnboardingDone() = isDone()
         override suspend fun setOnboardingDone() = onSave()
-        override val defaultCity = emptyFlow<String?>()
-        override suspend fun getDefaultCity(): String? = null
-        override suspend fun setDefaultCity(city: String?) = Unit
+        override val defaultCity = emptyFlow<DefaultCity?>()
+        override suspend fun getDefaultCity(): DefaultCity? = null
+        override suspend fun setDefaultCity(city: DefaultCity?) = Unit
         override val largeTemperature = emptyFlow<Boolean>()
         override suspend fun setLargeTemperature(large: Boolean) = Unit
     }

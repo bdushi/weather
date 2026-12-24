@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-data class CoordResponse(
+data class CoordinatesResponse(
     @SerialName("lon")
     val lon: Double,
 

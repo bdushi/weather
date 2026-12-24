@@ -1,5 +1,6 @@
 package al.bruno.weather.data.di
 
+import al.bruno.weather.data.local.AddPlaceToSearches
 import al.bruno.weather.data.local.AppDatabase
 import al.bruno.weather.data.local.dao.SearchDao
 import android.content.Context
@@ -25,6 +26,7 @@ class LocalModule {
             "weather"
         )
             .setDriver(AndroidSQLiteDriver())
+            .addMigrations(AddPlaceToSearches)
             .build()
     }
 

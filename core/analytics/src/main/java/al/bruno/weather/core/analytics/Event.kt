@@ -3,12 +3,15 @@ package al.bruno.weather.core.analytics
 /** Identifies one analytics backend, e.g. `ServiceId("Firebase")`. */
 data class ServiceId(val name: String)
 
-/** Which of the installed services something is sent to. Services that aren't installed are skipped. */
+/**
+ * Which of the installed services something is sent to. Services that aren't installed are skipped.
+ *
+ * - [Default]: The services installed as default, see [AnalyticsBuilder.service].
+ * - [All]: Every service.
+ */
 sealed interface SendTo {
-    /** The services installed as default, see [AnalyticsBuilder.service]. */
     data object Default : SendTo
 
-    /** Every service. */
     data object All : SendTo
 
     class Only internal constructor(val services: Set<ServiceId>) : SendTo
@@ -40,16 +43,18 @@ typealias EventConfiguration = EventConfigurator.() -> Unit
  *     }
  * }
  * ```
+ *
+ * @property name The name sent to analytics services (each service may rename it, see
+ *   [EventConfigurator.service]).
+ * @property sendTo The services that get this event.
+ * @property configuration Declares the event's properties with the DSL.
  */
 interface Event {
-    /** The name sent to analytics services (each service may rename it, see [EventConfigurator.service]). */
     val name: String
 
-    /** The services that get this event. */
     val sendTo: SendTo
         get() = SendTo.Default
 
-    /** Declares the event's properties with the DSL. */
     val configuration: EventConfiguration
         get() = {}
 }
@@ -69,29 +74,33 @@ private class InlineEvent(
     override fun toString() = "Event($name)"
 }
 
+/**
+ * Declares the properties of an event.
+ *
+ * - [set]: A property with a fixed value.
+ * - [require]: A property whose value must come from a fixed property or a provider; the event fails without it.
+ * - [optional]: A property sent only if a fixed property or a provider has a value for it.
+ */
 @AnalyticsDsl
 interface PropertyConfigurator {
-    /** A property with a fixed value. */
     fun set(name: String, value: String)
 
     fun set(name: String, value: Number) = set(name, value.toString())
     fun set(name: String, value: Boolean) = set(name, value.toString())
 
-    /** A property whose value must come from a fixed property or a provider; the event fails without it. */
     fun require(name: String)
 
-    /** A property sent only if a fixed property or a provider has a value for it. */
     fun optional(name: String)
 }
 
+/** Overrides for one service: extra properties, or a different event name. */
 @AnalyticsDsl
 interface EventConfigurator : PropertyConfigurator {
-    /** Overrides for one service: extra properties, or a different event name. */
     fun service(serviceId: ServiceId, configuration: ServiceSpecificEventConfigurator.() -> Unit)
 }
 
+/** Renames the event for this service only. */
 @AnalyticsDsl
 interface ServiceSpecificEventConfigurator : PropertyConfigurator {
-    /** Renames the event for this service only. */
     fun name(transformer: (String) -> String)
 }

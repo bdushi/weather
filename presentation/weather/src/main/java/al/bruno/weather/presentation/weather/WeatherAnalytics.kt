@@ -11,6 +11,7 @@ sealed class WeatherAnalyticsEvent(override val name: String) : Event {
 
     data object CitySearched : WeatherAnalyticsEvent("city_searched")
     data object RecentSearchOpened : WeatherAnalyticsEvent("recent_search_opened")
+    data object CitySuggestionOpened : WeatherAnalyticsEvent("city_suggestion_opened")
     data object RecentSearchDeleted : WeatherAnalyticsEvent("recent_search_deleted")
     data object RetryTapped : WeatherAnalyticsEvent("retry_tapped")
     data object LocationUnavailable : WeatherAnalyticsEvent("location_unavailable")

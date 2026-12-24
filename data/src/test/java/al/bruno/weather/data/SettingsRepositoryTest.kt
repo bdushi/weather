@@ -1,5 +1,7 @@
 package al.bruno.weather.data
 
+import al.bruno.domain.weather.model.Coordinates
+import al.bruno.domain.weather.model.DefaultCity
 import al.bruno.weather.data.repository.SettingsRepositoryImpl
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.flow.first
@@ -50,8 +52,12 @@ class SettingsRepositoryTest {
         val repository = SettingsRepositoryImpl(dataStore)
         assertEquals(null, repository.getDefaultCity())
 
-        repository.setDefaultCity("Tirana")
-        assertEquals("Tirana", SettingsRepositoryImpl(dataStore).getDefaultCity())
+        val newYork = DefaultCity("Nueva York", Coordinates(lon = -74.0, lat = 40.71))
+        repository.setDefaultCity(newYork)
+        assertEquals(newYork, SettingsRepositoryImpl(dataStore).getDefaultCity())
+
+        repository.setDefaultCity(DefaultCity("Tirana"))
+        assertEquals(DefaultCity("Tirana"), SettingsRepositoryImpl(dataStore).getDefaultCity())
 
         repository.setDefaultCity(null)
         assertEquals(null, repository.getDefaultCity())

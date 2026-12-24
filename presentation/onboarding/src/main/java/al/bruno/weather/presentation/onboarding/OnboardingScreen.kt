@@ -104,11 +104,14 @@ private fun Onboarding(
     )
 }
 
-/** Stateless onboarding, so it can be previewed. */
+/**
+ * Stateless onboarding, so it can be previewed.
+ *
+ * @param locationAnswered The permission question was answered, either way: moves on to the city.
+ */
 @Composable
 internal fun OnboardingUIScreen(
     hasLocationPermission: Boolean,
-    /** The permission question was answered, either way: moves on to the city. */
     locationAnswered: Boolean,
     cityState: CityUIState,
     onCityEvent: (CityUIEvent) -> Unit,

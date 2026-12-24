@@ -1,12 +1,12 @@
 package al.bruno.weather.data
 
-import al.bruno.domain.weather.model.Coord
+import al.bruno.domain.weather.model.Coordinates
 import al.bruno.domain.weather.model.Result
 import al.bruno.domain.weather.model.Weather
 import al.bruno.weather.data.network.WeatherNetworkDataSource
 import al.bruno.weather.data.network.model.CloudsResponse
 import al.bruno.weather.data.network.model.ConditionResponse
-import al.bruno.weather.data.network.model.CoordResponse
+import al.bruno.weather.data.network.model.CoordinatesResponse
 import al.bruno.weather.data.network.model.MainResponse
 import al.bruno.weather.data.network.model.SysResponse
 import al.bruno.weather.data.network.model.WeatherResponse
@@ -55,7 +55,7 @@ class WeatherRepositoryTest {
 }
 
 val weatherResponse = WeatherResponse(
-    coord = CoordResponse(
+    coordinates = CoordinatesResponse(
         lon = 19.8905,
         lat = 40.0163
     ),

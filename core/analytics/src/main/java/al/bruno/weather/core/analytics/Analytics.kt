@@ -3,15 +3,19 @@ package al.bruno.weather.core.analytics
 import al.bruno.weather.core.logging.Logging
 import java.util.concurrent.ConcurrentHashMap
 
-/** Entry point for sending analytics. Create one with [buildAnalytics]. */
+/**
+ * Entry point for sending analytics. Create one with [buildAnalytics].
+ *
+ * - [initialize]: Initializes every service. Call once, at app start.
+ * - [logEvent]: Resolves [event] for each matching service and sends it. Never throws.
+ * - [setProperties]: Values for `require`/`optional` properties that never change (app version, build type...).
+ *   Existing keys are replaced.
+ */
 interface Analytics {
-    /** Initializes every service. Call once, at app start. */
     fun initialize()
 
-    /** Resolves [event] for each matching service and sends it. Never throws. */
     fun logEvent(event: Event)
 
-    /** Values for `require`/`optional` properties that never change (app version, build type...). Existing keys are replaced. */
     fun setProperties(properties: Map<String, String>)
 
     fun setUserProperty(name: String, value: String, sendTo: SendTo = SendTo.Default)
@@ -60,9 +64,19 @@ fun Analytics.logEvents(vararg events: Event) = events.forEach(::logEvent)
  */
 fun buildAnalytics(block: AnalyticsBuilder.() -> Unit): Analytics = AnalyticsBuilder().apply(block).build()
 
+/**
+ * Sets up [Analytics], see [buildAnalytics].
+ *
+ * - [service]: Installs a service. Any number can be installed. One with `isDefault` gets everything that
+ *   doesn't choose its services with [SendTo]. Without any default service, all of them do.
+ * - [logEvents]: Logs every sent event at DEBUG through [logging].
+ * - [history]: Records every event (sent or failed) into [history].
+ * - [redaction]: Whether services should strip personal data. Evaluated on every event; defaults to always.
+ *
+ * @property logging Used for the library's own error messages and for [logEvents].
+ */
 @AnalyticsDsl
 class AnalyticsBuilder internal constructor() {
-    /** Used for the library's own error messages and for [logEvents]. */
     var logging: Logging = Logging.NONE
 
     private val services = mutableListOf<AnalyticsService>()
@@ -71,12 +85,6 @@ class AnalyticsBuilder internal constructor() {
     private val interceptors = mutableListOf<() -> EventInterceptor>()
     private var redactionEnabled: () -> Boolean = { true }
 
-    /**
-     * Installs a service. Any number can be installed.
-     *
-     * @param isDefault gets everything that doesn't choose its services with [SendTo]. Without any
-     * default service, all of them do.
-     */
     fun service(service: AnalyticsService, isDefault: Boolean = false) {
         services += service
         if (isDefault) defaults += service.id
@@ -94,17 +102,14 @@ class AnalyticsBuilder internal constructor() {
         interceptors += { interceptor }
     }
 
-    /** Logs every sent event at DEBUG through [logging]. */
     fun logEvents() {
         interceptors += { LoggingInterceptor(logging) }
     }
 
-    /** Records every event (sent or failed) into [history]. */
     fun history(history: AnalyticsHistory) {
         intercept(HistoryInterceptor(history))
     }
 
-    /** Whether services should strip personal data. Evaluated on every event; defaults to always. */
     fun redaction(enabled: () -> Boolean) {
         redactionEnabled = enabled
     }
@@ -123,6 +128,11 @@ class AnalyticsBuilder internal constructor() {
     }
 }
 
+/**
+ * Sends each event to its services.
+ *
+ * - [provide]: Asks the provider that declares the property; drops keys it didn't declare.
+ */
 internal class DefaultAnalytics(
     private val services: List<AnalyticsService>,
     private val defaults: Set<ServiceId>,
@@ -195,7 +205,6 @@ internal class DefaultAnalytics(
         }
     }
 
-    /** Asks the provider that declares [propertyName]; drops keys it didn't declare. */
     private fun provide(propertyName: String): Map<String, String> {
         val provider = providerByProperty[propertyName] ?: return emptyMap()
         val values = provider.provide()

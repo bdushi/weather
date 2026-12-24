@@ -1,9 +1,13 @@
 package al.bruno.weather.data.repository
 
+import al.bruno.domain.weather.model.Coordinates
+import al.bruno.domain.weather.model.DefaultCity
 import al.bruno.domain.weather.repository.SettingsRepository
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.doublePreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import kotlinx.coroutines.flow.Flow
@@ -27,17 +31,34 @@ class SettingsRepositoryImpl(private val dataStore: DataStore<Preferences>) : Se
         dataStore.edit { it[ONBOARDING_DONE] = true }
     }
 
-    override val defaultCity: Flow<String?> =
-        dataStore.data.map { it[DEFAULT_CITY] }.distinctUntilChanged()
+    override val defaultCity: Flow<DefaultCity?> =
+        dataStore.data.map { it.defaultCity() }.distinctUntilChanged()
 
-    override suspend fun getDefaultCity(): String? = dataStore.fetchCurrentData()[DEFAULT_CITY]
+    override suspend fun getDefaultCity(): DefaultCity? = dataStore.fetchCurrentData().defaultCity()
 
-    override suspend fun setDefaultCity(city: String?) {
-        dataStore.edit { if (city == null) it.remove(DEFAULT_CITY) else it[DEFAULT_CITY] = city }
+    override suspend fun setDefaultCity(city: DefaultCity?) {
+        dataStore.edit {
+            it.putOrRemove(DEFAULT_CITY, city?.name)
+            it.putOrRemove(DEFAULT_CITY_LAT, city?.coordinates?.lat)
+            it.putOrRemove(DEFAULT_CITY_LON, city?.coordinates?.lon)
+        }
+    }
+
+    private fun Preferences.defaultCity(): DefaultCity? {
+        val name = this[DEFAULT_CITY] ?: return null
+        val lat = this[DEFAULT_CITY_LAT]
+        val lon = this[DEFAULT_CITY_LON]
+        return DefaultCity(name, if (lat != null && lon != null) Coordinates(lon = lon, lat = lat) else null)
+    }
+
+    private fun <T> MutablePreferences.putOrRemove(key: Preferences.Key<T>, value: T?) {
+        if (value == null) remove(key) else this[key] = value
     }
 
     private companion object {
         val DEFAULT_CITY = stringPreferencesKey("default_city")
+        val DEFAULT_CITY_LAT = doublePreferencesKey("default_city_lat")
+        val DEFAULT_CITY_LON = doublePreferencesKey("default_city_lon")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
         val LARGE_TEMPERATURE = booleanPreferencesKey("large_temperature")
     }

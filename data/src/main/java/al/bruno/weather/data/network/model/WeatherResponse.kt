@@ -8,7 +8,7 @@ import java.time.LocalDateTime
 @Serializable
 data class WeatherResponse(
     @SerialName("coord")
-    val coord: CoordResponse,
+    val coordinates: CoordinatesResponse,
 
     @SerialName("weather")
     val weather: List<ConditionResponse>,

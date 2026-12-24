@@ -2,6 +2,8 @@ package al.bruno.weather.presentation.weather
 
 import al.bruno.weather.core.viewmodel.Next
 import al.bruno.weather.presentation.model.CacheSearchUiModel
+import al.bruno.weather.presentation.model.CitySuggestionUiModel
+import al.bruno.weather.presentation.model.CoordinatesUiModel
 import al.bruno.weather.presentation.model.ForecastUiModel
 import al.bruno.weather.presentation.model.LoadState
 import al.bruno.weather.presentation.model.WeatherUiModel
@@ -10,7 +12,11 @@ import al.bruno.weather.presentation.weather.preview.PreviewData
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Plain JUnit: the reducer is pure, so no coroutines, Koin or fake use cases. Always assert the whole Next. */
+/**
+ * Plain JUnit: the reducer is pure, so no coroutines, Koin or fake use cases. Always assert the whole Next.
+ *
+ * - [next]: Typed Next, so assertEquals can infer the type arguments.
+ */
 class WeatherReducerTest {
 
     private val weather = mockk<WeatherUiModel>()
@@ -22,7 +28,6 @@ class WeatherReducerTest {
 
     private fun reduce(state: WeatherUIState, event: WeatherUIEvent) = WeatherReducer.reduce(state, event)
 
-    /** Typed Next, so assertEquals can infer the type arguments. */
     private fun next(
         state: WeatherUIState,
         effects: List<WeatherUIEffect> = emptyList(),
@@ -188,7 +193,7 @@ class WeatherReducerTest {
                 state = WeatherUIState(query = "Rome", loadState = LoadState.Loading, requestId = 1, target = WeatherTarget.City("Rome")),
                 commands = listOf(WeatherCommand.Track(WeatherAnalyticsEvent.RecentSearchOpened), WeatherCommand.FetchWeather(1, WeatherTarget.City("Rome"))),
             ),
-            reduce(WeatherUIState(), WeatherUIEvent.OnSelectedItems("Rome")),
+            reduce(WeatherUIState(), WeatherUIEvent.OnSelectedItems(rome)),
         )
     }
 
@@ -238,6 +243,91 @@ class WeatherReducerTest {
             ),
             reduce(failed, WeatherUIEvent.OnRetry),
         )
+    }
+
+    // ---- suggestions ----
+
+    private val ontario = CoordinatesUiModel(lon = -81.23, lat = 42.98)
+    private val london = CitySuggestionUiModel("London", "Ontario, Canada", ontario)
+    private val londrina = CitySuggestionUiModel("Londrina", "Paraná, Brazil", CoordinatesUiModel(lon = -51.16, lat = -23.31))
+    private val londonPlace = WeatherTarget.Place("London", "Ontario, Canada", lat = 42.98, lon = -81.23)
+
+    @Test
+    fun `typing asks for suggestions from the third letter, and keeps the old ones until then`() {
+        val two = reduce(WeatherUIState(), WeatherUIEvent.OnSearchTextChanged(" Lo"))
+        assertEquals(next(WeatherUIState(searchText = "Lo")), two)
+
+        val shown = WeatherUIState(searchText = "Lon", suggestions = listOf(london))
+        assertEquals(
+            next(shown.copy(searchText = "Lond", isLoadingSuggestions = true), commands = listOf(WeatherCommand.FetchSuggestions("Lond"))),
+            reduce(shown, WeatherUIEvent.OnSearchTextChanged("Lond")),
+        )
+        assertEquals(next(shown), reduce(shown, WeatherUIEvent.OnSearchTextChanged("Lon ")))
+        assertEquals(next(WeatherUIState(searchText = "Lo")), reduce(shown.copy(isLoadingSuggestions = true), WeatherUIEvent.OnSearchTextChanged("Lo")))
+    }
+
+    @Test
+    fun `only suggestions for the current text are shown`() {
+        val state = WeatherUIState(searchText = "Lond", isLoadingSuggestions = true)
+        assertEquals(
+            next(WeatherUIState(searchText = "Lond", suggestions = listOf(london))),
+            reduce(state, WeatherUIEvent.SuggestionsLoaded("Lond", listOf(london))),
+        )
+        assertEquals(next(state), reduce(state, WeatherUIEvent.SuggestionsLoaded("Lon", listOf(londrina))))
+    }
+
+    @Test
+    fun `closing the search or searching drops the suggestions`() {
+        val state = WeatherUIState(searchText = "Lond", suggestions = listOf(london), isLoadingSuggestions = true)
+        assertEquals(next(WeatherUIState()), reduce(state, WeatherUIEvent.OnSearchDismissed))
+
+        val searching = reduce(state, WeatherUIEvent.Search("Lond")).state
+        assertEquals(emptyList<CitySuggestionUiModel>(), searching.suggestions)
+        assertEquals(next(searching), reduce(searching, WeatherUIEvent.SuggestionsLoaded("Lond", listOf(london))))
+    }
+
+    @Test
+    fun `a suggestion is fetched, named and saved as the exact place`() {
+        val selected = reduce(
+            WeatherUIState(searchText = "Lond", suggestions = listOf(london)),
+            WeatherUIEvent.OnSuggestionSelected(london),
+        )
+        assertEquals(
+            next(
+                state = WeatherUIState(query = "London", requestId = 1, pendingSave = "London", target = londonPlace),
+                commands = listOf(WeatherCommand.Track(WeatherAnalyticsEvent.CitySuggestionOpened), WeatherCommand.FetchWeather(1, londonPlace)),
+            ),
+            selected,
+        )
+
+        val loaded = reduce(selected.state, WeatherUIEvent.WeatherLoaded(1, "Tirana", PreviewData.weather, forecast))
+        assertEquals("London", loaded.state.query)
+        assertEquals("London", loaded.state.weatherUiModel?.name)
+        assertEquals(listOf(loadedCity, WeatherCommand.SaveQuery("London", londonPlace)), loaded.commands)
+    }
+
+    @Test
+    fun `a default city with a known place is fetched from there`() {
+        val event = WeatherUIEvent.DefaultCityResolved(requestId = 1, city = "London", coordinates = ontario)
+        assertEquals(londonPlace.copy(region = ""), reduce(WeatherUIState(requestId = 1), event).state.target)
+    }
+
+    @Test
+    fun `an earlier search with a known place is fetched from there`() {
+        val saved = CacheSearchUiModel(id = 3, query = "London", region = "Ontario, Canada", coordinates = ontario)
+        assertEquals(londonPlace, reduce(WeatherUIState(), WeatherUIEvent.OnSelectedItems(saved)).state.target)
+    }
+
+    @Test
+    fun `suggestions are shown with the matching earlier searches, and none twice`() {
+        val saved = CacheSearchUiModel(id = 3, query = "London", region = "Ontario, Canada", coordinates = ontario)
+        val typing = WeatherUIState(searchText = "lon", cacheSearch = listOf(paris, saved))
+        assertEquals(listOf(paris, saved), typing.shownSearches)
+        assertEquals(listOf(saved), typing.copy(isLoadingSuggestions = true).shownSearches)
+
+        val suggested = typing.copy(suggestions = listOf(london, londrina))
+        assertEquals(listOf(saved), suggested.shownSearches)
+        assertEquals(listOf(londrina), suggested.shownSuggestions)
     }
 
     // ---- language ----

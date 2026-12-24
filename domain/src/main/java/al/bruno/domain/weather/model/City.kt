@@ -5,7 +5,7 @@ import java.time.LocalDateTime
 data class City(
     val id: Int,
     val name: String,
-    val coord: Coord,
+    val coordinates: Coordinates,
     val country: String,
     val population: Int,
     val timezone: Int,

@@ -60,6 +60,7 @@ dependencies {
     implementation(libs.io.ktor.client.cio)
     implementation(libs.io.ktor.client.auth)
     implementation(libs.io.ktor.client.content.negotiation)
+    implementation(libs.io.ktor.client.encoding)
     implementation(libs.io.ktor.client.logging)
     implementation(libs.io.ktor.client.serialization)
 

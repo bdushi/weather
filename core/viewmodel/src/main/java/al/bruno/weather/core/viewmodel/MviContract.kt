@@ -43,15 +43,19 @@ fun interface Reducer<S : UIState, Ev : UIEvent, Eff : UIEffect, Cmd> {
 /** An effect waiting to be handled by the UI. [id] is unique per ViewModel. */
 data class Pending<out Eff : UIEffect>(val id: Long, val effect: Eff)
 
-/** What the UI depends on, so previews and UI tests can pass a fake. */
+/**
+ * What the UI depends on, so previews and UI tests can pass a fake.
+ *
+ * - [effectHandled]: Call only after the effect's work is done (e.g. the snackbar was dismissed).
+ *
+ * @property effects Effects not yet handled, oldest first.
+ */
 interface MviHost<S : UIState, Ev : UIEvent, Eff : UIEffect> {
     val state: StateFlow<S>
 
-    /** Effects not yet handled, oldest first. */
     val effects: StateFlow<List<Pending<Eff>>>
 
     fun sendEvent(event: Ev)
 
-    /** Call only after the effect's work is done (e.g. the snackbar was dismissed). */
     fun effectHandled(id: Long)
 }

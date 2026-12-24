@@ -1,6 +1,6 @@
 package al.bruno.weather.presentation.model
 
-data class CoordUiModel(
+data class CoordinatesUiModel(
     val lon: Double,
     val lat: Double
 )

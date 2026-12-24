@@ -26,7 +26,11 @@ import org.koin.android.ext.android.inject
 
 internal enum class Screen(val analyticsName: String) { WEATHER("weather"), SETTINGS("settings"), CITY("choose_city") }
 
-/** An [AppCompatActivity] for the app language, which AppCompat applies before Android 13. */
+/**
+ * An [AppCompatActivity] for the app language, which AppCompat applies before Android 13.
+ *
+ * - [drawEdgeToEdge]: Draws behind the system bars, whose icons are dark in light mode and light in dark mode.
+ */
 class MainActivity : AppCompatActivity() {
 
     private val analytics: Analytics by inject()
@@ -67,7 +71,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Draws behind the system bars, whose icons are dark in light mode and light in dark mode. */
     private fun drawEdgeToEdge() {
         WindowCompat.enableEdgeToEdge(window)
         val nightMode = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK

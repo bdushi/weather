@@ -1,9 +1,14 @@
 package al.bruno.weather.presentation.settings.city
 
+import al.bruno.domain.weather.usecase.GetCitySuggestionsUseCase
 import al.bruno.weather.core.viewmodel.Next
 import al.bruno.weather.core.viewmodel.Reducer
 
-/** The city selection's complete behavior. Pure: no I/O, no coroutines. */
+/**
+ * The city selection's complete behavior. Pure: no I/O, no coroutines.
+ *
+ * An unchanged city is not saved again: looking it up by its name could find another place.
+ */
 internal object CityReducer : Reducer<CityUIState, CityUIEvent, CityUIEffect, CityCommand> {
 
     override fun reduce(state: CityUIState, event: CityUIEvent): Next<CityUIState, CityUIEffect, CityCommand> =
@@ -22,10 +27,19 @@ internal object CityReducer : Reducer<CityUIState, CityUIEvent, CityUIEffect, Ci
                 commands = listOf(CityCommand.Track(CityAnalyticsEvent.LocationDenied)),
             )
 
-            is CityUIEvent.OnTextChange -> Next(state.withCity(event.text))
+            is CityUIEvent.OnTextChange -> {
+                val typed = state.withCity(event.text).copy(suggestedCity = state.suggestedCity)
+                if (event.text.trim().length < GetCitySuggestionsUseCase.MIN_TEXT_LENGTH) Next(typed.copy(suggestedCity = null))
+                else Next(typed, commands = listOf(CityCommand.SuggestCities(event.text)))
+            }
+
+            is CityUIEvent.CitiesSuggested ->
+                if (state.useLocation || state.text != event.text) Next(state)
+                else Next(state.copy(suggestedCity = event.cities.firstOrNull { it.name.restAfter(event.text) != null }))
+
             is CityUIEvent.OnCityPicked -> Next(state.withCity(event.city))
             CityUIEvent.OnUseLocation -> {
-                val next = state.copy(text = "", useLocation = true, locationDenied = false, check = CityCheck.NONE)
+                val next = state.withLocation()
                 // Not found before: try again
                 if (state.hasLocationPermission && state.detectedCity == null && !state.detecting)
                     Next(next.copy(detecting = true), commands = listOf(CityCommand.DetectCity))
@@ -34,10 +48,16 @@ internal object CityReducer : Reducer<CityUIState, CityUIEvent, CityUIEffect, Ci
 
             CityUIEvent.OnSave -> {
                 val city = state.text.trim()
+                val offered = state.offeredCity
                 when {
                     state.check == CityCheck.CHECKING -> Next(state)
                     !state.hasChoice -> Next(state)
                     state.useLocation -> Next(state, commands = listOf(CityCommand.SaveCity(null)))
+                    city == state.savedCity -> Next(state, effects = listOf(CityUIEffect.Saved))
+                    offered != null -> Next(
+                        state.withCity(offered.name),
+                        commands = listOf(CityCommand.SaveCity(offered.name, offered.coordinates)),
+                    )
                     SuggestedCities.any { it.equals(city, ignoreCase = true) } ->
                         Next(state, commands = listOf(CityCommand.SaveCity(city)))
                     // A misspelled default city would show an error on every start
@@ -49,7 +69,7 @@ internal object CityReducer : Reducer<CityUIState, CityUIEvent, CityUIEffect, Ci
             }
 
             CityUIEvent.OnDismiss -> Next(
-                state.copy(text = "", useLocation = true, locationDenied = false, check = CityCheck.NONE),
+                state.withLocation(),
                 commands = listOf(CityCommand.LoadSavedCity),
             )
 
@@ -87,5 +107,7 @@ internal object CityReducer : Reducer<CityUIState, CityUIEvent, CityUIEffect, Ci
         }
 
     private fun CityUIState.withCity(city: String) =
-        copy(text = city, useLocation = false, locationDenied = false, check = CityCheck.NONE)
+        copy(text = city, useLocation = false, locationDenied = false, check = CityCheck.NONE, suggestedCity = null)
+
+    private fun CityUIState.withLocation() = withCity("").copy(useLocation = true)
 }

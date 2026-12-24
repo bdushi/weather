@@ -10,6 +10,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.koin.core.annotation.KoinViewModel
 
+/**
+ * The language chosen for the app.
+ *
+ * - [refresh]: The language can also be changed in the phone's settings.
+ *
+ * @property selected Null follows the phone's language.
+ */
 @KoinViewModel
 class LanguageViewModel(
     private val languageProvider: LanguageProvider,
@@ -18,10 +25,8 @@ class LanguageViewModel(
 
     private val _selected = MutableStateFlow(languageProvider.selected())
 
-    /** Null follows the phone's language. */
     val selected: StateFlow<AppLanguage?> = _selected.asStateFlow()
 
-    /** The language can also be changed in the phone's settings. */
     fun refresh() {
         _selected.value = languageProvider.selected()
     }

@@ -13,7 +13,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 
-/** Decides whether to show the onboarding: only until it has been finished once. */
+/**
+ * Decides whether to show the onboarding: only until it has been finished once.
+ *
+ * @property showOnboarding Null until the saved value has been read.
+ */
 @KoinViewModel
 class OnboardingViewModel(
     private val isOnboardingDoneUseCase: IsOnboardingDoneUseCase,
@@ -23,7 +27,6 @@ class OnboardingViewModel(
 
     private val _showOnboarding = MutableStateFlow<Boolean?>(null)
 
-    /** Null until the saved value has been read. */
     val showOnboarding: StateFlow<Boolean?> = _showOnboarding.asStateFlow()
 
     init {

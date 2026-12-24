@@ -3,8 +3,11 @@ package al.bruno.weather.data.di
 import al.bruno.weather.data.BuildConfig
 import al.bruno.weather.data.serialization.LocalDateTimeSerialization
 import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.cio.CIO
+import io.ktor.client.engine.cio.CIOEngineConfig
 import io.ktor.client.engine.cio.endpoint
+import io.ktor.client.plugins.compression.ContentEncoding
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.logging.ANDROID
@@ -21,12 +24,29 @@ import org.koin.core.annotation.Module
 import org.koin.core.annotation.Single
 import java.time.LocalDateTime
 
+/**
+ * One client for each service, chosen with [OpenWeather] or [OpenMeteo].
+ *
+ * - [openWeatherClient]: Weather and forecast.
+ * - [openMeteoClient]: City suggestions. Gives up soon, as they are only useful while typing.
+ * - [httpClient]: What the clients have in common.
+ */
 @Module
 @ComponentScan
 @Configuration
 class NetworkModule {
     @Single(createdAtStart = false)
-    fun networkModule(): HttpClient =
+    @OpenWeather
+    fun openWeatherClient(): HttpClient = httpClient(host = "api.openweathermap.org")
+
+    @Single(createdAtStart = false)
+    @OpenMeteo
+    fun openMeteoClient(): HttpClient = httpClient(host = "geocoding-api.open-meteo.com") {
+        install(ContentEncoding) { gzip() }
+        giveUpSoon(timeoutMillis = 3_000)
+    }
+
+    private fun httpClient(host: String, configure: HttpClientConfig<CIOEngineConfig>.() -> Unit = {}): HttpClient =
         HttpClient(CIO) {
             expectSuccess = true
             engine {
@@ -38,7 +58,7 @@ class NetworkModule {
             defaultRequest {
                 url {
                     protocol = URLProtocol.HTTPS
-                    host = "api.openweathermap.org"
+                    this.host = host
                 }
             }
             install(Logging) {
@@ -56,5 +76,6 @@ class NetworkModule {
                     }
                 })
             }
+            configure()
         }
 }

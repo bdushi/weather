@@ -5,7 +5,7 @@ import java.time.LocalDateTime
 data class CityUiModel(
     val id: Int,
     val name: String,
-    val coord: CoordUiModel,
+    val coordinates: CoordinatesUiModel,
     val country: String,
     val population: Int,
     val timezone: Int,

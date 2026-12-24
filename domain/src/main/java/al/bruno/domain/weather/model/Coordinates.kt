@@ -1,6 +1,6 @@
 package al.bruno.domain.weather.model
 
-data class Coord(
+data class Coordinates(
     val lon: Double,
     val lat: Double
 )

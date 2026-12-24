@@ -13,6 +13,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+/** In [RunningViewModel], every command runs until it is cancelled. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MviViewModelTest {
 
@@ -162,7 +163,6 @@ class MviViewModelTest {
         data class Save(val id: Int) : RunCmd
     }
 
-    /** Every command runs until it is cancelled. */
     private class RunningViewModel : MviViewModel<RunState, RunEvent, Toast, RunCmd>(
         initialState = RunState,
         reducer = { state, event -> Next(state, commands = listOf((event as RunEvent.Run).command)) },
