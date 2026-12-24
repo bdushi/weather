@@ -21,6 +21,8 @@ annotation class LoggingDsl
  * private val log = logging.logger("Weather")
  * log.d { "Loaded $city" }   // the message is only built when DEBUG is enabled
  * ```
+ *
+ * - [NONE]: Logs nothing. Handy default for tests and previews.
  */
 class Logging internal constructor(
     val minLevel: LogLevel,
@@ -35,7 +37,6 @@ class Logging internal constructor(
     }
 
     companion object {
-        /** Logs nothing. Handy default for tests and previews. */
         val NONE: Logging = Logging(LogLevel.ERROR, emptyList())
     }
 }

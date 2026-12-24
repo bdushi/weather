@@ -18,24 +18,34 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 
-/** Text field and one-tap choices for the default city. Used by the onboarding and the settings. */
+/**
+ * Text field and one-tap choices for the default city. The rest of a suggested city is shown in gray while typing. Used by the onboarding and the settings.
+ *
+ * @param onAskLocation "My location" was picked without the permission for it.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun CitySelection(
     state: CityUIState,
     onEvent: (CityUIEvent) -> Unit,
-    /** "My location" was picked without the permission for it. */
     onAskLocation: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -50,7 +60,10 @@ fun CitySelection(
     Column(modifier = modifier.fillMaxWidth()) {
         BasicTextField(
             state = field,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
+            modifier = Modifier.fillMaxWidth().semantics {
+                contentDescription = label
+                if (state.hint.isNotEmpty()) stateDescription = state.offeredCity?.name.orEmpty()
+            },
             textStyle = style.copy(color = ink),
             lineLimits = TextFieldLineLimits.SingleLine,
             keyboardOptions = KeyboardOptions(
@@ -71,6 +84,7 @@ fun CitySelection(
                             maxLines = 1,
                         )
                     }
+                    CityHint(typed = field.text.toString(), state = state, style = style)
                     innerField()
                 }
             },
@@ -115,4 +129,21 @@ fun CitySelection(
             }
         }
     }
+}
+
+/** Drawn behind the text field: [typed] only takes up its space, so that the hint starts right after it. */
+@Composable
+private fun CityHint(typed: String, state: CityUIState, style: TextStyle) {
+    if (state.hint.isEmpty() || typed != state.text) return
+    Text(
+        text = buildAnnotatedString {
+            withStyle(SpanStyle(color = Color.Transparent)) { append(typed) }
+            append(state.hint)
+        },
+        style = style,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier.clearAndSetSemantics {},
+    )
 }

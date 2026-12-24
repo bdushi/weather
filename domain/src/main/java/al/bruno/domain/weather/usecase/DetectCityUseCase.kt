@@ -10,8 +10,8 @@ class DetectCityUseCase(
     private val weatherRepository: WeatherRepository,
 ) {
     suspend operator fun invoke(): String? {
-        val coord = locationProvider.currentLocation() ?: return null
-        val weather = weatherRepository.weather(mapOf("lat" to coord.lat.toString(), "lon" to coord.lon.toString()))
+        val coordinates = locationProvider.currentLocation() ?: return null
+        val weather = weatherRepository.weather(mapOf("lat" to coordinates.lat.toString(), "lon" to coordinates.lon.toString()))
         return (weather as? Result.Success)?.data?.name?.takeIf { it.isNotBlank() }
     }
 }

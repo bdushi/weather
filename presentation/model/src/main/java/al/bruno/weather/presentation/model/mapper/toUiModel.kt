@@ -1,20 +1,22 @@
 package al.bruno.weather.presentation.model.mapper
 
 import al.bruno.domain.weather.model.CacheSearch
+import al.bruno.domain.weather.model.CitySuggestion
 import al.bruno.domain.weather.model.City
 import al.bruno.domain.weather.model.Clouds
 import al.bruno.domain.weather.model.Condition
-import al.bruno.domain.weather.model.Coord
+import al.bruno.domain.weather.model.Coordinates
 import al.bruno.domain.weather.model.Forecast
 import al.bruno.domain.weather.model.ForecastWeather
 import al.bruno.domain.weather.model.Main
 import al.bruno.domain.weather.model.Weather
 import al.bruno.domain.weather.model.Wind
 import al.bruno.weather.presentation.model.CacheSearchUiModel
+import al.bruno.weather.presentation.model.CitySuggestionUiModel
 import al.bruno.weather.presentation.model.CityUiModel
 import al.bruno.weather.presentation.model.CloudsUiModel
 import al.bruno.weather.presentation.model.ConditionUiModel
-import al.bruno.weather.presentation.model.CoordUiModel
+import al.bruno.weather.presentation.model.CoordinatesUiModel
 import al.bruno.weather.presentation.model.ForecastUiModel
 import al.bruno.weather.presentation.model.ForecastWeatherUiModel
 import al.bruno.weather.presentation.model.MainUiModel
@@ -23,7 +25,7 @@ import al.bruno.weather.presentation.model.WeatherUiModel
 import al.bruno.weather.presentation.model.WindUiModel
 
 
-fun Coord.toCoordUiModel() = CoordUiModel(
+fun Coordinates.toCoordinatesUiModel() = CoordinatesUiModel(
     lon = lon,
     lat = lat
 )
@@ -58,7 +60,7 @@ fun Wind.toWindUiModel() = WindUiModel(
 
 fun Weather.toWeatherUiModel() = WeatherUiModel(
     id = id,
-    coord = coord.toCoordUiModel(),
+    coordinates = coordinates.toCoordinatesUiModel(),
     weather = weather.map { it.toWeatherConditionUiModel() },
     base = base,
     main = main.toMainUiModel(),
@@ -92,7 +94,7 @@ fun ForecastWeather.toForecastWeatherUiModel() = ForecastWeatherUiModel(
 fun City.toCityUiModel() = CityUiModel(
     id = id,
     name = name,
-    coord = coord.toCoordUiModel(),
+    coordinates = coordinates.toCoordinatesUiModel(),
     country = country,
     population = population,
     timezone = timezone,
@@ -108,7 +110,11 @@ fun Forecast.toForecastUiModel() = ForecastUiModel(
     city = city.toCityUiModel()
 )
 
-fun CacheSearch.toCacheSearchUiModel() = CacheSearchUiModel(id = id, query = query)
+fun CacheSearch.toCacheSearchUiModel() =
+    CacheSearchUiModel(id = id, query = query, region = region, coordinates = coordinates?.toCoordinatesUiModel())
+
+fun CitySuggestion.toCitySuggestionUiModel() =
+    CitySuggestionUiModel(name = name, region = region, coordinates = coordinates.toCoordinatesUiModel())
 
 fun List<CacheSearch>.toCacheSearchUiModelList() = map {
     it.toCacheSearchUiModel()

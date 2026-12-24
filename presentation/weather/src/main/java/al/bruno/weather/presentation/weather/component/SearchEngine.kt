@@ -2,6 +2,8 @@ package al.bruno.weather.presentation.weather.component
 
 import al.bruno.presentation.ui.R
 import al.bruno.weather.presentation.model.CacheSearchUiModel
+import al.bruno.weather.presentation.model.CitySuggestionUiModel
+import al.bruno.weather.presentation.ui.breathingBlur
 import al.bruno.weather.presentation.ui.glass
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import al.bruno.weather.presentation.weather.R as WeatherR
@@ -34,7 +36,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -50,21 +55,31 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 
-/** Full-screen search on glass, with the saved searches below the field. Shown only while searching. */
+/**
+ * Full-screen search on glass, with the saved searches and the suggestions below the field. Shown only while searching.
+ *
+ * @param isLoadingSuggestions Shimmers the old [suggestions], or placeholders if there are none.
+ * @param onDismiss Closed without searching: back arrow or system back.
+ * @param query Only the user changes it: weather that loads meanwhile must not.
+ * @param notFoundCity The last search, if it found nothing.
+ */
 @Composable
 internal fun SearchEngine(
     itemsList: List<CacheSearchUiModel>,
+    suggestions: List<CitySuggestionUiModel>,
+    isLoadingSuggestions: Boolean,
+    onTextChange: (String) -> Unit,
+    onSuggestionClick: (CitySuggestionUiModel) -> Unit,
     onSearch: (String) -> Unit,
-    /** Closed without searching: back arrow or system back. */
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Only the user changes it: weather that loads meanwhile must not. */
     query: TextFieldState = rememberTextFieldState(),
-    /** The last search, if it found nothing. */
     notFoundCity: String? = null,
     itemContent: @Composable (CacheSearchUiModel) -> Unit,
 ) {
     BackHandler(onBack = onDismiss)
+    val currentOnTextChange by rememberUpdatedState(onTextChange)
+    LaunchedEffect(query) { snapshotFlow { query.text.toString() }.collect { currentOnTextChange(it) } }
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -77,9 +92,18 @@ internal fun SearchEngine(
         if (notFoundCity != null && query.text.trim() == notFoundCity) CityNotFound()
         LazyColumn(modifier = Modifier.weight(1f).imePadding()) {
             items(itemsList) { itemContent(it) }
+            items(suggestions) {
+                val shimmer = if (isLoadingSuggestions) Modifier.breathingBlur(radius = 6.dp) else Modifier
+                SuggestionItem(it, onSuggestionClick, shimmer)
+            }
+            if (isLoadingSuggestions && suggestions.isEmpty()) {
+                items(PLACEHOLDER_COUNT) { SuggestionPlaceholder(Modifier.breathingBlur(radius = 6.dp)) }
+            }
         }
     }
 }
+
+private const val PLACEHOLDER_COUNT = 3
 
 @Composable
 private fun CityNotFound() {
@@ -157,10 +181,32 @@ private fun SearchEnginePreview() {
     WeatherPreviewTheme {
         SearchEngine(
             itemsList = PreviewData.searches,
+            suggestions = emptyList(),
+            isLoadingSuggestions = false,
+            onTextChange = {},
+            onSuggestionClick = {},
             onSearch = {},
             onDismiss = {},
             query = rememberTextFieldState("Osloo"),
             notFoundCity = "Osloo",
+            itemContent = { ContactItem(contact = it, onClick = {}, onDelete = {}) },
+        )
+    }
+}
+
+@PreviewLightDark
+@Composable
+private fun SearchSuggestionsPreview() {
+    WeatherPreviewTheme {
+        SearchEngine(
+            itemsList = PreviewData.searches.take(1),
+            suggestions = PreviewData.suggestions,
+            isLoadingSuggestions = false,
+            onTextChange = {},
+            onSuggestionClick = {},
+            onSearch = {},
+            onDismiss = {},
+            query = rememberTextFieldState("Tir"),
             itemContent = { ContactItem(contact = it, onClick = {}, onDelete = {}) },
         )
     }

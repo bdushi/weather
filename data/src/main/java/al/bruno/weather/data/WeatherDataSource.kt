@@ -1,6 +1,7 @@
 package al.bruno.weather.data
 
 import al.bruno.domain.weather.language.LanguageProvider
+import al.bruno.weather.data.di.OpenWeather
 import al.bruno.weather.data.network.WeatherNetworkDataSource
 import al.bruno.weather.data.network.model.ForecastResponse
 import al.bruno.weather.data.network.model.WeatherResponse
@@ -14,7 +15,7 @@ import org.koin.core.annotation.Single
 
 @Single(createdAtStart = false, binds = [WeatherNetworkDataSource::class])
 class WeatherDataSource(
-    private val httpClient: HttpClient,
+    @OpenWeather private val httpClient: HttpClient,
     private val languageProvider: LanguageProvider,
 ) : WeatherNetworkDataSource {
     override suspend fun weather(query: Map<String, String>): WeatherResponse {

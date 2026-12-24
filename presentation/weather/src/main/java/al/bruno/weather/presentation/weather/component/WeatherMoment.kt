@@ -7,9 +7,12 @@ import al.bruno.weather.presentation.model.WeatherUiModel
 import al.bruno.weather.presentation.model.WindUiModel
 import java.util.Locale
 
-/** The weather at one point in time: now, or one step of the forecast. */
+/**
+ * The weather at one point in time: now, or one step of the forecast.
+ *
+ * @property time Local day and time, or null for now.
+ */
 internal data class WeatherMoment(
-    /** Local day and time, or null for now. */
     val time: String?,
     val condition: ConditionUiModel,
     val main: MainUiModel,

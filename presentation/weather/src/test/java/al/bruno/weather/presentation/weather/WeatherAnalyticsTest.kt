@@ -36,7 +36,8 @@ class WeatherAnalyticsTest {
     fun `taps are sent`() {
         val none = emptyMap<String, String>()
         val oslo = CacheSearchUiModel(id = 1, query = "Oslo")
-        assertEquals("recent_search_opened" to none, sent(WeatherUIState(), WeatherUIEvent.OnSelectedItems("Oslo")))
+        assertEquals("recent_search_opened" to none, sent(WeatherUIState(), WeatherUIEvent.OnSelectedItems(oslo)))
+        assertEquals("city_suggestion_opened" to none, sent(WeatherUIState(), WeatherUIEvent.OnSuggestionSelected(PreviewData.suggestions.first())))
         assertEquals("recent_search_deleted" to none, sent(WeatherUIState(), WeatherUIEvent.OnDeleteCacheSearch(oslo)))
         assertEquals("retry_tapped" to none, sent(WeatherUIState(), WeatherUIEvent.OnRetry))
         assertEquals(
@@ -49,7 +50,9 @@ class WeatherAnalyticsTest {
     fun `loaded weather says only what kind of place it is for`() {
         val city = WeatherUIState(requestId = 2, target = WeatherTarget.City("Oslo"))
         val location = WeatherUIState(requestId = 2, target = WeatherTarget.Coordinates(59.9, 10.7))
+        val suggestion = WeatherUIState(requestId = 2, target = WeatherTarget.Place("Oslo", "Norway", 59.9, 10.7))
         assertEquals("weather_loaded" to mapOf("place" to "city"), sent(city, loaded(2)))
+        assertEquals("weather_loaded" to mapOf("place" to "city"), sent(suggestion, loaded(2)))
         assertEquals("weather_loaded" to mapOf("place" to "location"), sent(location, loaded(2)))
     }
 

@@ -23,7 +23,11 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Shown instead of the weather: what is wrong, and the one thing to do about it. */
+/**
+ * Shown instead of the weather: what is wrong, and the one thing to do about it.
+ *
+ * @param symbol Takes the place of the large temperature. Not read out by screen readers.
+ */
 @Composable
 fun ErrorContentComponent(
     title: String,
@@ -31,7 +35,6 @@ fun ErrorContentComponent(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     text: String? = null,
-    /** Takes the place of the large temperature. Not read out by screen readers. */
     symbol: String = "–°",
 ) {
     Column(modifier = modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp)) {

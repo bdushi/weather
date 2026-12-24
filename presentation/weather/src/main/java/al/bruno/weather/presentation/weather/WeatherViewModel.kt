@@ -1,10 +1,12 @@
 package al.bruno.weather.presentation.weather
 
 import al.bruno.domain.weather.model.CacheSearch
+import al.bruno.domain.weather.model.Coordinates
 import al.bruno.domain.weather.model.Result
 import al.bruno.domain.weather.location.LocationProvider
 import al.bruno.domain.weather.usecase.DeleteCacheSearchUseCase
 import al.bruno.domain.weather.usecase.GetCacheSearchUseCase
+import al.bruno.domain.weather.usecase.GetCitySuggestionsUseCase
 import al.bruno.domain.weather.usecase.GetDefaultCityUseCase
 import al.bruno.domain.weather.usecase.GetForecastUseCase
 import al.bruno.domain.weather.usecase.GetWeatherUseCase
@@ -17,11 +19,14 @@ import al.bruno.weather.core.analytics.invoke
 import al.bruno.weather.core.common.orElse
 import al.bruno.weather.core.viewmodel.MviViewModel
 import al.bruno.weather.presentation.model.mapper.toCacheSearchUiModelList
+import al.bruno.weather.presentation.model.mapper.toCitySuggestionUiModel
+import al.bruno.weather.presentation.model.mapper.toCoordinatesUiModel
 import al.bruno.weather.presentation.model.mapper.toForecastUiModel
 import al.bruno.weather.presentation.model.mapper.toWeatherUiModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.drop
 import org.koin.core.annotation.KoinViewModel
@@ -29,11 +34,15 @@ import org.koin.core.annotation.KoinViewModel
 /**
  * Executor for the weather screen. Every decision lives in [WeatherReducer]; this class only turns
  * [WeatherCommand]s into use-case calls and their results into [WeatherUIEvent]s.
+ *
+ * Suggestions wait for a pause in the typing, as the next letter cancels the previous command. If they can't be
+ * loaded there are none, and the search works as usual.
  */
 @KoinViewModel
 class WeatherViewModel(
     private val getWeatherUseCase: GetWeatherUseCase,
     private val getForecastUseCase: GetForecastUseCase,
+    private val getCitySuggestionsUseCase: GetCitySuggestionsUseCase,
     private val getCacheSearchUseCase: GetCacheSearchUseCase,
     private val insertCacheSearchUseCase: InsertCacheSearchUseCase,
     private val deleteCacheSearchUseCase: DeleteCacheSearchUseCase,
@@ -87,9 +96,24 @@ class WeatherViewModel(
 
             is WeatherCommand.FetchWeather -> fetchWeather(command)
 
+            is WeatherCommand.FetchSuggestions -> {
+                delay(SUGGESTION_DELAY_MS)
+                val suggestions = orElse(emptyList()) { getCitySuggestionsUseCase(command.text) }
+                sendEvent(WeatherUIEvent.SuggestionsLoaded(command.text, suggestions.map { it.toCitySuggestionUiModel() }))
+            }
+
             is WeatherCommand.SaveQuery -> {
                 // Not critical if it fails: the search itself succeeded.
-                orElse(Unit) { insertCacheSearchUseCase(CacheSearch(id = 0, query = command.query)) }
+                orElse(Unit) {
+                    insertCacheSearchUseCase(
+                        CacheSearch(
+                            id = 0,
+                            query = command.query,
+                            region = command.place?.region.orEmpty(),
+                            coordinates = command.place?.let { Coordinates(lon = it.lon, lat = it.lat) },
+                        )
+                    )
+                }
             }
 
             is WeatherCommand.DeleteQuery -> {
@@ -107,9 +131,9 @@ class WeatherViewModel(
     private suspend fun resolveStart(requestId: Long): WeatherUIEvent {
         // Unreadable settings: use the location
         val city = orElse(null) { getDefaultCityUseCase() }
-        if (city != null) return WeatherUIEvent.DefaultCityResolved(requestId, city)
-        val coord = locationProvider.currentLocation() ?: return WeatherUIEvent.LocationUnavailable(requestId)
-        return WeatherUIEvent.LocationResolved(requestId, lat = coord.lat, lon = coord.lon)
+        if (city != null) return WeatherUIEvent.DefaultCityResolved(requestId, city.name, city.coordinates?.toCoordinatesUiModel())
+        val coordinates = locationProvider.currentLocation() ?: return WeatherUIEvent.LocationUnavailable(requestId)
+        return WeatherUIEvent.LocationResolved(requestId, lat = coordinates.lat, lon = coordinates.lon)
     }
 
     private suspend fun fetchWeather(command: WeatherCommand.FetchWeather) {
@@ -141,6 +165,11 @@ class WeatherViewModel(
 
     private fun WeatherTarget.toParams(): Map<String, String> = when (this) {
         is WeatherTarget.City -> mapOf("q" to name)
+        is WeatherTarget.Place -> mapOf("lat" to lat.toString(), "lon" to lon.toString())
         is WeatherTarget.Coordinates -> mapOf("lat" to lat.toString(), "lon" to lon.toString())
+    }
+
+    private companion object {
+        const val SUGGESTION_DELAY_MS = 300L
     }
 }

@@ -3,16 +3,17 @@ package al.bruno.weather.core.analytics
 import al.bruno.weather.core.logging.LogLevel
 import al.bruno.weather.core.logging.Logging
 
-/** One analytics backend (Firebase, Amplitude, Logcat...). Implementations must be thread-safe. */
+/**
+ * One analytics backend (Firebase, Amplitude, Logcat...). Implementations must be thread-safe.
+ *
+ * - [logEvent]: Removes personally identifiable information when `isRedactionEnabled` is true. Throws an
+ *   [IllegalArgumentException] when the name or properties are invalid for this backend.
+ */
 interface AnalyticsService {
     val id: ServiceId
 
     fun initialize() {}
 
-    /**
-     * @param isRedactionEnabled when true, remove personally identifiable information
-     * @throws IllegalArgumentException when the name or properties are invalid for this backend
-     */
     fun logEvent(name: String, properties: Map<String, String>, isRedactionEnabled: Boolean)
 
     fun setUserProperty(name: String, value: String) {}

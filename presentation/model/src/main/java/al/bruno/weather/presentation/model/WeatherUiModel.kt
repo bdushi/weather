@@ -3,7 +3,7 @@ package al.bruno.weather.presentation.model
 import java.time.LocalDateTime
 
 data class WeatherUiModel(
-    val coord: CoordUiModel,
+    val coordinates: CoordinatesUiModel,
     val weather: List<ConditionUiModel>,
     val base: String,
     val main: MainUiModel,

@@ -3,7 +3,7 @@ package al.bruno.domain.weather.model
 import java.time.LocalDateTime
 
 data class Weather(
-    val coord: Coord,
+    val coordinates: Coordinates,
     val weather: List<Condition>,
     val base: String,
     val main: Main,

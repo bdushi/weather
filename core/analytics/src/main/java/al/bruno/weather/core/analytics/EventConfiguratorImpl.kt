@@ -12,6 +12,8 @@ internal sealed interface PropertySpec {
  *
  * Resolution order for `require`/`optional`: fixed properties, then providers (each provider is
  * asked at most once per event).
+ *
+ * - [buildProperties]: Throws an [IllegalStateException] when a required property has no value.
  */
 internal class EventConfiguratorImpl(
     private val eventName: String,
@@ -39,7 +41,6 @@ internal class EventConfiguratorImpl(
 
     fun buildName(serviceId: ServiceId): String = nameTransformations[serviceId]?.invoke(eventName) ?: eventName
 
-    /** @throws IllegalStateException when a required property has no value */
     fun buildProperties(serviceId: ServiceId): Map<String, String> = buildMap {
         for ((name, specs) in declarations) {
             when (val spec = specs[serviceId] ?: specs[null]) {

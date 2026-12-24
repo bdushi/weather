@@ -36,11 +36,14 @@ data class LoggedEvent(
     val error: String? = null,
 )
 
-/** Recent events, e.g. for a debug screen. */
+/**
+ * Recent events, e.g. for a debug screen.
+ *
+ * - [events]: Most recent first.
+ */
 interface AnalyticsHistory {
     fun record(event: ProcessedEvent)
 
-    /** Most recent first. */
     fun events(): List<LoggedEvent>
 
     fun clear()

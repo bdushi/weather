@@ -37,13 +37,16 @@ internal val BarPadding = 8.dp
 /** Space the bar covers at the top of the screen. */
 internal val WeatherTopBarHeight = BarHeight + BarPadding * 2
 
-/** Current city, temperature style and settings on glass, floating over the weather. A tap opens the search. */
+/**
+ * Current city, temperature style and settings on glass, floating over the weather. A tap opens the search.
+ *
+ * @param onToggleTemperatureStyle Null while there is no temperature to show.
+ */
 @Composable
 internal fun WeatherTopBar(
     city: String,
     largeTemperature: Boolean,
     onSearchClick: () -> Unit,
-    /** Null while there is no temperature to show. */
     onToggleTemperatureStyle: (() -> Unit)?,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,

@@ -21,7 +21,9 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.blur.BlurRadiusSpec
 import androidx.compose.ui.graphics.blur.BlurStop
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 
 // Android 12+ draws the uniform blurs and Android 13+ the edge blur. Older versions skip the blur
 // but still apply the alpha, so loading always looks different from loaded.
@@ -41,9 +43,13 @@ fun Modifier.loadingBlur(loading: Boolean): Modifier {
     }
 }
 
-/** Slowly blurs in and out, for placeholders shown when there is no content yet. */
+/**
+ * Slowly blurs in and out, for placeholders shown when there is no content yet, and for old content about to change.
+ *
+ * @param radius how strong the blur gets; less for small content.
+ */
 @Composable
-fun Modifier.breathingBlur(): Modifier {
+fun Modifier.breathingBlur(radius: Dp = 14.dp): Modifier {
     val amount by rememberInfiniteTransition(label = "breathingBlur").animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -54,7 +60,7 @@ fun Modifier.breathingBlur(): Modifier {
         label = "breathingBlurAmount",
     )
     return blur {
-        blurRadiusSpec = BlurRadiusSpec.uniform(4.dp + 10.dp * amount)
+        blurRadiusSpec = BlurRadiusSpec.uniform(lerp(radius * 0.3f, radius, amount))
         edgeTreatment = BlurredEdgeTreatment.Unbounded
         alpha = 1f - 0.5f * amount
     }

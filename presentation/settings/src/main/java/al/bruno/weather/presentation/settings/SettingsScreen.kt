@@ -47,7 +47,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
@@ -56,12 +62,15 @@ import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Connects [CityViewModel] and [LanguageViewModel] to [SettingsUIScreen]. */
+/**
+ * Connects [CityViewModel] and [LanguageViewModel] to [SettingsUIScreen].
+ *
+ * @param onlyCity Shows only the city selection, and closes after it.
+ */
 @Composable
 fun SettingsRootScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
-    /** Shows only the city selection, and closes after it. */
     onlyCity: Boolean = false,
     cityViewModel: CityViewModel = koinViewModel(),
     languageViewModel: LanguageViewModel = koinViewModel(),
@@ -109,12 +118,15 @@ fun SettingsRootScreen(
     }
 }
 
-/** Stateless settings, so they can be previewed: the list, or the city selection opened from it. */
+/**
+ * Stateless settings, so they can be previewed: the list, or the city selection opened from it.
+ *
+ * @param language Null follows the phone's language.
+ */
 @Composable
 internal fun SettingsUIScreen(
     showCity: Boolean,
     cityState: CityUIState,
-    /** Null follows the phone's language. */
     language: AppLanguage?,
     version: AppVersion,
     onCityEvent: (CityUIEvent) -> Unit,
@@ -179,6 +191,7 @@ private fun SettingsList(
                 )
             }
         }
+        SuggestionsCredit(Modifier.fillMaxWidth().padding(horizontal = 24.dp))
         Text(
             text = stringResource(R.string.version, version.name, version.build),
             style = MaterialTheme.typography.bodyLarge,
@@ -187,6 +200,32 @@ private fun SettingsList(
         )
     }
 }
+
+/** Required by the license of the data behind the city suggestions in the weather search. */
+@Composable
+private fun SuggestionsCredit(modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.city_suggestions)
+    val underlined = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
+    Text(
+        text = buildAnnotatedString {
+            append("$label: ")
+            CreditLinks.forEachIndexed { index, (name, url) ->
+                if (index > 0) append(", ")
+                withLink(LinkAnnotation.Url(url, underlined)) { append(name) }
+            }
+        },
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = modifier,
+    )
+}
+
+private val CreditLinks = listOf(
+    "Open-Meteo" to "https://open-meteo.com",
+    "GeoNames" to "https://www.geonames.org",
+    "CC BY 4.0" to "https://creativecommons.org/licenses/by/4.0/",
+)
 
 internal data class AppVersion(val name: String, val build: Long)
 

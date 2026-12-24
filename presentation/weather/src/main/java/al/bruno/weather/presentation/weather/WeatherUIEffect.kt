@@ -3,10 +3,14 @@ package al.bruno.weather.presentation.weather
 import al.bruno.weather.core.viewmodel.UIEffect
 import androidx.annotation.StringRes
 
+/**
+ * What the weather screen does once.
+ *
+ * - [ChooseCity]: Opens the city selection, as there is no place to show the weather of.
+ */
 sealed interface WeatherUIEffect : UIEffect {
     data class ShowToast(val message: WeatherMessage) : WeatherUIEffect
     data class ShowError(val message: WeatherMessage) : WeatherUIEffect
-    /** Opens the city selection, as there is no place to show the weather of. */
     data object ChooseCity : WeatherUIEffect
 }
 

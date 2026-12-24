@@ -210,7 +210,11 @@ private fun WeatherContent(
         }
         AnimatedVisibility(visible = showsSearch, enter = fadeIn(), exit = fadeOut()) {
             SearchEngine(
-                itemsList = weatherUIState.cacheSearch,
+                itemsList = weatherUIState.shownSearches,
+                suggestions = weatherUIState.shownSuggestions,
+                isLoadingSuggestions = weatherUIState.isLoadingSuggestions,
+                onTextChange = { processWeatherUIEvent(WeatherUIEvent.OnSearchTextChanged(it)) },
+                onSuggestionClick = { processWeatherUIEvent(WeatherUIEvent.OnSuggestionSelected(it)) },
                 onSearch = { processWeatherUIEvent(WeatherUIEvent.Search(it)) },
                 onDismiss = {
                     isSearching = false
@@ -224,7 +228,7 @@ private fun WeatherContent(
                     contact = item,
                     onClick = {
                         isSearching = false
-                        processWeatherUIEvent(WeatherUIEvent.OnSelectedItems(it.query))
+                        processWeatherUIEvent(WeatherUIEvent.OnSelectedItems(it))
                     },
                     onDelete = { processWeatherUIEvent(WeatherUIEvent.OnDeleteCacheSearch(it)) }
                 )

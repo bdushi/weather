@@ -1,10 +1,11 @@
 package al.bruno.weather.presentation.weather.preview
 
 import al.bruno.weather.presentation.model.CacheSearchUiModel
+import al.bruno.weather.presentation.model.CitySuggestionUiModel
 import al.bruno.weather.presentation.model.CityUiModel
 import al.bruno.weather.presentation.model.CloudsUiModel
 import al.bruno.weather.presentation.model.ConditionUiModel
-import al.bruno.weather.presentation.model.CoordUiModel
+import al.bruno.weather.presentation.model.CoordinatesUiModel
 import al.bruno.weather.presentation.model.ForecastUiModel
 import al.bruno.weather.presentation.model.ForecastWeatherUiModel
 import al.bruno.weather.presentation.model.MainUiModel
@@ -13,10 +14,14 @@ import al.bruno.weather.presentation.model.WeatherUiModel
 import al.bruno.weather.presentation.model.WindUiModel
 import java.time.LocalDateTime
 
-/** Fixed sample models for `@Preview` functions. Not used by the running app. */
+/**
+ * Fixed sample models for `@Preview` functions. Not used by the running app.
+ *
+ * @property coldWeather Longest temperature text, and no visibility.
+ */
 internal object PreviewData {
     private val time: LocalDateTime = LocalDateTime.of(2026, 1, 15, 12, 0)
-    private val coord = CoordUiModel(lon = 19.82, lat = 41.33)
+    private val coordinates = CoordinatesUiModel(lon = 19.82, lat = 41.33)
     private val condition =
         ConditionUiModel(id = 500, main = "Rain", description = "light rain", icon = "10d")
 
@@ -27,8 +32,13 @@ internal object PreviewData {
         CacheSearchUiModel(id = 2, query = "Rome"),
     )
 
+    val suggestions = listOf(
+        CitySuggestionUiModel(name = "Tirana", region = "Albania", coordinates = coordinates),
+        CitySuggestionUiModel(name = "Tiraspol", region = "Moldova", coordinates = coordinates),
+    )
+
     val weather = WeatherUiModel(
-        coord = coord,
+        coordinates = coordinates,
         weather = listOf(condition),
         base = "stations",
         main = main(temp = 9.0),
@@ -47,7 +57,6 @@ internal object PreviewData {
         cod = 200,
     )
 
-    /** Longest temperature text, and no visibility. */
     val coldWeather = weather.copy(main = main(temp = -12.0), visibility = null)
 
     val forecast = ForecastUiModel(
@@ -70,7 +79,7 @@ internal object PreviewData {
         city = CityUiModel(
             id = 1,
             name = "Tirana",
-            coord = coord,
+            coordinates = coordinates,
             country = "AL",
             population = 400_000,
             timezone = 3600,

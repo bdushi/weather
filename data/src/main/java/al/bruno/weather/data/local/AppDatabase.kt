@@ -7,7 +7,7 @@ import al.bruno.weather.data.local.model.CacheSearchEntity
 
 @Database(
     entities = [CacheSearchEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {

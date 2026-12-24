@@ -1,12 +1,24 @@
 package al.bruno.weather.presentation.weather
 
+import al.bruno.domain.weather.usecase.GetCitySuggestionsUseCase
 import al.bruno.weather.core.viewmodel.Next
 import al.bruno.weather.core.viewmodel.Reducer
+import al.bruno.weather.presentation.model.CoordinatesUiModel
 import al.bruno.weather.presentation.model.LoadState
 
 private typealias WeatherNext = Next<WeatherUIState, WeatherUIEffect, WeatherCommand>
 
-/** The weather screen's complete behavior. Pure: no I/O, no coroutines. */
+/**
+ * The weather screen's complete behavior. Pure: no I/O, no coroutines.
+ *
+ * While typing, the old suggestions stay until the new ones are there, so the list doesn't flicker. A tapped
+ * suggestion keeps its name, as the weather service can name a part of the city instead.
+ *
+ * - [track]: Also sends [event] to analytics. First, as the other commands can already lead to the next event.
+ * - [restart]: Finds out again where to start, showing [loadState] meanwhile; any in-flight fetch becomes stale.
+ * - [startFetch]: Starts a new fetch, which also closes the search; any in-flight fetch becomes stale.
+ * - [refetch]: Fetches the same place again; any in-flight fetch becomes stale.
+ */
 object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect, WeatherCommand> {
 
     override fun reduce(state: WeatherUIState, event: WeatherUIEvent): WeatherNext = when (event) {
@@ -27,19 +39,39 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
         is WeatherUIEvent.Search -> {
             val query = event.query.trim()
             when (val error = validate(query)) {
-                null -> state.startFetch(query, save = true).track(WeatherAnalyticsEvent.CitySearched)
+                null -> state.startFetch(WeatherTarget.City(query), query, save = true).track(WeatherAnalyticsEvent.CitySearched)
                 else -> Next(state, effects = listOf(WeatherUIEffect.ShowError(error)))
             }
         }
 
-        is WeatherUIEvent.OnSelectedItems -> state.startFetch(event.query, save = false).track(WeatherAnalyticsEvent.RecentSearchOpened)
+        is WeatherUIEvent.OnSelectedItems -> state.startFetch(with(event.item) { target(query, region, coordinates) }, event.item.query, save = false)
+            .track(WeatherAnalyticsEvent.RecentSearchOpened)
+
+        is WeatherUIEvent.OnSearchTextChanged -> {
+            val text = event.text.trim()
+            when {
+                text == state.searchText -> Next(state)
+                text.length < GetCitySuggestionsUseCase.MIN_TEXT_LENGTH -> Next(state.withoutSuggestions().copy(searchText = text))
+                else -> Next(
+                    state = state.copy(searchText = text, isLoadingSuggestions = true),
+                    commands = listOf(WeatherCommand.FetchSuggestions(text)),
+                )
+            }
+        }
+
+        is WeatherUIEvent.OnSuggestionSelected -> with(event.suggestion) {
+            state.startFetch(WeatherTarget.Place(name, region, lat = coordinates.lat, lon = coordinates.lon), name, save = true)
+                .track(WeatherAnalyticsEvent.CitySuggestionOpened)
+        }
 
         // Back from a city that was not found to the weather that is still on screen
-        WeatherUIEvent.OnSearchDismissed ->
-            if (state.weatherUiModel == null || (state.loadState as? LoadState.Error)?.isNotFound != true) Next(state)
+        WeatherUIEvent.OnSearchDismissed -> {
+            val closed = state.withoutSuggestions()
+            if (state.weatherUiModel == null || (state.loadState as? LoadState.Error)?.isNotFound != true) Next(closed)
             else Next(
-                state.copy(loadState = LoadState.Success, query = state.weatherUiModel.name, target = state.shownTarget)
+                closed.copy(loadState = LoadState.Success, query = state.weatherUiModel.name, target = state.shownTarget)
             )
+        }
 
         WeatherUIEvent.OnRetry ->
             (if (state.target == null) state.restart(LoadState.Loading) else state.refetch(state.target))
@@ -90,7 +122,7 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
 
         is WeatherUIEvent.DefaultCityResolved ->
             if (event.requestId != state.requestId) Next(state)
-            else WeatherTarget.City(event.city).let { target ->
+            else target(event.city, region = "", event.coordinates).let { target ->
                 Next(
                     state = state.copy(query = event.city, loadState = LoadState.Loading, target = target),
                     commands = listOf(WeatherCommand.FetchWeather(event.requestId, target)),
@@ -107,22 +139,25 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
 
         is WeatherUIEvent.WeatherLoaded ->
             if (event.requestId != state.requestId) Next(state)                       // stale -> ignore
-            else WeatherNext(
-                state = state.copy(
-                    loadState = LoadState.Success,
-                    query = event.cityName,
-                    weatherUiModel = event.weather,
-                    forecastUiModel = event.forecast,
-                    shownTarget = state.target,
-                    pendingSave = null,
-                ),
-                commands = listOfNotNull(state.pendingSave?.let(WeatherCommand::SaveQuery)),
-            ).track(
-                WeatherAnalyticsEvent.WeatherLoaded(
-                    if (state.target is WeatherTarget.Coordinates) WeatherAnalyticsEvent.Place.LOCATION
-                    else WeatherAnalyticsEvent.Place.CITY
+            else {
+                val place = state.target as? WeatherTarget.Place
+                WeatherNext(
+                    state = state.copy(
+                        loadState = LoadState.Success,
+                        query = place?.name ?: event.cityName,
+                        weatherUiModel = if (place == null) event.weather else event.weather.copy(name = place.name),
+                        forecastUiModel = event.forecast,
+                        shownTarget = state.target,
+                        pendingSave = null,
+                    ),
+                    commands = listOfNotNull(state.pendingSave?.let { WeatherCommand.SaveQuery(it, place) }),
+                ).track(
+                    WeatherAnalyticsEvent.WeatherLoaded(
+                        if (state.target is WeatherTarget.Coordinates) WeatherAnalyticsEvent.Place.LOCATION
+                        else WeatherAnalyticsEvent.Place.CITY
+                    )
                 )
-            )
+            }
 
         is WeatherUIEvent.WeatherFailed ->
             if (event.requestId != state.requestId) Next(state)
@@ -134,6 +169,10 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
                 )
 
         is WeatherUIEvent.TemperatureStyleChanged -> Next(state.copy(largeTemperature = event.large))
+
+        is WeatherUIEvent.SuggestionsLoaded ->
+            if (event.text != state.searchText) Next(state)
+            else Next(state.copy(suggestions = event.suggestions, isLoadingSuggestions = false))
 
         is WeatherUIEvent.HistoryChanged -> Next(state.copy(cacheSearch = event.items))
 
@@ -149,11 +188,9 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
         )
     }
 
-    /** Also sends [event] to analytics. First, as the other commands can already lead to the next event. */
     private fun WeatherNext.track(event: WeatherAnalyticsEvent): WeatherNext =
         copy(commands = listOf(WeatherCommand.Track(event)) + commands)
 
-    /** Finds out again where to start, showing [loadState] meanwhile; any in-flight fetch becomes stale. */
     private fun WeatherUIState.restart(loadState: LoadState): WeatherNext {
         val id = requestId + 1
         return Next(
@@ -162,12 +199,17 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
         )
     }
 
-    /** Starts a new fetch by city name; any in-flight fetch becomes stale. */
-    private fun WeatherUIState.startFetch(query: String, save: Boolean): WeatherNext {
+    private fun target(name: String, region: String, coordinates: CoordinatesUiModel?): WeatherTarget =
+        if (coordinates == null) WeatherTarget.City(name)
+        else WeatherTarget.Place(name, region, lat = coordinates.lat, lon = coordinates.lon)
+
+    private fun WeatherUIState.withoutSuggestions() =
+        copy(searchText = "", suggestions = emptyList(), isLoadingSuggestions = false)
+
+    private fun WeatherUIState.startFetch(target: WeatherTarget, query: String, save: Boolean): WeatherNext {
         val id = requestId + 1
-        val target = WeatherTarget.City(query)
         return Next(
-            state = copy(
+            state = withoutSuggestions().copy(
                 requestId = id,
                 query = query,
                 loadState = LoadState.Loading,
@@ -178,7 +220,6 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
         )
     }
 
-    /** Fetches the same place again; any in-flight fetch becomes stale. */
     private fun WeatherUIState.refetch(target: WeatherTarget): WeatherNext {
         val id = requestId + 1
         return Next(

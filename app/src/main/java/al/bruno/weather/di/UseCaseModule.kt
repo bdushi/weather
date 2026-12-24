@@ -2,11 +2,13 @@ package al.bruno.weather.di
 
 import al.bruno.domain.weather.location.LocationProvider
 import al.bruno.domain.weather.repository.CacheSearchRepository
+import al.bruno.domain.weather.repository.CitySuggestionRepository
 import al.bruno.domain.weather.repository.SettingsRepository
 import al.bruno.domain.weather.repository.WeatherRepository
 import al.bruno.domain.weather.usecase.DeleteCacheSearchUseCase
 import al.bruno.domain.weather.usecase.DetectCityUseCase
 import al.bruno.domain.weather.usecase.GetCacheSearchUseCase
+import al.bruno.domain.weather.usecase.GetCitySuggestionsUseCase
 import al.bruno.domain.weather.usecase.GetDefaultCityUseCase
 import al.bruno.domain.weather.usecase.GetForecastUseCase
 import al.bruno.domain.weather.usecase.GetLargeTemperatureUseCase
@@ -48,6 +50,10 @@ class UseCaseModule {
     @Single(createdAtStart = false)
     fun insertCacheSearchUseCaseModule(cacheSearchRepository: CacheSearchRepository) =
         InsertCacheSearchUseCase(cacheSearchRepository)
+
+    @Single(createdAtStart = false)
+    fun getCitySuggestionsUseCaseModule(citySuggestionRepository: CitySuggestionRepository) =
+        GetCitySuggestionsUseCase(citySuggestionRepository)
 
     @Single(createdAtStart = false)
     fun getLargeTemperatureUseCaseModule(settingsRepository: SettingsRepository) =

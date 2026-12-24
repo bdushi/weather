@@ -30,12 +30,15 @@ fun rememberSyncedTextFieldState(text: String, onTextChange: (String) -> Unit): 
 /**
  * Tells typing apart from changes made by the app. What was typed comes back from the ViewModel a
  * moment later; showing it again then would undo letters typed in between.
+ *
+ * - [isTyped]: The field now contains [text]: true if the user typed it.
+ * - [shouldShow]: The ViewModel now has [text]: true if the field has to change to it.
+ *
+ * @property pending Typed, but not yet back from the ViewModel.
  */
 internal class TextSync(private var fieldText: String) {
-    /** Typed, but not yet back from the ViewModel. */
     private val pending = ArrayDeque<String>()
 
-    /** The field now contains [text]: true if the user typed it. */
     fun isTyped(text: String): Boolean {
         if (text == fieldText) return false
         fieldText = text
@@ -43,7 +46,6 @@ internal class TextSync(private var fieldText: String) {
         return true
     }
 
-    /** The ViewModel now has [text]: true if the field has to change to it. */
     fun shouldShow(text: String): Boolean {
         val echo = pending.indexOf(text)
         if (echo >= 0) {

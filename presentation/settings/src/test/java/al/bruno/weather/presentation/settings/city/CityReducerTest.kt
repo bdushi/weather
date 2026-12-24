@@ -1,5 +1,7 @@
 package al.bruno.weather.presentation.settings.city
 
+import al.bruno.domain.weather.model.CitySuggestion
+import al.bruno.domain.weather.model.Coordinates
 import al.bruno.weather.core.viewmodel.Next
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -17,6 +19,7 @@ class CityReducerTest {
     ) = Next(state, effects, commands)
 
     private fun typed(text: String) = CityUIState(text = text, useLocation = false)
+    private fun cities(vararg names: String) = names.map { CitySuggestion(it, "", Coordinates(lon = 1.0, lat = 2.0)) }
     private val located = CityUIState(hasLocationPermission = true, detectedCity = "Tirana")
 
     @Test
@@ -101,7 +104,48 @@ class CityReducerTest {
             ),
             notFound,
         )
-        assertEquals(next(typed("Oslo")), reduce(notFound.state, CityUIEvent.OnTextChange("Oslo")))
+        assertEquals(
+            next(typed("Oslo"), commands = listOf(CityCommand.SuggestCities("Oslo"))),
+            reduce(notFound.state, CityUIEvent.OnTextChange("Oslo")),
+        )
+    }
+
+    @Test
+    fun `the first suggested city completes what is typed`() {
+        val typing = reduce(CityUIState(), CityUIEvent.OnTextChange("tira"))
+        assertEquals(next(typed("tira"), commands = listOf(CityCommand.SuggestCities("tira"))), typing)
+
+        val hinted = reduce(typing.state, CityUIEvent.CitiesSuggested("tira", cities("Tiranë", "Tiraspol"))).state
+        assertEquals("në", hinted.hint)
+        assertEquals("ë", reduce(hinted, CityUIEvent.OnTextChange("tiran")).state.hint)
+        assertEquals("", reduce(hinted, CityUIEvent.OnTextChange("tirane")).state.hint)
+        assertEquals("", reduce(hinted, CityUIEvent.OnTextChange("tiras")).state.hint)
+        assertEquals(next(typed("ti")), reduce(hinted, CityUIEvent.OnTextChange("ti")))
+    }
+
+    @Test
+    fun `no hint for an exact name, another start or an older text`() {
+        assertEquals("", reduce(typed("York"), CityUIEvent.CitiesSuggested("York", cities("York", "Yorkton"))).state.hint)
+        assertEquals("", reduce(typed("Lon"), CityUIEvent.CitiesSuggested("Lon", cities("Laon"))).state.hint)
+        assertEquals(next(typed("Lond")), reduce(typed("Lond"), CityUIEvent.CitiesSuggested("Lon", cities("Longyan"))))
+        assertEquals(next(located), reduce(located, CityUIEvent.CitiesSuggested("", cities("Oslo"))))
+    }
+
+    @Test
+    fun `saving takes the suggested place, hinted or typed in full`() {
+        val place = Coordinates(lon = 1.0, lat = 2.0)
+        for (text in listOf("osl", "Oslo")) {
+            assertEquals(
+                next(typed("Oslo"), commands = listOf(CityCommand.SaveCity("Oslo", place))),
+                reduce(typed(text).copy(suggestedCity = cities("Oslo").single()), CityUIEvent.OnSave),
+            )
+        }
+    }
+
+    @Test
+    fun `saving the unchanged city keeps its exact place`() {
+        val state = typed("Nueva York").copy(savedCity = "Nueva York")
+        assertEquals(next(state, effects = listOf(CityUIEffect.Saved)), reduce(state, CityUIEvent.OnSave))
     }
 
     @Test
