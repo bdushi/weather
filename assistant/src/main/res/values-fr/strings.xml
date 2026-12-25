@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Demander à l\'IA</string>
+    <string name="assistant_hint">Pose une question</string>
+    <string name="assistant_send">Envoyer</string>
+    <string name="assistant_thinking">Réflexion en cours</string>
+    <string name="assistant_consent_title">Avant de demander</string>
+    <string name="assistant_consent_sent">Les réponses viennent d\'OpenAI, qui reçoit tes questions avec %1$s.</string>
+    <string name="assistant_consent_training">OpenAI peut s\'en servir pour entraîner ses modèles, alors n\'écris rien de personnel.</string>
+    <string name="assistant_agree">Accepter et continuer</string>
+    <string name="assistant_decline">Pas maintenant</string>
+    <string name="assistant_disclaimer">Les réponses de l\'IA peuvent être fausses.</string>
+    <string name="assistant_daily_limit">Tu as utilisé toutes les questions gratuites d\'aujourd\'hui. Réessaie demain.</string>
+    <string name="assistant_busy">L\'assistant a atteint sa limite pour aujourd\'hui. Réessaie demain.</string>
+</resources>

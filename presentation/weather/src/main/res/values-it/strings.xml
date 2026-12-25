@@ -51,4 +51,9 @@
         <item>O</item>
         <item>NO</item>
     </string-array>
+    <string name="assistant_shared_info">la città e le sue previsioni</string>
+    <string name="assistant_lookup_info">Open-Meteo riceve i luoghi di cui chiedi, per trovarne le previsioni.</string>
+    <string name="assistant_hiking">Escursione nel fine settimana?</string>
+    <string name="assistant_cycling">In bici domani?</string>
+    <string name="assistant_running">Una corsa oggi?</string>
 </resources>

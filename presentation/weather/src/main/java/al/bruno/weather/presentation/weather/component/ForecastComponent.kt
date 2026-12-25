@@ -46,7 +46,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 /** Grows with the font size, so the time always fits. */
-private val stepWidth: Dp
+internal val stepWidth: Dp
     @Composable get() = 56.dp * with(LocalDensity.current) { 14.sp.toDp() / 14.dp }.coerceAtLeast(1f)
 
 /** Index of the step at the start of the row: the one the rest of the screen shows. */
