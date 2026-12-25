@@ -36,9 +36,7 @@ fun Main.toMainUiModel() = MainUiModel(
     tempMin = tempMin,
     tempMax = tempMax,
     pressure = pressure,
-    humidity = humidity,
-    seaLevel = seaLevel,
-    groundLevel = groundLevel
+    humidity = humidity
 )
 
 fun Condition.toWeatherConditionUiModel() = ConditionUiModel(
@@ -62,7 +60,6 @@ fun Weather.toWeatherUiModel() = WeatherUiModel(
     id = id,
     coordinates = coordinates.toCoordinatesUiModel(),
     weather = weather.map { it.toWeatherConditionUiModel() },
-    base = base,
     main = main.toMainUiModel(),
     visibility = visibility,
     wind = wind.toWindUiModel(),
@@ -76,8 +73,7 @@ fun Weather.toWeatherUiModel() = WeatherUiModel(
         sunrise = sys.sunrise
     ),
     timezone = timezone,
-    name = name,
-    cod = cod
+    name = name
 )
 
 fun ForecastWeather.toForecastWeatherUiModel() = ForecastWeatherUiModel(
@@ -87,25 +83,19 @@ fun ForecastWeather.toForecastWeatherUiModel() = ForecastWeatherUiModel(
     clouds = clouds.toCloudsUiModel(),
     wind = wind.toWindUiModel(),
     visibility = visibility,
-    pop = pop,
-    dtTxt = dtTxt
+    pop = pop
 )
 
 fun City.toCityUiModel() = CityUiModel(
-    id = id,
     name = name,
     coordinates = coordinates.toCoordinatesUiModel(),
     country = country,
-    population = population,
     timezone = timezone,
     sunrise = sunrise,
     sunset = sunset
 )
 
 fun Forecast.toForecastUiModel() = ForecastUiModel(
-    cod = cod,
-    message = message,
-    cnt = cnt,
     weather = weather.map { it.toForecastWeatherUiModel() },
     city = city.toCityUiModel()
 )

@@ -10,11 +10,13 @@ import al.bruno.domain.weather.usecase.DetectCityUseCase
 import al.bruno.domain.weather.usecase.GetCacheSearchUseCase
 import al.bruno.domain.weather.usecase.GetCitySuggestionsUseCase
 import al.bruno.domain.weather.usecase.GetDefaultCityUseCase
-import al.bruno.domain.weather.usecase.GetForecastUseCase
 import al.bruno.domain.weather.usecase.GetLargeTemperatureUseCase
 import al.bruno.domain.weather.usecase.IsOnboardingDoneUseCase
 import al.bruno.domain.weather.usecase.ObserveDefaultCityUseCase
+import al.bruno.domain.weather.usecase.GetCityNameUseCase
 import al.bruno.domain.weather.usecase.GetWeatherUseCase
+import al.bruno.domain.weather.usecase.ObserveWeatherModelUseCase
+import al.bruno.domain.weather.usecase.SetWeatherModelUseCase
 import al.bruno.domain.weather.usecase.InsertCacheSearchUseCase
 import al.bruno.domain.weather.usecase.SetDefaultCityUseCase
 import al.bruno.domain.weather.usecase.SetLargeTemperatureUseCase
@@ -33,8 +35,16 @@ class UseCaseModule {
         GetWeatherUseCase(weatherRepository)
 
     @Single(createdAtStart = false)
-    fun getGetForecastUseCase(weatherRepository: WeatherRepository) =
-        GetForecastUseCase(weatherRepository)
+    fun getCityNameUseCaseModule(weatherRepository: WeatherRepository) =
+        GetCityNameUseCase(weatherRepository)
+
+    @Single(createdAtStart = false)
+    fun observeWeatherModelUseCaseModule(settingsRepository: SettingsRepository) =
+        ObserveWeatherModelUseCase(settingsRepository)
+
+    @Single(createdAtStart = false)
+    fun setWeatherModelUseCaseModule(settingsRepository: SettingsRepository) =
+        SetWeatherModelUseCase(settingsRepository)
 
 
     @Single(createdAtStart = false)

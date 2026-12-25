@@ -1,216 +1,94 @@
 package al.bruno.weather.data
 
-import al.bruno.domain.weather.language.AppLanguage
+import al.bruno.domain.weather.model.WeatherModel
+import al.bruno.weather.data.network.model.CoordinatesResponse
+import al.bruno.weather.data.network.model.PlaceResponse
+import al.bruno.weather.data.network.model.SysResponse
+import al.bruno.weather.data.repository.mapper.toCityWeather
 import al.bruno.weather.data.serialization.LocalDateTimeSerialization
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
-import io.ktor.client.engine.mock.respondError
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.HttpHeaders
-import io.ktor.http.HttpStatusCode
+import io.ktor.http.Url
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
-import io.mockk.every
-import io.mockk.mockk
-import junit.framework.TestCase.assertEquals
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import java.time.LocalDateTime
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
-import org.junit.Before
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDateTime
 
-@OptIn(ExperimentalCoroutinesApi::class)
+/** Two days in a city one hour ahead of UTC. It is 14:15 there, and the model ends at the 40th hour. */
 class WeatherDataSourceTest {
 
-    private lateinit var httpClient: HttpClient
-    private lateinit var dataSource: WeatherDataSource
-    private val languages = mutableListOf<String?>()
+    private val requests = mutableListOf<Url>()
+    private val place = PlaceResponse(CoordinatesResponse(lon = 19.82, lat = 41.33), SysResponse("AL"), 1, "Tirana")
+    private val midnight = 1_798_153_200L
+    private val hours = 0 until 48
 
-    @Before
-    fun setUp() {
-        val mockEngine = MockEngine { request ->
-            languages += request.url.parameters["lang"]
-            when {
-                request.url.encodedPath.contains("weather") -> respond(
-                    content = weatherJson,
-                    headers = headersOf(HttpHeaders.ContentType, "application/json")
-                )
+    private fun column(name: String, value: (Int) -> Any?) = "\"$name\":${hours.map(value)}"
 
-                request.url.encodedPath.contains("forecast") -> respond(
-                    content = forecastJson,
-                    headers = headersOf(HttpHeaders.ContentType, "application/json")
-                )
+    private val json = """{
+        "utc_offset_seconds":3600,
+        "current":{"time":${midnight + 14 * 3600 + 900},"temperature_2m":10.6,"apparent_temperature":9,"relative_humidity_2m":88,
+            "pressure_msl":1015.4,"cloud_cover":100,"wind_speed_10m":1.7,"wind_direction_10m":131,"wind_gusts_10m":4.2,
+            "weather_code":45,"is_day":1,"visibility":120.0,"precipitation_probability":3},
+        "hourly":{
+            ${column("time") { midnight + it * 3600 }},
+            ${column("temperature_2m") { if (it < 40) it / 2.0 else null }},
+            ${column("apparent_temperature") { 1.0 }}, ${column("relative_humidity_2m") { 80 }},
+            ${column("pressure_msl") { 1010.0 }}, ${column("cloud_cover") { 20 }}, ${column("wind_speed_10m") { 2.0 }},
+            ${column("wind_direction_10m") { 90 }}, ${column("wind_gusts_10m") { null }}, ${column("weather_code") { 1 }},
+            ${column("is_day") { if (it % 24 in 7..15) 1 else 0 }}, ${column("visibility") { null }},
+            ${column("precipitation_probability") { 40 }}},
+        "daily":{"time":[$midnight,${midnight + 86_400}],"temperature_2m_max":[11.0,14.0],"temperature_2m_min":[2.0,3.0],
+            "sunrise":[${midnight + 25_200},${midnight + 111_600}],"sunset":[${midnight + 58_000},${midnight + 144_400}]}
+    }"""
 
-                else -> respondError(HttpStatusCode.NotFound)
+    private suspend fun weather(model: WeatherModel) = WeatherDataSource(
+        HttpClient(
+            MockEngine { request ->
+                requests += request.url
+                respond(json, headers = headersOf(HttpHeaders.ContentType, "application/json"))
             }
-        }
-
-        httpClient = HttpClient(mockEngine) {
+        ) {
             install(ContentNegotiation) {
                 json(Json {
-                    ignoreUnknownKeys = true // Ignore missing fields in the JSON
-                    prettyPrint = true
-                    isLenient = true
-                    serializersModule = SerializersModule {
-                        contextual(LocalDateTime::class, LocalDateTimeSerialization())
-                    }
+                    ignoreUnknownKeys = true
+                    serializersModule = SerializersModule { contextual(LocalDateTime::class, LocalDateTimeSerialization()) }
                 })
             }
         }
+    ).weather(place.coordinates, model)
 
-        dataSource = WeatherDataSource(httpClient, mockk { every { current() } returns AppLanguage.ALBANIAN })
+    @Test
+    fun `everything is asked from the one chosen model`() = runTest {
+        weather(WeatherModel.GFS)
+        val url = requests.single()
+        assertEquals("gfs_seamless", url.parameters["models"])
+        assertEquals(listOf("41.33", "19.82"), listOf(url.parameters["latitude"], url.parameters["longitude"]))
+        assertEquals(url.parameters["current"], url.parameters["hourly"])
     }
 
     @Test
-    fun `weather returns parsed WeatherResponse`() = runTest {
-        val result = dataSource.weather(mapOf("q" to "piqeras"))
-        assertEquals("Piqeras", result.name)
-        assertEquals("Clear", result.weather.first().main)
+    fun `now has the sky, the visibility and the high and low of today`() = runTest {
+        val now = weather(WeatherModel.ECMWF).toCityWeather(place).weather
+        assertEquals("Fog" to "50d", now.weather.single().let { it.main to it.icon })
+        assertEquals(120, now.visibility)
+        assertEquals(listOf(10.6, 2.0, 11.0), with(now.main) { listOf(temp, tempMin, tempMax) })
+        assertEquals("Tirana" to "AL", now.name to now.sys.country)
     }
 
     @Test
-    fun `forecast returns parsed ForecastResponse`() = runTest {
-        val result = dataSource.forecast(mapOf("q" to "piqeras"))
-        assertEquals("Piqeras", result.city.name)
-        assertEquals("Clear", result.list.first().weather.first().main)
+    fun `the steps are every third hour of the city, up to where the model ends`() = runTest {
+        val steps = weather(WeatherModel.ICON).toCityWeather(place).forecast.weather
+        assertEquals(listOf(15, 18, 21, 0, 3, 6, 9, 12, 15), steps.map { it.dt.plusHours(1).hour })
+        assertEquals("02d" to "02n", steps[0].weather.single().icon to steps[1].weather.single().icon)
+        assertEquals(listOf(11.0, 14.0), listOf(steps[2], steps[3]).map { it.main.tempMax })
+        assertTrue(steps.all { it.visibility == null && it.pop == 0.4 })
     }
-
-    @Test
-    fun `descriptions are requested in the app's language`() = runTest {
-        dataSource.weather(mapOf("q" to "piqeras"))
-        dataSource.forecast(mapOf("q" to "piqeras"))
-        assertEquals(listOf<String?>("sq", "sq"), languages)
-    }
-
-    // The API leaves visibility out for some cities and times
-    @Test
-    fun `weather without visibility is parsed`() = runTest {
-        weatherJson = weatherJson.replace("\"visibility\": 10000,", "")
-        val result = dataSource.weather(mapOf("q" to "oslo"))
-        assertEquals(null, result.visibility)
-        assertEquals("Piqeras", result.name)
-    }
-
-    @Test
-    fun `forecast with visibility missing in one entry is parsed`() = runTest {
-        forecastJson = forecastJson.replaceFirst("\"visibility\": 10000,", "")
-        val result = dataSource.forecast(mapOf("q" to "oslo"))
-        assertEquals(listOf(null, 10000), result.list.map { it.visibility })
-    }
-
-    private var weatherJson = """
-        {
-          "coord": {"lon": 19.8905, "lat": 40.0163},
-          "weather": [{"id":800,"main":"Clear","description":"clear sky","icon":"01d"}],
-          "base": "stations",
-          "main": {"temp":301.23,"feels_like":301.78,"temp_min":301.23,"temp_max":301.23,"pressure":1015,"humidity":51},
-          "visibility": 10000,
-          "wind": {"speed":1.88,"deg":254},
-          "clouds": {"all":0},
-          "dt": 1754552161,
-          "sys": {"country":"AL","sunrise":1754538263,"sunset":1754588885},
-          "timezone": 7200,
-          "id": 783148,
-          "name": "Piqeras",
-          "cod": 200
-        }
-    """.trimIndent()
-
-    private var forecastJson = """
-        {
-          "cod": "200",
-          "message": 0,
-          "cnt": 40,
-          "list": [
-            {
-              "dt": 1754568000,
-              "main": {
-                "temp": 301.23,
-                "feels_like": 301.97,
-                "temp_min": 301.23,
-                "temp_max": 301.38,
-                "pressure": 1015,
-                "sea_level": 1015,
-                "grnd_level": 993,
-                "humidity": 53,
-                "temp_kf": -0.15
-              },
-              "weather": [
-                {
-                  "id": 800,
-                  "main": "Clear",
-                  "description": "clear sky",
-                  "icon": "01d"
-                }
-              ],
-              "clouds": {
-                "all": 1
-              },
-              "wind": {
-                "speed": 2.8,
-                "deg": 269,
-                "gust": 3.63
-              },
-              "visibility": 10000,
-              "pop": 0,
-              "sys": {
-                "pod": "d"
-              },
-              "dt_txt": "2025-08-07 12:00:00"
-            },
-            {
-              "dt": 1754578800,
-              "main": {
-                "temp": 302.56,
-                "feels_like": 303.64,
-                "temp_min": 302.56,
-                "temp_max": 303.26,
-                "pressure": 1014,
-                "sea_level": 1014,
-                "grnd_level": 993,
-                "humidity": 52,
-                "temp_kf": -0.7
-              },
-              "weather": [
-                {
-                  "id": 800,
-                  "main": "Clear",
-                  "description": "clear sky",
-                  "icon": "01d"
-                }
-              ],
-              "clouds": {
-                "all": 5
-              },
-              "wind": {
-                "speed": 1.3,
-                "deg": 278,
-                "gust": 2.6
-              },
-              "visibility": 10000,
-              "pop": 0,
-              "sys": {
-                "pod": "d"
-              },
-              "dt_txt": "2025-08-07 15:00:00"
-            }
-          ],
-          "city": {
-            "id": 783148,
-            "name": "Piqeras",
-            "coord": {
-              "lat": 40.0163,
-              "lon": 19.8905
-            },
-            "country": "AL",
-            "population": 23437,
-            "timezone": 7200,
-            "sunrise": 1754538263,
-            "sunset": 1754588885
-          }
-        }
-    """.trimIndent()
 }

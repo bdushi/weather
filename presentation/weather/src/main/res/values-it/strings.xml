@@ -30,16 +30,10 @@
     <string name="condition_rain">Pioggia</string>
     <string name="condition_snow">Neve</string>
     <string name="condition_clear">Sereno</string>
-    <string name="condition_clouds">Nuvole</string>
-    <string name="condition_mist">Foschia</string>
-    <string name="condition_smoke">Fumo</string>
-    <string name="condition_haze">Caligine</string>
-    <string name="condition_dust">Polvere</string>
+    <string name="condition_mostly_clear">Prevalentemente sereno</string>
+    <string name="condition_partly_cloudy">Parzialmente nuvoloso</string>
+    <string name="condition_overcast">Coperto</string>
     <string name="condition_fog">Nebbia</string>
-    <string name="condition_sand">Sabbia</string>
-    <string name="condition_ash">Cenere</string>
-    <string name="condition_squall">Burrasca</string>
-    <string name="condition_tornado">Tornado</string>
     <!-- Clockwise from north -->
     <string-array name="compass_points">
         <item>N</item>

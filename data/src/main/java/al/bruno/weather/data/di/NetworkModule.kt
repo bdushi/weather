@@ -25,10 +25,11 @@ import org.koin.core.annotation.Single
 import java.time.LocalDateTime
 
 /**
- * One client for each service, chosen with [OpenWeather] or [OpenMeteo].
+ * One client for each service, chosen with [OpenWeather], [OpenMeteo] or [OpenMeteoForecast].
  *
- * - [openWeatherClient]: Weather and forecast.
+ * - [openWeatherClient]: Finds cities.
  * - [openMeteoClient]: City suggestions. Gives up soon, as they are only useful while typing.
+ * - [openMeteoForecastClient]: Weather and forecast.
  * - [httpClient]: What the clients have in common.
  */
 @Module
@@ -44,6 +45,13 @@ class NetworkModule {
     fun openMeteoClient(): HttpClient = httpClient(host = "geocoding-api.open-meteo.com") {
         install(ContentEncoding) { gzip() }
         giveUpSoon(timeoutMillis = 3_000)
+    }
+
+    @Single(createdAtStart = false)
+    @OpenMeteoForecast
+    fun openMeteoForecastClient(): HttpClient = httpClient(host = "api.open-meteo.com") {
+        install(ContentEncoding) { gzip() }
+        giveUpSoon(timeoutMillis = 8_000)
     }
 
     private fun httpClient(host: String, configure: HttpClientConfig<CIOEngineConfig>.() -> Unit = {}): HttpClient =

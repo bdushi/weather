@@ -30,16 +30,10 @@
     <string name="condition_rain">Shi</string>
     <string name="condition_snow">Borë</string>
     <string name="condition_clear">Kthjellët</string>
-    <string name="condition_clouds">Re</string>
-    <string name="condition_mist">Mjegullinë</string>
-    <string name="condition_smoke">Tym</string>
-    <string name="condition_haze">Turbullirë</string>
-    <string name="condition_dust">Pluhur</string>
+    <string name="condition_mostly_clear">Kryesisht kthjellët</string>
+    <string name="condition_partly_cloudy">Pjesërisht me re</string>
+    <string name="condition_overcast">Vranët</string>
     <string name="condition_fog">Mjegull</string>
-    <string name="condition_sand">Rërë</string>
-    <string name="condition_ash">Hi vullkanik</string>
-    <string name="condition_squall">Shtrëngatë</string>
-    <string name="condition_tornado">Tornado</string>
     <!-- Clockwise from north -->
     <string-array name="compass_points">
         <item>V</item>

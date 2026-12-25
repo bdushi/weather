@@ -33,6 +33,7 @@ export default {
     }
     const { answer, finished } = relay(events, {
       tools: APPS[asked.app].tools,
+      source: asked.source,
       askAgain: (previousId, outputs, isLast) => askOpenAi(env, nextRequest(first, previousId, outputs, isLast)),
       onEnd: (tokens) => ctx.waitUntil(quota.settle(day, user, RESERVED_TOKENS, tokens ?? RESERVED_TOKENS, true)),
     });

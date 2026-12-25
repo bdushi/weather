@@ -8,7 +8,7 @@ import org.junit.Test
 
 class AssistantReducerTest {
 
-    private val tirana = AssistantContext("Tirana", "12 degrees")
+    private val tirana = AssistantContext("Tirana", "12 degrees", source = "gfs")
     private val ready = AssistantUIState(consent = Consent.GIVEN, context = tirana, language = "sq")
 
     private fun AssistantUIState.after(vararg events: AssistantUIEvent) =
@@ -53,7 +53,7 @@ class AssistantReducerTest {
         )
         val question = state.asks(AssistantUIEvent.OnAsk(" And Sunday? ")).single().question
         assertEquals("And Sunday?", question.question)
-        assertEquals("12 degrees" to "sq", question.context to question.language)
+        assertEquals(listOf("12 degrees", "sq", "gfs"), listOf(question.context, question.language, question.source))
         assertEquals(listOf(AssistantTurn("Hike?", "Yes, go")), question.history)
     }
 

@@ -3,6 +3,7 @@ package al.bruno.weather.presentation.settings
 import al.bruno.assistant.domain.model.AssistantConsent
 import al.bruno.assistant.presentation.AssistantConsentViewModel
 import al.bruno.domain.weather.language.AppLanguage
+import al.bruno.domain.weather.model.WeatherModel
 import al.bruno.domain.weather.theme.AppTheme
 import al.bruno.presentation.ui.R as UiR
 import al.bruno.weather.presentation.settings.assistant.AssistantSheet
@@ -16,6 +17,9 @@ import al.bruno.weather.presentation.settings.city.CityViewModel
 import al.bruno.weather.presentation.settings.language.LanguageSheet
 import al.bruno.weather.presentation.settings.language.LanguageViewModel
 import al.bruno.weather.presentation.settings.language.label
+import al.bruno.weather.presentation.settings.model.WeatherModelSheet
+import al.bruno.weather.presentation.settings.model.WeatherModelViewModel
+import al.bruno.weather.presentation.settings.model.label
 import al.bruno.weather.presentation.settings.theme.ThemeSheet
 import al.bruno.weather.presentation.settings.theme.ThemeViewModel
 import al.bruno.weather.presentation.settings.theme.label
@@ -71,7 +75,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Connects [CityViewModel], [LanguageViewModel], [ThemeViewModel] and [AssistantConsentViewModel] to [SettingsUIScreen].
+ * Connects [CityViewModel], [LanguageViewModel], [ThemeViewModel], [WeatherModelViewModel] and
+ * [AssistantConsentViewModel] to [SettingsUIScreen].
  *
  * @param onlyCity Shows only the city selection, and closes after it.
  */
@@ -83,15 +88,18 @@ fun SettingsRootScreen(
     cityViewModel: CityViewModel = koinViewModel(),
     languageViewModel: LanguageViewModel = koinViewModel(),
     themeViewModel: ThemeViewModel = koinViewModel(),
+    weatherModelViewModel: WeatherModelViewModel = koinViewModel(),
     assistantViewModel: AssistantConsentViewModel = koinViewModel(),
 ) {
     val cityState by cityViewModel.state.collectAsStateWithLifecycle()
     val language by languageViewModel.selected.collectAsStateWithLifecycle()
     val theme by themeViewModel.selected.collectAsStateWithLifecycle()
+    val weatherModel by weatherModelViewModel.selected.collectAsStateWithLifecycle()
     val assistant by assistantViewModel.consent.collectAsStateWithLifecycle()
     var showCity by rememberSaveable { mutableStateOf(onlyCity) }
     var showLanguages by rememberSaveable { mutableStateOf(false) }
     var showThemes by rememberSaveable { mutableStateOf(false) }
+    var showModels by rememberSaveable { mutableStateOf(false) }
     var showAssistant by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(LocalConfiguration.current) { languageViewModel.refresh() }
     val permission = rememberLocationPermission { granted ->
@@ -116,6 +124,7 @@ fun SettingsRootScreen(
         cityState = cityState,
         language = language,
         theme = theme,
+        weatherModel = weatherModel,
         assistant = assistant,
         version = rememberAppVersion(),
         onCityEvent = cityViewModel::sendEvent,
@@ -123,6 +132,7 @@ fun SettingsRootScreen(
         onOpenCity = { showCity = true },
         onOpenLanguage = { showLanguages = true },
         onOpenTheme = { showThemes = true },
+        onOpenModel = { showModels = true },
         onOpenAssistant = { showAssistant = true },
         onBack = goBack,
         modifier = modifier,
@@ -141,6 +151,13 @@ fun SettingsRootScreen(
             onDismiss = { showThemes = false },
         )
     }
+    weatherModel?.takeIf { showModels }?.let { model ->
+        WeatherModelSheet(
+            selected = model,
+            onSelect = weatherModelViewModel::select,
+            onDismiss = { showModels = false },
+        )
+    }
     if (showAssistant) {
         AssistantSheet(
             selected = assistant,
@@ -155,6 +172,7 @@ fun SettingsRootScreen(
  *
  * @param language Null follows the phone's language.
  * @param theme Null follows the phone's theme.
+ * @param weatherModel Has no row while it is unknown.
  * @param assistant Has no row while it is unknown, or when this build has no assistant.
  */
 @Composable
@@ -163,6 +181,7 @@ internal fun SettingsUIScreen(
     cityState: CityUIState,
     language: AppLanguage?,
     theme: AppTheme?,
+    weatherModel: WeatherModel?,
     assistant: AssistantConsent,
     version: AppVersion,
     onCityEvent: (CityUIEvent) -> Unit,
@@ -170,6 +189,7 @@ internal fun SettingsUIScreen(
     onOpenCity: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenTheme: () -> Unit,
+    onOpenModel: () -> Unit,
     onOpenAssistant: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -191,7 +211,8 @@ internal fun SettingsUIScreen(
             }
             if (city) CitySettings(cityState, onCityEvent, onAskLocation, Modifier.weight(1f))
             else SettingsList(
-                cityState, language, theme, assistant, version, onOpenCity, onOpenLanguage, onOpenTheme, onOpenAssistant,
+                cityState, language, theme, weatherModel, assistant, version,
+                onOpenCity, onOpenLanguage, onOpenTheme, onOpenModel, onOpenAssistant,
             )
         }
     }
@@ -202,11 +223,13 @@ private fun SettingsList(
     cityState: CityUIState,
     language: AppLanguage?,
     theme: AppTheme?,
+    weatherModel: WeatherModel?,
     assistant: AssistantConsent,
     version: AppVersion,
     onOpenCity: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenTheme: () -> Unit,
+    onOpenModel: () -> Unit,
     onOpenAssistant: () -> Unit,
 ) {
     val detected = cityState.detectedCity
@@ -225,11 +248,14 @@ private fun SettingsList(
             }
             SettingsChoice(stringResource(R.string.language), stringResource(language.label), onOpenLanguage)
             SettingsChoice(stringResource(R.string.theme), stringResource(theme.label), onOpenTheme)
+            if (weatherModel != null) {
+                SettingsChoice(stringResource(R.string.weather_model), stringResource(weatherModel.label), onOpenModel)
+            }
             if (assistant != AssistantConsent.LOADING && assistant != AssistantConsent.UNAVAILABLE) {
                 SettingsChoice(stringResource(R.string.ai_assistant), stringResource(assistant.label), onOpenAssistant)
             }
         }
-        SuggestionsCredit(Modifier.fillMaxWidth().padding(horizontal = 24.dp))
+        DataCredit(Modifier.fillMaxWidth().padding(horizontal = 24.dp))
         Text(
             text = stringResource(R.string.version, version.name, version.build),
             style = MaterialTheme.typography.bodyLarge,
@@ -239,10 +265,10 @@ private fun SettingsList(
     }
 }
 
-/** Required by the license of the data behind the city suggestions in the weather search. */
+/** Required by the license of the weather data and of the city suggestions. */
 @Composable
-private fun SuggestionsCredit(modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.city_suggestions)
+private fun DataCredit(modifier: Modifier = Modifier) {
+    val label = stringResource(R.string.data_credit)
     val underlined = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
     Text(
         text = buildAnnotatedString {
@@ -362,6 +388,7 @@ private fun SettingsUIScreenPreview(
             cityState = preview.second,
             language = null,
             theme = null,
+            weatherModel = WeatherModel.ECMWF,
             assistant = AssistantConsent.AGREED,
             version = AppVersion(name = "1.0.0", build = 1),
             onCityEvent = {},
@@ -369,6 +396,7 @@ private fun SettingsUIScreenPreview(
             onOpenCity = {},
             onOpenLanguage = {},
             onOpenTheme = {},
+            onOpenModel = {},
             onOpenAssistant = {},
             onBack = {},
         )

@@ -1,5 +1,6 @@
 package al.bruno.weather.presentation.weather
 
+import al.bruno.domain.weather.model.WeatherModel
 import al.bruno.weather.core.viewmodel.UIEvent
 import al.bruno.weather.presentation.model.CacheSearchUiModel
 import al.bruno.weather.presentation.model.CitySuggestionUiModel
@@ -16,6 +17,7 @@ import al.bruno.weather.presentation.model.WeatherUiModel
  * - [OnToggleTemperatureStyle]: Switch between the large and the compact temperature.
  * - [OnLanguageShown]: The screen is shown in [language], a language tag: at first, and after every change.
  * - [DefaultCityChanged]: Another default city was chosen in the settings.
+ * - [WeatherModelChanged]: The chosen weather model: at first, and after every change.
  * - [SuggestionsLoaded]: Empty also when they could not be loaded.
  */
 sealed interface WeatherUIEvent : UIEvent {
@@ -43,6 +45,7 @@ sealed interface WeatherUIEvent : UIEvent {
         val coordinates: CoordinatesUiModel? = null,
     ) : WeatherUIEvent
     data object DefaultCityChanged : WeatherUIEvent
+    data class WeatherModelChanged(val model: WeatherModel) : WeatherUIEvent
     data class LocationUnavailable(val requestId: Long) : WeatherUIEvent
     data class WeatherLoaded(
         val requestId: Long,

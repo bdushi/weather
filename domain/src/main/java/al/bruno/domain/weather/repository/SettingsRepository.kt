@@ -1,6 +1,7 @@
 package al.bruno.domain.weather.repository
 
 import al.bruno.domain.weather.model.DefaultCity
+import al.bruno.domain.weather.model.WeatherModel
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -11,6 +12,7 @@ import kotlinx.coroutines.flow.Flow
  *
  * @property largeTemperature True for the very large temperature, false for the compact one.
  * @property defaultCity The city the app opens with, or null for the current location.
+ * @property weatherModel Where the weather comes from.
  */
 interface SettingsRepository {
     val largeTemperature: Flow<Boolean>
@@ -22,4 +24,7 @@ interface SettingsRepository {
     val defaultCity: Flow<DefaultCity?>
     suspend fun getDefaultCity(): DefaultCity?
     suspend fun setDefaultCity(city: DefaultCity?)
+
+    val weatherModel: Flow<WeatherModel>
+    suspend fun setWeatherModel(model: WeatherModel)
 }

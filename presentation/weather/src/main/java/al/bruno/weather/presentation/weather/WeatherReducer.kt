@@ -31,6 +31,7 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
                     WeatherCommand.ObserveHistory,
                     WeatherCommand.ObserveSettings,
                     WeatherCommand.ObserveDefaultCity,
+                    WeatherCommand.ObserveWeatherModel,
                     WeatherCommand.ResolveStart(id),
                 ),
             )
@@ -82,7 +83,7 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
             if (state.loadState == LoadState.NoLocation) state.restart(LoadState.NoLocation)
             else Next(state)
 
-        // The weather descriptions come translated from the server
+        // The city's name comes translated from the server
         is WeatherUIEvent.OnLanguageShown -> {
             val shown = state.copy(language = event.language)
             if (state.language == null || state.language == event.language || state.target == null) Next(shown)
@@ -119,6 +120,12 @@ object WeatherReducer : Reducer<WeatherUIState, WeatherUIEvent, WeatherUIEffect,
 
         // Show the new choice right away, as if the app had just opened
         WeatherUIEvent.DefaultCityChanged -> state.restart(LoadState.Loading)
+
+        is WeatherUIEvent.WeatherModelChanged -> {
+            val changed = state.copy(weatherModel = event.model)
+            if (state.weatherModel == null || state.weatherModel == event.model || state.target == null) Next(changed)
+            else changed.refetch(state.target)
+        }
 
         is WeatherUIEvent.DefaultCityResolved ->
             if (event.requestId != state.requestId) Next(state)

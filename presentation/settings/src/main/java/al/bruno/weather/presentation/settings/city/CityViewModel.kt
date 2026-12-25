@@ -5,7 +5,7 @@ import al.bruno.domain.weather.model.Result
 import al.bruno.domain.weather.usecase.DetectCityUseCase
 import al.bruno.domain.weather.usecase.GetCitySuggestionsUseCase
 import al.bruno.domain.weather.usecase.GetDefaultCityUseCase
-import al.bruno.domain.weather.usecase.GetWeatherUseCase
+import al.bruno.domain.weather.usecase.GetCityNameUseCase
 import al.bruno.domain.weather.usecase.SetDefaultCityUseCase
 import al.bruno.weather.core.analytics.Analytics
 import al.bruno.weather.core.analytics.invoke
@@ -26,7 +26,7 @@ class CityViewModel(
     private val getDefaultCityUseCase: GetDefaultCityUseCase,
     private val setDefaultCityUseCase: SetDefaultCityUseCase,
     private val detectCityUseCase: DetectCityUseCase,
-    private val getWeatherUseCase: GetWeatherUseCase,
+    private val getCityNameUseCase: GetCityNameUseCase,
     private val getCitySuggestionsUseCase: GetCitySuggestionsUseCase,
     private val analytics: Analytics,
 ) : MviViewModel<CityUIState, CityUIEvent, CityUIEffect, CityCommand>(
@@ -58,7 +58,7 @@ class CityViewModel(
             }
 
             is CityCommand.CheckCity -> {
-                val found = orElse(false) { getWeatherUseCase(mapOf("q" to command.city)) is Result.Success }
+                val found = orElse(false) { getCityNameUseCase(mapOf("q" to command.city)) is Result.Success }
                 sendEvent(CityUIEvent.CityChecked(command.city, found))
             }
 

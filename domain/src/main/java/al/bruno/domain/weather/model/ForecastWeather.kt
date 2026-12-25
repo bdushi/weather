@@ -9,6 +9,5 @@ data class ForecastWeather(
     val clouds: Clouds,
     val wind: Wind,
     val visibility: Int?,
-    val pop: Double,
-    val dtTxt: String
+    val pop: Double
 )

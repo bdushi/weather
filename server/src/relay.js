@@ -6,10 +6,10 @@ const MAX_CALLS = 3;
  * Turns the event streams of OpenAI into one JSON object per line for the app: `{"text"}` for each piece of
  * the answer, `{"data"}` for what was looked up, then `{"done":true}`, or `{"error"}` when the answer is not complete.
  *
- * When the model wants to look something up, runs the `tools` and passes the results to `askAgain`, which
+ * When the model wants to look something up, runs the `tools`, in the `source` the app chose, and passes the results to `askAgain`, which
  * returns the next event stream. `onEnd` gets the tokens used, or null when OpenAI didn't tell.
  */
-export function relay(events, { tools = [], askAgain, onEnd }) {
+export function relay(events, { tools = [], source, askAgain, onEnd }) {
   const { readable, writable } = new TransformStream();
   const writer = writable.getWriter();
   const encoder = new TextEncoder();
@@ -29,7 +29,7 @@ export function relay(events, { tools = [], askAgain, onEnd }) {
           break;
         }
         if (lookups === MAX_LOOKUPS) break;
-        const found = await Promise.all(calls.map((call, index) => lookUp(call, index, tools)));
+        const found = await Promise.all(calls.map((call, index) => lookUp(call, index, tools, source)));
         for (const { data } of found) if (data) await send({ data });
         const outputs = found.map(({ text }, index) => ({
           type: "function_call_output", call_id: calls[index].call_id, output: text,
@@ -46,11 +46,11 @@ export function relay(events, { tools = [], askAgain, onEnd }) {
   return { answer: readable, finished: run() };
 }
 
-async function lookUp(call, index, tools) {
+async function lookUp(call, index, tools, source) {
   try {
     const tool = tools.find((it) => it.definition.name === call.name);
     if (index >= MAX_CALLS || !tool) return { text: "Error: not available." };
-    return await tool.run(JSON.parse(call.arguments));
+    return await tool.run(JSON.parse(call.arguments), source);
   } catch {
     return { text: "Error: the lookup failed. There is no forecast for this place now." };
   }

@@ -2,6 +2,7 @@ package al.bruno.weather.data
 
 import al.bruno.domain.weather.model.Coordinates
 import al.bruno.domain.weather.model.DefaultCity
+import al.bruno.domain.weather.model.WeatherModel
 import al.bruno.weather.data.repository.SettingsRepositoryImpl
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.flow.first
@@ -42,6 +43,19 @@ class SettingsRepositoryTest {
         repository.setOnboardingDone()
 
         assertEquals(true, SettingsRepositoryImpl(dataStore).isOnboardingDone())
+    }
+
+    @Test
+    fun `the weather model is ECMWF until another one is chosen`() = runTest {
+        val dataStore = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            File(folder.root, "settings.preferences_pb")
+        }
+        val repository = SettingsRepositoryImpl(dataStore)
+        assertEquals(WeatherModel.ECMWF, repository.weatherModel.first())
+
+        repository.setWeatherModel(WeatherModel.ICON)
+
+        assertEquals(WeatherModel.ICON, SettingsRepositoryImpl(dataStore).weatherModel.first())
     }
 
     @Test

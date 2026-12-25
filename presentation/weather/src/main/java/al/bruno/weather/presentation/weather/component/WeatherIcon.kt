@@ -15,7 +15,7 @@ internal fun WeatherIcon(condition: ConditionUiModel, modifier: Modifier = Modif
     val onLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     AsyncImage(
         model = "https://openweathermap.org/img/wn/${condition.icon}@4x.png",
-        contentDescription = condition.description,
+        contentDescription = conditionName(condition.main, condition.icon),
         colorFilter = if (onLight) InvertedGrayscale else Grayscale,
         modifier = modifier,
     )

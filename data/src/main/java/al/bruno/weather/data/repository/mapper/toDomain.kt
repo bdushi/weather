@@ -2,8 +2,8 @@ package al.bruno.weather.data.repository.mapper
 
 import al.bruno.domain.weather.model.City
 import al.bruno.domain.weather.model.CitySuggestion
+import al.bruno.domain.weather.model.CityWeather
 import al.bruno.domain.weather.model.Clouds
-import al.bruno.domain.weather.model.Condition
 import al.bruno.domain.weather.model.Coordinates
 import al.bruno.domain.weather.model.Forecast
 import al.bruno.domain.weather.model.ForecastWeather
@@ -11,103 +11,84 @@ import al.bruno.domain.weather.model.Main
 import al.bruno.domain.weather.model.Sys
 import al.bruno.domain.weather.model.Weather
 import al.bruno.domain.weather.model.Wind
-import al.bruno.weather.data.network.model.CityResponse
 import al.bruno.weather.data.network.model.CitySuggestionResponse
-import al.bruno.weather.data.network.model.CloudsResponse
-import al.bruno.weather.data.network.model.ConditionResponse
 import al.bruno.weather.data.network.model.CoordinatesResponse
-import al.bruno.weather.data.network.model.ForecastResponse
-import al.bruno.weather.data.network.model.ForecastWeatherResponse
-import al.bruno.weather.data.network.model.MainResponse
+import al.bruno.weather.data.network.model.DaysResponse
+import al.bruno.weather.data.network.model.HourResponse
+import al.bruno.weather.data.network.model.PlaceResponse
 import al.bruno.weather.data.network.model.WeatherResponse
-import al.bruno.weather.data.network.model.WindResponse
-
+import kotlin.math.roundToInt
 
 fun CoordinatesResponse.toCoordinates() = Coordinates(
     lon = lon,
     lat = lat
 )
 
-fun MainResponse.toMain() = Main(
-    temp = temp,
-    feelsLike = feelsLike,
-    tempMin = tempMin,
-    tempMax = tempMax,
-    pressure = pressure,
-    humidity = humidity,
-    seaLevel = seaLevel,
-    groundLevel = groundLevel
-)
+/** The steps are the coming hours that can be divided by three, in the local time of the city, for five days. */
+fun WeatherResponse.toCityWeather(place: PlaceResponse): CityWeather {
+    val today = daily.dayOf(current)
+    val sunrise = daily.sunrise[today]
+    val sunset = daily.sunset[today]
+    return CityWeather(
+        weather = Weather(
+            id = place.id,
+            name = place.name,
+            coordinates = place.coordinates.toCoordinates(),
+            weather = listOf(current.toCondition()),
+            main = current.toMain(daily),
+            visibility = current.visibility?.roundToInt(),
+            wind = current.toWind(),
+            clouds = Clouds(all = current.cloudCover.roundToInt()),
+            dt = current.time,
+            sys = Sys(country = place.sys.country, sunrise = sunrise, sunset = sunset),
+            timezone = utcOffsetSeconds
+        ),
+        forecast = Forecast(
+            weather = hourly.toHours()
+                .filter { it.time > current.time && it.time.plusSeconds(utcOffsetSeconds.toLong()).hour % STEP_HOURS == 0 }
+                .take(MAX_STEPS)
+                .map { it.toForecastWeather(daily) },
+            city = City(
+                name = place.name,
+                coordinates = place.coordinates.toCoordinates(),
+                country = place.sys.country,
+                timezone = utcOffsetSeconds,
+                sunrise = sunrise,
+                sunset = sunset
+            )
+        )
+    )
+}
 
-fun ConditionResponse.toWeatherCondition() = Condition(
-    id = id,
-    main = main,
-    description = description,
-    icon = icon
-)
+private const val STEP_HOURS = 3
+private const val MAX_STEPS = 40
 
-fun CloudsResponse.toClouds() = Clouds(
-    all = all
-)
+private fun DaysResponse.dayOf(hour: HourResponse): Int = time.indexOfLast { it <= hour.time }.coerceAtLeast(0)
 
-fun WindResponse.toWind() = Wind(
-    speed = speed,
-    deg = deg,
-    gust = gust
-)
+private fun HourResponse.toCondition() = toCondition(weatherCode, isDay = isDay == 1)
 
-fun WeatherResponse.toWeather() = Weather(
-    id = id,
-    coordinates = coordinates.toCoordinates(),
-    weather = weather.map {
-        it.toWeatherCondition()
-    },
-    base = base,
-    main = main.toMain(),
-    visibility = visibility,
-    wind = wind.toWind(),
-    clouds = clouds.toClouds(),
-    dt = dt,
-    sys = Sys(
-        id = sys.id,
-        type = sys.type,
-        country = sys.country,
-        sunset = sys.sunset,
-        sunrise = sys.sunrise
-    ),
-    timezone = timezone,
-    name = name,
-    cod = cod
-)
+private fun HourResponse.toMain(days: DaysResponse): Main {
+    val day = days.dayOf(this)
+    return Main(
+        temp = temperature,
+        feelsLike = feelsLike,
+        tempMin = days.low[day] ?: temperature,
+        tempMax = days.high[day] ?: temperature,
+        pressure = pressure.roundToInt(),
+        humidity = humidity.roundToInt()
+    )
+}
 
-fun ForecastWeatherResponse.toForecastWeather() = ForecastWeather(
-    dt = dt,
-    main = main.toMain(),
-    weather = weather.map { it.toWeatherCondition() },
-    clouds = clouds.toClouds(),
-    wind = wind.toWind(),
-    visibility = visibility,
-    pop = pop,
-    dtTxt = dtTxt
-)
+private fun HourResponse.toWind() = Wind(speed = windSpeed, deg = windDirection.roundToInt(), gust = gust)
 
-fun CityResponse.toCity() = City(
-    id = id,
-    name = name,
-    coordinates = coordinates.toCoordinates(),
-    country = country,
-    population = population,
-    timezone = timezone,
-    sunrise = sunrise,
-    sunset = sunset
-)
-
-fun ForecastResponse.toForecast() = Forecast(
-    cod = cod,
-    message = message,
-    cnt = cnt,
-    weather = list.map { it.toForecastWeather() },
-    city = city.toCity()
+private fun HourResponse.toForecastWeather(days: DaysResponse) = ForecastWeather(
+    dt = time,
+    main = toMain(days),
+    weather = listOf(toCondition()),
+    clouds = Clouds(all = cloudCover.roundToInt()),
+    wind = toWind(),
+    visibility = visibility?.roundToInt(),
+    pop = (precipitationProbability ?: 0.0) / 100
 )
 
 /** Leaves out a region with the name of the city: "Albania", not "Tirana, Albania", for Tirana. */

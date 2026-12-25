@@ -30,16 +30,10 @@
     <string name="condition_rain">Lluvia</string>
     <string name="condition_snow">Nieve</string>
     <string name="condition_clear">Despejado</string>
-    <string name="condition_clouds">Nubes</string>
-    <string name="condition_mist">Neblina</string>
-    <string name="condition_smoke">Humo</string>
-    <string name="condition_haze">Calima</string>
-    <string name="condition_dust">Polvo</string>
+    <string name="condition_mostly_clear">Mayormente despejado</string>
+    <string name="condition_partly_cloudy">Parcialmente nublado</string>
+    <string name="condition_overcast">Nublado</string>
     <string name="condition_fog">Niebla</string>
-    <string name="condition_sand">Arena</string>
-    <string name="condition_ash">Ceniza</string>
-    <string name="condition_squall">Turbonada</string>
-    <string name="condition_tornado">Tornado</string>
     <string name="humidity_value">%1$d\u00A0%%</string>
     <!-- Clockwise from north -->
     <string-array name="compass_points">

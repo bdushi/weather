@@ -68,7 +68,7 @@ internal object AssistantReducer : Reducer<AssistantUIState, AssistantUIEvent, A
         return Next(
             copy(messages = messages + AssistantMessage(nextId, question), nextId = nextId + 1),
             commands = listOf(
-                AssistantCommand.Ask(nextId, AssistantQuestion(question, context.text, language, history)),
+                AssistantCommand.Ask(nextId, AssistantQuestion(question, context.text, language, history, context.source)),
                 Track(AssistantAnalyticsEvent.Asked),
             ),
         )

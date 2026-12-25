@@ -1,6 +1,7 @@
 package al.bruno.weather.presentation.onboarding
 
 import al.bruno.domain.weather.model.DefaultCity
+import al.bruno.domain.weather.model.WeatherModel
 import al.bruno.domain.weather.repository.SettingsRepository
 import al.bruno.domain.weather.usecase.IsOnboardingDoneUseCase
 import al.bruno.domain.weather.usecase.SetOnboardingDoneUseCase
@@ -35,6 +36,8 @@ class OnboardingViewModelTest {
         override suspend fun setDefaultCity(city: DefaultCity?) = Unit
         override val largeTemperature = emptyFlow<Boolean>()
         override suspend fun setLargeTemperature(large: Boolean) = Unit
+        override val weatherModel = emptyFlow<WeatherModel>()
+        override suspend fun setWeatherModel(model: WeatherModel) = Unit
     }
 
     private val history = InMemoryAnalyticsHistory()
