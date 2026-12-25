@@ -7,4 +7,5 @@
     <string name="re_try">Re-Try</string>
     <string name="delete">Delete</string>
     <string name="general_error_message">Something went wrong! Please try again</string>
+    <string name="cancel">Cancel</string>
 </resources>

@@ -73,6 +73,7 @@ dependencies {
     implementation(project(":assistant:domain"))
     implementation(project(":assistant:presentation"))
     implementation(project(":presentation:ui"))
+    implementation(project(":presentation:weather-model"))
     implementation(project(":presentation:model"))
     implementation(project(":core:common"))
     implementation(project(":core:viewmodel"))

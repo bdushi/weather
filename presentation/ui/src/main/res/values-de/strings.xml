@@ -7,4 +7,5 @@
     <string name="re_try">Erneut versuchen</string>
     <string name="delete">Entfernen</string>
     <string name="general_error_message">Etwas ist schiefgelaufen! Bitte versuche es erneut</string>
+    <string name="cancel">Abbrechen</string>
 </resources>

@@ -2,8 +2,8 @@ package al.bruno.weather.presentation.settings.theme
 
 import al.bruno.domain.weather.theme.AppTheme
 import al.bruno.weather.presentation.settings.R
-import al.bruno.weather.presentation.settings.SelectionCards
-import al.bruno.weather.presentation.settings.SelectionSheet
+import al.bruno.weather.presentation.ui.SelectionCards
+import al.bruno.weather.presentation.ui.SelectionSheet
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background

@@ -17,7 +17,6 @@
     <string name="language">Idioma</string>
     <string name="phone_language">Idioma del teléfono</string>
     <string name="choose_language">Elige tu idioma</string>
-    <string name="cancel">Cancelar</string>
     <string name="language_albanian">Albanés</string>
     <string name="language_german">Alemán</string>
     <string name="language_english">Inglés</string>
@@ -29,14 +28,9 @@
     <string name="choose_theme">Elige tu tema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
+    <string name="about">Acerca de</string>
     <string name="version">Versión %1$s build %2$d</string>
     <string name="data_credit">Tiempo y ciudades</string>
-    <string name="weather_model">Modelo del tiempo</string>
-    <string name="weather_model_text">Cada servicio meteorológico calcula su propia previsión, por eso pueden ser distintas. La app y el asistente de IA usan solo la que elijas. ICON no tiene visibilidad.</string>
-    <string name="model_ecmwf">ECMWF (Europa)</string>
-    <string name="model_gfs">GFS (EE. UU.)</string>
-    <string name="model_icon">ICON (Alemania)</string>
-    <string name="model_met_office">Met Office (Reino Unido)</string>
     <string name="ai_assistant">Asistente de IA</string>
     <string name="assistant_on">Activado</string>
     <string name="assistant_off">Desactivado</string>

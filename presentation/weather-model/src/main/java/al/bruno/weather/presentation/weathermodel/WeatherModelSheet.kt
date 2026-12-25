@@ -1,9 +1,8 @@
-package al.bruno.weather.presentation.settings.model
+package al.bruno.weather.presentation.weathermodel
 
 import al.bruno.domain.weather.model.WeatherModel
-import al.bruno.weather.presentation.settings.R
-import al.bruno.weather.presentation.settings.SelectionCards
-import al.bruno.weather.presentation.settings.SelectionSheet
+import al.bruno.weather.presentation.ui.SelectionCards
+import al.bruno.weather.presentation.ui.SelectionSheet
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -17,7 +16,7 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 
 @get:StringRes
-internal val WeatherModel.label: Int
+val WeatherModel.label: Int
     get() = when (this) {
         WeatherModel.ECMWF -> R.string.model_ecmwf
         WeatherModel.GFS -> R.string.model_gfs
@@ -27,7 +26,7 @@ internal val WeatherModel.label: Int
 
 /** The choice of the weather service. */
 @Composable
-internal fun WeatherModelSheet(
+fun WeatherModelSheet(
     selected: WeatherModel,
     onSelect: (WeatherModel) -> Unit,
     onDismiss: () -> Unit,

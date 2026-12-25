@@ -7,4 +7,5 @@
     <string name="re_try">Riprova</string>
     <string name="delete">Elimina</string>
     <string name="general_error_message">Qualcosa è andato storto! Riprova</string>
+    <string name="cancel">Annulla</string>
 </resources>

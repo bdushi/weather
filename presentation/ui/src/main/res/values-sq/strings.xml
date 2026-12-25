@@ -7,4 +7,5 @@
     <string name="re_try">Provo përsëri</string>
     <string name="delete">Fshi</string>
     <string name="general_error_message">Diçka shkoi keq! Provo përsëri</string>
+    <string name="cancel">Anulo</string>
 </resources>

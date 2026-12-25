@@ -4,6 +4,7 @@ import al.bruno.assistant.presentation.AssistantButton
 import al.bruno.assistant.presentation.AssistantConsentViewModel
 import al.bruno.assistant.presentation.AssistantContext
 import al.bruno.assistant.presentation.AssistantScreen
+import al.bruno.domain.weather.model.WeatherModel
 import al.bruno.presentation.ui.R
 import al.bruno.weather.presentation.model.ForecastUiModel
 import al.bruno.weather.presentation.model.LoadState
@@ -27,6 +28,8 @@ import al.bruno.weather.presentation.weather.component.forecastText
 import al.bruno.weather.presentation.weather.component.moments
 import al.bruno.weather.presentation.weather.component.selectedStep
 import al.bruno.weather.presentation.weather.preview.WeatherUIStatePreviewProvider
+import al.bruno.weather.presentation.weathermodel.WeatherModelSheet
+import al.bruno.weather.presentation.weathermodel.WeatherModelViewModel
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -70,7 +73,7 @@ import kotlinx.coroutines.launch
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-/** Connects [WeatherViewModel] to [WeatherUIScreen]. Everything visible lives in [WeatherUIScreen]. */
+/** Connects [WeatherViewModel] to [WeatherUIScreen]. [WeatherModelViewModel] saves another model, which loads the weather again. */
 @Composable
 fun WeatherRootScreen(
     onOpenSettings: () -> Unit,
@@ -78,9 +81,11 @@ fun WeatherRootScreen(
     modifier: Modifier = Modifier,
     weatherViewModel: WeatherViewModel = koinViewModel(),
     assistantConsentViewModel: AssistantConsentViewModel = koinViewModel(),
+    weatherModelViewModel: WeatherModelViewModel = koinViewModel(),
 ) {
     val weatherUIState by weatherViewModel.state.collectAsStateWithLifecycle()
     val assistantConsent by assistantConsentViewModel.consent.collectAsStateWithLifecycle()
+    var showModels by rememberSaveable { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
@@ -109,9 +114,17 @@ fun WeatherRootScreen(
         onOpenSettings = onOpenSettings,
         onChooseCity = onChooseCity,
         modifier = modifier,
+        onOpenModel = { showModels = true },
         showsAssistant = assistantConsent.showsAssistant,
         snackbarHostState = snackbarHostState,
     )
+    weatherUIState.weatherModel?.takeIf { showModels }?.let { model ->
+        WeatherModelSheet(
+            selected = model,
+            onSelect = weatherModelViewModel::select,
+            onDismiss = { showModels = false },
+        )
+    }
 }
 
 /** Stateless weather screen: draws [weatherUIState] and reports user actions, so it can be previewed. */
@@ -121,6 +134,7 @@ fun WeatherUIScreen(
     processWeatherUIEvent: (WeatherUIEvent) -> Unit,
     onOpenSettings: () -> Unit,
     onChooseCity: () -> Unit,
+    onOpenModel: () -> Unit,
     modifier: Modifier = Modifier,
     showsAssistant: Boolean = false,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
@@ -131,6 +145,7 @@ fun WeatherUIScreen(
             processWeatherUIEvent = processWeatherUIEvent,
             onOpenSettings = onOpenSettings,
             onChooseCity = onChooseCity,
+            onOpenModel = onOpenModel,
             showsAssistant = showsAssistant,
         )
         SnackbarHost(
@@ -146,6 +161,7 @@ private fun WeatherContent(
     processWeatherUIEvent: (WeatherUIEvent) -> Unit,
     onOpenSettings: () -> Unit,
     onChooseCity: () -> Unit,
+    onOpenModel: () -> Unit,
     showsAssistant: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -190,6 +206,8 @@ private fun WeatherContent(
                         weather = weather,
                         forecast = forecast,
                         largeTemperature = weatherUIState.largeTemperature,
+                        weatherModel = weatherUIState.weatherModel,
+                        onOpenModel = onOpenModel,
                         bottomSpace = if (showsAssistant) AssistantButtonSpace else 24.dp,
                         modifier = behindSearch
                             .then(
@@ -300,6 +318,8 @@ private fun WeatherDetails(
     weather: WeatherUiModel,
     forecast: ForecastUiModel,
     largeTemperature: Boolean,
+    weatherModel: WeatherModel?,
+    onOpenModel: () -> Unit,
     bottomSpace: Dp,
     modifier: Modifier = Modifier
 ) {
@@ -322,7 +342,7 @@ private fun WeatherDetails(
                 onBackToNow = { scope.launch { forecastState.animateScrollToItem(0) } },
             )
         }
-        item { ForecastComponent(moments = moments, listState = forecastState) }
+        item { ForecastComponent(moments, forecastState, weatherModel, onOpenModel) }
         item { WeatherDetailsComponent(weatherUiModel = weather, moment = selected) }
     }
 }
@@ -338,6 +358,7 @@ private fun WeatherUIScreenPreview(
             processWeatherUIEvent = {},
             onOpenSettings = {},
             onChooseCity = {},
+            onOpenModel = {},
         )
     }
 }

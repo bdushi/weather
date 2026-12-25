@@ -17,7 +17,6 @@
     <string name="language">Gjuha</string>
     <string name="phone_language">Gjuha e telefonit</string>
     <string name="choose_language">Zgjidh gjuhën</string>
-    <string name="cancel">Anulo</string>
     <string name="language_albanian">Shqip</string>
     <string name="language_german">Gjermanisht</string>
     <string name="language_english">Anglisht</string>
@@ -29,14 +28,9 @@
     <string name="choose_theme">Zgjidh temën</string>
     <string name="theme_light">E çelët</string>
     <string name="theme_dark">E errët</string>
+    <string name="about">Rreth aplikacionit</string>
     <string name="version">Versioni %1$s build %2$d</string>
     <string name="data_credit">Moti dhe qytetet</string>
-    <string name="weather_model">Modeli i motit</string>
-    <string name="weather_model_text">Çdo shërbim meteorologjik e llogarit vetë parashikimin, prandaj mund të ndryshojnë. Aplikacioni dhe asistenti me IA përdorin vetëm atë që zgjedh ti. ICON nuk ka dukshmëri.</string>
-    <string name="model_ecmwf">ECMWF (Evropë)</string>
-    <string name="model_gfs">GFS (SHBA)</string>
-    <string name="model_icon">ICON (Gjermani)</string>
-    <string name="model_met_office">Met Office (Britani)</string>
     <string name="ai_assistant">Asistenti i IA-së</string>
     <string name="assistant_on">Aktiv</string>
     <string name="assistant_off">Joaktiv</string>

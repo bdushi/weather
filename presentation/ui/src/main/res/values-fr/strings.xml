@@ -7,4 +7,5 @@
     <string name="re_try">Réessayer</string>
     <string name="delete">Supprimer</string>
     <string name="general_error_message">Une erreur s\'est produite ! Réessaie</string>
+    <string name="cancel">Annuler</string>
 </resources>

@@ -7,4 +7,5 @@
     <string name="re_try">Reintentar</string>
     <string name="delete">Eliminar</string>
     <string name="general_error_message">¡Algo salió mal! Inténtalo de nuevo</string>
+    <string name="cancel">Cancelar</string>
 </resources>

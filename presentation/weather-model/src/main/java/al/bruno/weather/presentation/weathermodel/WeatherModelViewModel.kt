@@ -1,4 +1,4 @@
-package al.bruno.weather.presentation.settings.model
+package al.bruno.weather.presentation.weathermodel
 
 import al.bruno.domain.weather.model.WeatherModel
 import al.bruno.domain.weather.usecase.ObserveWeatherModelUseCase

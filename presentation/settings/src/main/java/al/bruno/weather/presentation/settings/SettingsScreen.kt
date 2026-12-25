@@ -6,6 +6,9 @@ import al.bruno.domain.weather.language.AppLanguage
 import al.bruno.domain.weather.model.WeatherModel
 import al.bruno.domain.weather.theme.AppTheme
 import al.bruno.presentation.ui.R as UiR
+import al.bruno.weather.presentation.settings.about.AboutPage
+import al.bruno.weather.presentation.settings.about.AppVersion
+import al.bruno.weather.presentation.settings.about.rememberAppVersion
 import al.bruno.weather.presentation.settings.assistant.AssistantSheet
 import al.bruno.weather.presentation.settings.assistant.label
 import al.bruno.weather.presentation.settings.city.CityCheck
@@ -17,14 +20,15 @@ import al.bruno.weather.presentation.settings.city.CityViewModel
 import al.bruno.weather.presentation.settings.language.LanguageSheet
 import al.bruno.weather.presentation.settings.language.LanguageViewModel
 import al.bruno.weather.presentation.settings.language.label
-import al.bruno.weather.presentation.settings.model.WeatherModelSheet
-import al.bruno.weather.presentation.settings.model.WeatherModelViewModel
-import al.bruno.weather.presentation.settings.model.label
 import al.bruno.weather.presentation.settings.theme.ThemeSheet
 import al.bruno.weather.presentation.settings.theme.ThemeViewModel
 import al.bruno.weather.presentation.settings.theme.label
 import al.bruno.weather.presentation.ui.HandleEffects
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
+import al.bruno.weather.presentation.weathermodel.R as ModelR
+import al.bruno.weather.presentation.weathermodel.WeatherModelSheet
+import al.bruno.weather.presentation.weathermodel.WeatherModelViewModel
+import al.bruno.weather.presentation.weathermodel.label
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.clickable
@@ -51,28 +55,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
-import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
+
+internal enum class SettingsPage { LIST, CITY, ABOUT }
 
 /**
  * Connects [CityViewModel], [LanguageViewModel], [ThemeViewModel], [WeatherModelViewModel] and
@@ -96,7 +92,7 @@ fun SettingsRootScreen(
     val theme by themeViewModel.selected.collectAsStateWithLifecycle()
     val weatherModel by weatherModelViewModel.selected.collectAsStateWithLifecycle()
     val assistant by assistantViewModel.consent.collectAsStateWithLifecycle()
-    var showCity by rememberSaveable { mutableStateOf(onlyCity) }
+    var page by rememberSaveable { mutableStateOf(if (onlyCity) SettingsPage.CITY else SettingsPage.LIST) }
     var showLanguages by rememberSaveable { mutableStateOf(false) }
     var showThemes by rememberSaveable { mutableStateOf(false) }
     var showModels by rememberSaveable { mutableStateOf(false) }
@@ -110,17 +106,17 @@ fun SettingsRootScreen(
     }
     HandleEffects(cityViewModel) { effect ->
         when (effect) {
-            CityUIEffect.Saved -> if (onlyCity) onClose() else showCity = false
+            CityUIEffect.Saved -> if (onlyCity) onClose() else page = SettingsPage.LIST
         }
     }
     val goBack = {
-        if (showCity) cityViewModel.sendEvent(CityUIEvent.OnDismiss)
-        if (showCity && !onlyCity) showCity = false else onClose()
+        if (page == SettingsPage.CITY) cityViewModel.sendEvent(CityUIEvent.OnDismiss)
+        if (page == SettingsPage.LIST || onlyCity) onClose() else page = SettingsPage.LIST
     }
     BackHandler(onBack = goBack)
 
     SettingsUIScreen(
-        showCity = showCity,
+        page = page,
         cityState = cityState,
         language = language,
         theme = theme,
@@ -129,11 +125,12 @@ fun SettingsRootScreen(
         version = rememberAppVersion(),
         onCityEvent = cityViewModel::sendEvent,
         onAskLocation = permission.request,
-        onOpenCity = { showCity = true },
+        onOpenCity = { page = SettingsPage.CITY },
         onOpenLanguage = { showLanguages = true },
         onOpenTheme = { showThemes = true },
         onOpenModel = { showModels = true },
         onOpenAssistant = { showAssistant = true },
+        onOpenAbout = { page = SettingsPage.ABOUT },
         onBack = goBack,
         modifier = modifier,
     )
@@ -168,7 +165,7 @@ fun SettingsRootScreen(
 }
 
 /**
- * Stateless settings, so they can be previewed: the list, or the city selection opened from it.
+ * Stateless settings, so they can be previewed: the list, or a page opened from it.
  *
  * @param language Null follows the phone's language.
  * @param theme Null follows the phone's theme.
@@ -177,7 +174,7 @@ fun SettingsRootScreen(
  */
 @Composable
 internal fun SettingsUIScreen(
-    showCity: Boolean,
+    page: SettingsPage,
     cityState: CityUIState,
     language: AppLanguage?,
     theme: AppTheme?,
@@ -191,10 +188,11 @@ internal fun SettingsUIScreen(
     onOpenTheme: () -> Unit,
     onOpenModel: () -> Unit,
     onOpenAssistant: () -> Unit,
+    onOpenAbout: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Crossfade(targetState = showCity, modifier = modifier.fillMaxSize(), label = "settings") { city ->
+    Crossfade(targetState = page, modifier = modifier.fillMaxSize(), label = "settings") { shown ->
         Column(modifier = Modifier.fillMaxSize().imePadding()) {
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 24.dp).heightIn(min = 72.dp),
@@ -204,16 +202,25 @@ internal fun SettingsUIScreen(
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(UiR.string.back))
                 }
                 Text(
-                    text = stringResource(if (city) R.string.default_city else R.string.settings),
+                    text = stringResource(
+                        when (shown) {
+                            SettingsPage.LIST -> R.string.settings
+                            SettingsPage.CITY -> R.string.default_city
+                            SettingsPage.ABOUT -> R.string.about
+                        }
+                    ),
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.padding(start = 4.dp),
                 )
             }
-            if (city) CitySettings(cityState, onCityEvent, onAskLocation, Modifier.weight(1f))
-            else SettingsList(
-                cityState, language, theme, weatherModel, assistant, version,
-                onOpenCity, onOpenLanguage, onOpenTheme, onOpenModel, onOpenAssistant,
-            )
+            when (shown) {
+                SettingsPage.LIST -> SettingsList(
+                    cityState, language, theme, weatherModel, assistant, version,
+                    onOpenCity, onOpenLanguage, onOpenTheme, onOpenModel, onOpenAssistant, onOpenAbout,
+                )
+                SettingsPage.CITY -> CitySettings(cityState, onCityEvent, onAskLocation, Modifier.weight(1f))
+                SettingsPage.ABOUT -> AboutPage(version)
+            }
         }
     }
 }
@@ -231,6 +238,7 @@ private fun SettingsList(
     onOpenTheme: () -> Unit,
     onOpenModel: () -> Unit,
     onOpenAssistant: () -> Unit,
+    onOpenAbout: () -> Unit,
 ) {
     val detected = cityState.detectedCity
     val city = cityState.savedCity ?: when {
@@ -238,68 +246,22 @@ private fun SettingsList(
         detected != null -> stringResource(R.string.my_location_in, detected)
         else -> stringResource(R.string.my_location)
     }
-    Column(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            SettingsRow(onClick = onOpenCity) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = stringResource(R.string.default_city), style = MaterialTheme.typography.bodyLarge)
-                    SettingsValue(city, Modifier.padding(top = 4.dp))
-                }
-            }
-            SettingsChoice(stringResource(R.string.language), stringResource(language.label), onOpenLanguage)
-            SettingsChoice(stringResource(R.string.theme), stringResource(theme.label), onOpenTheme)
-            if (weatherModel != null) {
-                SettingsChoice(stringResource(R.string.weather_model), stringResource(weatherModel.label), onOpenModel)
-            }
-            if (assistant != AssistantConsent.LOADING && assistant != AssistantConsent.UNAVAILABLE) {
-                SettingsChoice(stringResource(R.string.ai_assistant), stringResource(assistant.label), onOpenAssistant)
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        SettingsRow(onClick = onOpenCity) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = stringResource(R.string.default_city), style = MaterialTheme.typography.bodyLarge)
+                SettingsValue(city, Modifier.padding(top = 4.dp))
             }
         }
-        DataCredit(Modifier.fillMaxWidth().padding(horizontal = 24.dp))
-        Text(
-            text = stringResource(R.string.version, version.name, version.build),
-            style = MaterialTheme.typography.bodyLarge,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
-        )
-    }
-}
-
-/** Required by the license of the weather data and of the city suggestions. */
-@Composable
-private fun DataCredit(modifier: Modifier = Modifier) {
-    val label = stringResource(R.string.data_credit)
-    val underlined = TextLinkStyles(SpanStyle(textDecoration = TextDecoration.Underline))
-    Text(
-        text = buildAnnotatedString {
-            append("$label: ")
-            CreditLinks.forEachIndexed { index, (name, url) ->
-                if (index > 0) append(", ")
-                withLink(LinkAnnotation.Url(url, underlined)) { append(name) }
-            }
-        },
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier = modifier,
-    )
-}
-
-private val CreditLinks = listOf(
-    "Open-Meteo" to "https://open-meteo.com",
-    "GeoNames" to "https://www.geonames.org",
-    "CC BY 4.0" to "https://creativecommons.org/licenses/by/4.0/",
-)
-
-internal data class AppVersion(val name: String, val build: Long)
-
-/** Read from the installed app, as this module has no version of its own. */
-@Composable
-private fun rememberAppVersion(): AppVersion {
-    val context = LocalContext.current
-    return remember(context) {
-        val info = context.packageManager.getPackageInfo(context.packageName, 0)
-        AppVersion(name = info.versionName.orEmpty(), build = PackageInfoCompat.getLongVersionCode(info))
+        SettingsChoice(stringResource(R.string.language), stringResource(language.label), onOpenLanguage)
+        SettingsChoice(stringResource(R.string.theme), stringResource(theme.label), onOpenTheme)
+        if (weatherModel != null) {
+            SettingsChoice(stringResource(ModelR.string.weather_model), stringResource(weatherModel.label), onOpenModel)
+        }
+        if (assistant != AssistantConsent.LOADING && assistant != AssistantConsent.UNAVAILABLE) {
+            SettingsChoice(stringResource(R.string.ai_assistant), stringResource(assistant.label), onOpenAssistant)
+        }
+        SettingsChoice(stringResource(R.string.about), version.name, onOpenAbout)
     }
 }
 
@@ -313,7 +275,7 @@ private fun SettingsChoice(title: String, value: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SettingsRow(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
+internal fun SettingsRow(onClick: () -> Unit, content: @Composable RowScope.() -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -365,13 +327,14 @@ private fun CitySettings(
     }
 }
 
-private class SettingsPreviewProvider : PreviewParameterProvider<Pair<Boolean, CityUIState>> {
+private class SettingsPreviewProvider : PreviewParameterProvider<Pair<SettingsPage, CityUIState>> {
     private val location = CityUIState(hasLocationPermission = true, detectedCity = "Tirana")
     private val states = listOf(
-        "List" to (false to location),
-        "City from location" to (true to location),
-        "City not found" to (true to location.copy(text = "Osloo", useLocation = false, check = CityCheck.NOT_FOUND)),
-        "City without location" to (true to CityUIState(locationDenied = true)),
+        "List" to (SettingsPage.LIST to location),
+        "City from location" to (SettingsPage.CITY to location),
+        "City not found" to (SettingsPage.CITY to location.copy(text = "Osloo", useLocation = false, check = CityCheck.NOT_FOUND)),
+        "About" to (SettingsPage.ABOUT to location),
+        "City without location" to (SettingsPage.CITY to CityUIState(locationDenied = true)),
     )
     override val values = states.asSequence().map { it.second }
     override fun getDisplayName(index: Int): String? = states.getOrNull(index)?.first
@@ -380,11 +343,11 @@ private class SettingsPreviewProvider : PreviewParameterProvider<Pair<Boolean, C
 @PreviewLightDark
 @Composable
 private fun SettingsUIScreenPreview(
-    @PreviewParameter(SettingsPreviewProvider::class) preview: Pair<Boolean, CityUIState>,
+    @PreviewParameter(SettingsPreviewProvider::class) preview: Pair<SettingsPage, CityUIState>,
 ) {
     WeatherPreviewTheme {
         SettingsUIScreen(
-            showCity = preview.first,
+            page = preview.first,
             cityState = preview.second,
             language = null,
             theme = null,
@@ -398,6 +361,7 @@ private fun SettingsUIScreenPreview(
             onOpenTheme = {},
             onOpenModel = {},
             onOpenAssistant = {},
+            onOpenAbout = {},
             onBack = {},
         )
     }
