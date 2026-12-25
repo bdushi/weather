@@ -5,8 +5,7 @@ import java.time.LocalDateTime
 data class ForecastWeatherUiModel(
     val dt: LocalDateTime,
     val main: MainUiModel,
-    val weather: List<ConditionUiModel>,
-    val clouds: CloudsUiModel,
+    val condition: ConditionUiModel,
     val wind: WindUiModel,
     val visibility: Int?,
     val pop: Double

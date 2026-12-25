@@ -1,6 +1,9 @@
 import { APPS } from "./apps.js";
 import { MAX_BODY_BYTES, nextRequest, openAiRequest, parseRequest } from "./request.js";
 import { relay } from "./relay.js";
+import { cached } from "./cache.js";
+import { loadJson } from "./openMeteo.js";
+import { findCity, getWeather, parsePlace } from "./weather.js";
 
 export { Quota } from "./quota.js";
 
@@ -9,38 +12,82 @@ const RESERVED_TOKENS = 45_000;
 
 const refuse = (error, status) => Response.json({ error }, { status });
 
-/** Answers `POST /ask` for the apps in `apps.js`, so that the key of OpenAI stays out of them. */
+/**
+ * The backend of the apps, so that the keys of OpenAI and OpenWeather stay out of them. Everything is a POST, as an
+ * address with a place in it could end up in a log.
+ *
+ * - `/v1/city`: The name of a city, or 404.
+ * - `/v1/weather`: The city with its weather.
+ * - `/v1/ask`: The answer of the assistant, for the apps in `apps.js`.
+ */
 export default {
   async fetch(request, env, ctx) {
-    if (request.method !== "POST" || new URL(request.url).pathname !== "/ask") return refuse("not_found", 404);
+    const route = ROUTES[new URL(request.url).pathname];
+    if (request.method !== "POST" || !route) return refuse("not_found", 404);
     if (Number(request.headers.get("content-length") ?? Infinity) > MAX_BODY_BYTES) return refuse("invalid", 413);
-    const asked = parseRequest(await request.text());
-    if (!asked) return refuse("invalid", 400);
-
-    const day = new Date().toISOString().slice(0, 10);
-    const user = await sha256(`${asked.app}:${asked.installId}`);
-    const quota = env.QUOTA.getByName("all");
-    const refused = await quota.reserve(day, user, RESERVED_TOKENS, APPS[asked.app].questionsPerDay);
-    if (refused) return refuse(refused, 429);
-
-    const first = openAiRequest(asked, env.MODEL, user);
-    let events;
-    try {
-      events = await askOpenAi(env, first);
-    } catch {
-      await quota.settle(day, user, RESERVED_TOKENS, 0, false);
-      return refuse("failed", 502);
-    }
-    const { answer, finished } = relay(events, {
-      tools: APPS[asked.app].tools,
-      source: asked.source,
-      askAgain: (previousId, outputs, isLast) => askOpenAi(env, nextRequest(first, previousId, outputs, isLast)),
-      onEnd: (tokens) => ctx.waitUntil(quota.settle(day, user, RESERVED_TOKENS, tokens ?? RESERVED_TOKENS, true)),
-    });
-    ctx.waitUntil(finished);
-    return new Response(answer, { headers: { "content-type": "application/x-ndjson", "cache-control": "no-store" } });
+    const { success } = await env.REQUESTS.limit({ key: request.headers.get("cf-connecting-ip") ?? "" });
+    if (!success) return refuse("too_many", 429);
+    return route(await request.text(), env, ctx);
   },
 };
+
+const ROUTES = {
+  "/v1/city": async (body, env) => {
+    const place = parsePlace(body);
+    if (!place) return refuse("invalid", 400);
+    return answer(async () => {
+      const city = await findCity(place, env.OPENWEATHER_API_KEY);
+      return city && { city };
+    });
+  },
+  "/v1/weather": async (body, env, ctx) => {
+    const place = parsePlace(body);
+    if (!place) return refuse("invalid", 400);
+    return answer(async () => {
+      const city = await findCity(place, env.OPENWEATHER_API_KEY);
+      return city && { city, ...(await getWeather(city, place.model, cached(loadJson, caches.default, (it) => ctx.waitUntil(it)))) };
+    });
+  },
+  "/v1/ask": ask,
+};
+
+async function answer(load) {
+  try {
+    const found = await load();
+    return found ? Response.json(found, { headers: { "cache-control": "no-store" } }) : refuse("not_found", 404);
+  } catch (error) {
+    console.error("The weather could not be loaded", error?.name);
+    return refuse("failed", 502);
+  }
+}
+
+async function ask(body, env, ctx) {
+  const asked = parseRequest(body);
+  if (!asked) return refuse("invalid", 400);
+
+  const day = new Date().toISOString().slice(0, 10);
+  const user = await sha256(`${asked.app}:${asked.installId}`);
+  const quota = env.QUOTA.getByName("all");
+  const refused = await quota.reserve(day, user, RESERVED_TOKENS, APPS[asked.app].questionsPerDay);
+  if (refused) return refuse(refused, 429);
+
+  const first = openAiRequest(asked, env.MODEL, user);
+  let events;
+  try {
+    events = await askOpenAi(env, first);
+  } catch {
+    await quota.settle(day, user, RESERVED_TOKENS, 0, false);
+    return refuse("failed", 502);
+  }
+  const { answer: lines, finished } = relay(events, {
+    tools: APPS[asked.app].tools,
+    source: asked.source,
+    askAgain: (previousId, outputs, isLast) => askOpenAi(env, nextRequest(first, previousId, outputs, isLast)),
+    onEnd: (tokens) => ctx.waitUntil(quota.settle(day, user, RESERVED_TOKENS, tokens ?? RESERVED_TOKENS, true)),
+  });
+  ctx.waitUntil(finished);
+  return new Response(lines, { headers: { "content-type": "application/x-ndjson", "cache-control": "no-store" } });
+}
 
 async function askOpenAi(env, body) {
   const response = await fetch(env.OPENAI_URL, {

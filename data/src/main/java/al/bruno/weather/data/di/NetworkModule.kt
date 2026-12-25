@@ -14,7 +14,8 @@ import io.ktor.client.plugins.logging.ANDROID
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logger
 import io.ktor.client.plugins.logging.Logging
-import io.ktor.http.URLProtocol
+import io.ktor.http.ContentType
+import io.ktor.http.contentType
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
@@ -25,36 +26,29 @@ import org.koin.core.annotation.Single
 import java.time.LocalDateTime
 
 /**
- * One client for each service, chosen with [OpenWeather], [OpenMeteo] or [OpenMeteoForecast].
+ * One client for each service, chosen with [WeatherServer] or [OpenMeteo].
  *
- * - [openWeatherClient]: Finds cities.
+ * - [weatherServerClient]: Cities and their weather, from our own server.
  * - [openMeteoClient]: City suggestions. Gives up soon, as they are only useful while typing.
- * - [openMeteoForecastClient]: Weather and forecast.
- * - [httpClient]: What the clients have in common.
+ * - [httpClient]: What the clients have in common. Release builds never log, as the logs have the places.
  */
 @Module
 @ComponentScan
 @Configuration
 class NetworkModule {
     @Single(createdAtStart = false)
-    @OpenWeather
-    fun openWeatherClient(): HttpClient = httpClient(host = "api.openweathermap.org")
+    @WeatherServer
+    fun weatherServerClient(): HttpClient = httpClient(url = BuildConfig.SERVER_URL) {
+        giveUpSoon(timeoutMillis = 10_000)
+    }
 
     @Single(createdAtStart = false)
     @OpenMeteo
-    fun openMeteoClient(): HttpClient = httpClient(host = "geocoding-api.open-meteo.com") {
-        install(ContentEncoding) { gzip() }
+    fun openMeteoClient(): HttpClient = httpClient(url = "https://geocoding-api.open-meteo.com") {
         giveUpSoon(timeoutMillis = 3_000)
     }
 
-    @Single(createdAtStart = false)
-    @OpenMeteoForecast
-    fun openMeteoForecastClient(): HttpClient = httpClient(host = "api.open-meteo.com") {
-        install(ContentEncoding) { gzip() }
-        giveUpSoon(timeoutMillis = 8_000)
-    }
-
-    private fun httpClient(host: String, configure: HttpClientConfig<CIOEngineConfig>.() -> Unit = {}): HttpClient =
+    private fun httpClient(url: String, configure: HttpClientConfig<CIOEngineConfig>.() -> Unit): HttpClient =
         HttpClient(CIO) {
             expectSuccess = true
             engine {
@@ -64,21 +58,18 @@ class NetworkModule {
                 }
             }
             defaultRequest {
-                url {
-                    protocol = URLProtocol.HTTPS
-                    this.host = host
-                }
+                url(url)
+                contentType(ContentType.Application.Json)
             }
+            install(ContentEncoding) { gzip() }
             install(Logging) {
-                // Full logs include the API key, so never log in release builds
                 level = if (BuildConfig.DEBUG) LogLevel.ALL else LogLevel.NONE
                 logger = Logger.ANDROID
             }
             install(ContentNegotiation) {
                 json(Json {
-                    ignoreUnknownKeys = true // Ignore missing fields in the JSON
-                    prettyPrint = true
-                    isLenient = true
+                    ignoreUnknownKeys = true
+                    decodeEnumsCaseInsensitive = true
                     serializersModule = SerializersModule {
                         contextual(LocalDateTime::class, LocalDateTimeSerialization())
                     }

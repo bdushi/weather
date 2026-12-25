@@ -1,5 +1,6 @@
 package al.bruno.weather.presentation.weather.component
 
+import al.bruno.domain.weather.model.Sky
 import al.bruno.weather.presentation.weather.di.PlaceForecastFormat
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
@@ -22,8 +23,6 @@ internal data class PlaceForecast(val place: String, val elevation: Int, val day
 internal data class DayForecast(val date: String, val sunrise: String, val sunset: String, val hours: List<HourForecast>)
 
 /**
- * @property condition The group of conditions, named like those of OpenWeather.
- * @property icon The name of OpenWeather's icon.
  * @property temperature In °C.
  * @property wind In m/s.
  * @property visibility In meters.
@@ -31,8 +30,8 @@ internal data class DayForecast(val date: String, val sunrise: String, val sunse
 @Serializable
 internal data class HourForecast(
     val time: String,
-    val condition: String,
-    val icon: String,
+    val sky: Sky,
+    val isDay: Boolean,
     val temperature: Double,
     val wind: Double? = null,
     val visibility: Double? = null,

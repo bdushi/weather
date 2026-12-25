@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.stringResource
 import coil3.compose.AsyncImage
 
 /** OpenWeather's color icon for [condition], drawn in shades of gray. */
@@ -15,7 +16,7 @@ internal fun WeatherIcon(condition: ConditionUiModel, modifier: Modifier = Modif
     val onLight = MaterialTheme.colorScheme.surface.luminance() > 0.5f
     AsyncImage(
         model = "https://openweathermap.org/img/wn/${condition.icon}@4x.png",
-        contentDescription = conditionName(condition.main, condition.icon),
+        contentDescription = stringResource(condition.sky.label),
         colorFilter = if (onLight) InvertedGrayscale else Grayscale,
         modifier = modifier,
     )

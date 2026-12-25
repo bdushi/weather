@@ -1,4 +1,5 @@
-import { forecastTool, MODELS } from "./forecast.js";
+import { forecastTool } from "./forecast.js";
+import { MODEL_NAMES } from "./openMeteo.js";
 
 /**
  * The apps that may ask. Each has its own instructions and daily limit; they share the key and its tokens.
@@ -8,7 +9,7 @@ export const APPS = {
   weather: {
     questionsPerDay: 5,
     tools: [forecastTool],
-    sources: MODELS,
+    sources: MODEL_NAMES,
     instructions: `You help people plan hiking, cycling, running and other outdoor activities around the weather.
 The context has the city on the screen and its forecast. When the question names no place, it is about that city.
 Before you answer about the weather or a plan, always call get_forecast for the place itself and the days asked about, also for a follow-up. Look up the city on the screen only when the question is about it, never next to another place. For a mountain, look up the mountain and not the village below it.

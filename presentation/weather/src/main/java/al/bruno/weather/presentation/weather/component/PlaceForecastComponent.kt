@@ -1,5 +1,6 @@
 package al.bruno.weather.presentation.weather.component
 
+import al.bruno.domain.weather.model.Sky
 import al.bruno.weather.presentation.model.ConditionUiModel
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import al.bruno.weather.presentation.weather.R
@@ -65,7 +66,6 @@ private fun DayComponent(forecast: PlaceForecast, day: DayForecast) {
 @Composable
 private fun HourComponent(hour: HourForecast) {
     val locale = LocalConfiguration.current.locales[0]
-    val condition = ConditionUiModel(id = 0, main = hour.condition, description = hour.condition, icon = hour.icon)
     val unknown = stringResource(R.string.unknown_value)
     val wind = hour.wind?.let { stringResource(R.string.wind_speed, it.roundToInt()) } ?: unknown
     val visibility = hour.visibility?.let { stringResource(R.string.visibility_value, it.roundToInt().metersToKm(locale)) } ?: unknown
@@ -77,7 +77,7 @@ private fun HourComponent(hour: HourForecast) {
         modifier = Modifier.width(stepWidth).semantics(mergeDescendants = true) {},
     ) {
         Text(text = hour.time, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-        WeatherIcon(condition, Modifier.size(48.dp))
+        WeatherIcon(ConditionUiModel(hour.sky, hour.isDay), Modifier.size(48.dp))
         Text(text = hour.temperature.toDegrees(), style = MaterialTheme.typography.titleMedium)
         Detail(wind, windLabel)
         Detail(visibility, visibilityLabel)
@@ -107,7 +107,7 @@ private fun SunTime(label: String, time: String) {
 @PreviewLightDark
 @Composable
 private fun PlaceForecastComponentPreview() {
-    val hours = (6..18).map { HourForecast("%02d:00".format(it), "Clear", "01d", it - 14.0, 6.4, 24_000.0) }
+    val hours = (6..18).map { HourForecast("%02d:00".format(it), Sky.CLEAR, true, it - 14.0, 6.4, 24_000.0) }
     WeatherPreviewTheme {
         PlaceForecastComponent(PlaceForecast("Mount Korab", 2764, listOf(DayForecast("2026-12-27", "07:03", "16:10", hours))))
     }

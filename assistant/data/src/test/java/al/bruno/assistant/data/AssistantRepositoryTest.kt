@@ -83,7 +83,7 @@ class AssistantRepositoryTest {
         val repository = repository("{\"done\":true}")
         repeat(2) { repository.askWithConsent() }
         val (url, json) = sent.first()
-        assertEquals("https://example.com/ask", url)
+        assertEquals("https://example.com/v1/ask", url)
         assertEquals(setOf("app", "installId", "language", "context", "question", "history", "source"), json.keys)
         assertTrue(json.getValue("installId").jsonPrimitive.content.matches(Regex("[0-9a-f-]{36}")))
         assertEquals(sent.first(), sent.last())

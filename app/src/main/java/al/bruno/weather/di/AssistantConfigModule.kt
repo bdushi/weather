@@ -12,7 +12,7 @@ import org.koin.core.annotation.Single
 @Configuration
 class AssistantConfigModule {
     @Single(createdAtStart = false)
-    fun assistantConfig(): AssistantConfig = AssistantConfig(app = "weather", url = BuildConfig.ASSISTANT_URL)
+    fun assistantConfig(): AssistantConfig = AssistantConfig(app = "weather", url = BuildConfig.SERVER_URL)
 
     @Single(createdAtStart = false)
     fun assistantTexts(): AssistantTexts = AssistantTexts(

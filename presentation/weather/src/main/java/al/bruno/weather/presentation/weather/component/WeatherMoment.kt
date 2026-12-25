@@ -23,14 +23,14 @@ internal data class WeatherMoment(
 }
 
 internal fun WeatherUiModel.toMoment() =
-    WeatherMoment(time = null, condition = weather.first(), main = main, wind = wind, visibility = visibility)
+    WeatherMoment(time = null, condition = condition, main = main, wind = wind, visibility = visibility)
 
 /** Now, followed by every forecast step. */
 internal fun moments(weather: WeatherUiModel, forecast: ForecastUiModel, locale: Locale): List<WeatherMoment> =
     listOf(weather.toMoment()) + forecast.weather.map {
         WeatherMoment(
             time = it.dt.toCityDayTime(forecast.city.timezone, locale),
-            condition = it.weather.first(),
+            condition = it.condition,
             main = it.main,
             wind = it.wind,
             visibility = it.visibility,

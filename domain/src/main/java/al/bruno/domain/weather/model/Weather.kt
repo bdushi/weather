@@ -4,11 +4,10 @@ import java.time.LocalDateTime
 
 data class Weather(
     val coordinates: Coordinates,
-    val weather: List<Condition>,
+    val condition: Condition,
     val main: Main,
     val visibility: Int?,
     val wind: Wind,
-    val clouds: Clouds,
     val dt: LocalDateTime,
     val sys: Sys,
     val timezone: Int,

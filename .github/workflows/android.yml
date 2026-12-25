@@ -52,10 +52,6 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
-      - name: Use a placeholder API key
-        run: |
-          echo "API_KEY=placeholder" > debug.properties
-          touch local.properties
       - name: Build, test and lint
         run: ./gradlew :app:assembleDebug testDebugUnitTest :domain:test :app:lintDebug --continue
       - name: Keep the reports of a failed build
@@ -87,7 +83,6 @@ jobs:
           cache-read-only: true # Faster, and nothing from the job with the keys is saved
       - name: Write the keys
         env:
-          API_KEY: ${{ secrets.API_KEY }}
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -101,8 +96,6 @@ jobs:
           secret() { [ -n "${!1}" ] || { echo "::error::The secret $1 is not set" >&2; exit 1; }; printf '%s' "${!1}"; }
           case "$BUILD_TYPE" in release) p= ;; debug) p=DEBUG_ ;; *) exit 1 ;; esac
           umask 077
-          touch local.properties
-          key=$(secret API_KEY); printf 'API_KEY=%s\n' "$key" > "$BUILD_TYPE.properties"
           secret GOOGLE_SERVICES_JSON > app/google-services.json
           store=$(secret "${p}KEYSTORE_BASE64"); printf '%s' "$store" | base64 --decode > "$RUNNER_TEMP/key.jks"
           store_password=$(secret "${p}KEYSTORE_PASSWORD"); alias=$(secret "${p}KEY_ALIAS"); key_password=$(secret "${p}KEY_PASSWORD")
@@ -112,7 +105,7 @@ jobs:
         run: ./gradlew ":app:assemble${BUILD_TYPE^}" -PbuildNumber=${{ github.run_number }}
       - name: Remove the keys
         if: always()
-        run: rm -f keystore.properties release.properties debug.properties "$RUNNER_TEMP/key.jks"
+        run: rm -f keystore.properties "$RUNNER_TEMP/key.jks"
       - name: Send it to the testers
         env:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

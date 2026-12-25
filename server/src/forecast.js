@@ -1,3 +1,5 @@
+import { loadForecast, loadJson, skyOf } from "./openMeteo.js";
+
 const SUMMITS = new Set(["PK", "MT", "HLL", "PASS", "VLC"]);
 const RANGES = new Set(["PKS", "MTS", "HLLS", "RDGE"]);
 const NOT_A_DESTINATION = /^(AIR|RSTN|BUST|HTL|SCH|HSP)/;
@@ -6,11 +8,9 @@ const MAX_NAMES = 5;
 const MAX_DAYS = 3;
 const LAST_DAY = 15;
 const DAY_MS = 86_400_000;
-/** The weather models an app can choose from, by their names at Open-Meteo. The first is used when it chooses none. */
-export const MODELS = ["ecmwf_ifs", "gfs_seamless", "icon_seamless", "ukmo_seamless"];
 const HOURLY = [
   "temperature_2m", "apparent_temperature", "precipitation_probability", "precipitation", "snowfall", "snow_depth",
-  "wind_speed_10m", "wind_gusts_10m", "weather_code", "visibility",
+  "wind_speed_10m", "wind_gusts_10m", "weather_code", "is_day", "visibility",
 ];
 
 /**
@@ -44,7 +44,7 @@ export const forecastTool = {
   run: (asked, source) => getForecast({ ...asked, model: source }),
 };
 
-export async function getForecast({ names, is_mountain, country, first_day, days, model = MODELS[0] }, load = loadJson, today = new Date()) {
+export async function getForecast({ names, is_mountain, country, first_day, days, model }, load = loadJson, today = new Date()) {
   const start = Date.parse(`${first_day}T00:00:00Z`);
   const midnight = Date.parse(`${today.toISOString().slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(start) || start < midnight - DAY_MS) return { text: "Error: first_day is not a coming day." };
@@ -53,15 +53,10 @@ export async function getForecast({ names, is_mountain, country, first_day, days
   if (!place) return { text: `Error: none of these places was found: ${names.join(", ")}. There is no forecast for them.` };
 
   const end = Math.min(start + (Math.min(Math.max(days, 1), MAX_DAYS) - 1) * DAY_MS, midnight + LAST_DAY * DAY_MS);
-  const forecast = await load("https://api.open-meteo.com/v1/forecast", {
-    latitude: place.latitude,
-    longitude: place.longitude,
+  const forecast = await loadForecast(load, place, model, {
     ...(place.elevation === undefined ? {} : { elevation: place.elevation }),
-    models: model,
     hourly: HOURLY.join(),
     daily: "sunrise,sunset",
-    wind_speed_unit: "ms",
-    timezone: "auto",
     start_date: first_day,
     end_date: new Date(end).toISOString().slice(0, 10),
   });
@@ -114,7 +109,7 @@ function describe(place, { hourly, daily, elevation }) {
     if (hour % 3 !== 0 || hourly.temperature_2m[i] == null) return;
     const value = (key) => hourly[key][i];
     lines.push([
-      `${weekday(time.slice(0, 10))} ${time.slice(11)}: ${sky(value("weather_code"))}`,
+      `${weekday(time.slice(0, 10))} ${time.slice(11)}: ${skyOf(value("weather_code")).replace("_", " ")}`,
       `${Math.round(value("temperature_2m"))}°C`,
       `feels like ${Math.round(value("apparent_temperature"))}°C`,
       `wind ${Math.round(value("wind_speed_10m"))} m/s`,
@@ -128,7 +123,7 @@ function describe(place, { hourly, daily, elevation }) {
   return lines.join("\n");
 }
 
-/** The coming hours of each day, with the icon names of OpenWeather, which the app has pictures for. */
+/** The coming hours of each day. */
 function hourByHour(place, { hourly, daily, elevation, utc_offset_seconds }, today) {
   const now = new Date(today.getTime() + utc_offset_seconds * 1_000).toISOString().slice(0, 13);
   const days = daily.time.map((date, i) => {
@@ -136,12 +131,10 @@ function hourByHour(place, { hourly, daily, elevation, utc_offset_seconds }, tod
     const sunset = daily.sunset[i].slice(11);
     const hours = hourly.time.flatMap((time, at) => {
       if (!time.startsWith(date) || time.slice(0, 13) < now || hourly.temperature_2m[at] == null) return [];
-      const clock = time.slice(11);
-      const [condition, icon] = picture(hourly.weather_code[at]);
       return [{
-        time: clock,
-        condition,
-        icon: icon + (clock >= sunrise && clock < sunset ? "d" : "n"),
+        time: time.slice(11),
+        sky: skyOf(hourly.weather_code[at]),
+        isDay: hourly.is_day[at] === 1,
         temperature: hourly.temperature_2m[at],
         wind: hourly.wind_speed_10m[at],
         visibility: hourly.visibility[at],
@@ -155,33 +148,3 @@ function hourByHour(place, { hourly, daily, elevation, utc_offset_seconds }, tod
 const kilometers = (meters) => (meters < 10_000 ? (meters / 1_000).toFixed(1) : Math.round(meters / 1_000));
 
 const weekday = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en", { weekday: "short", timeZone: "UTC" });
-
-/** The same as in `toCondition.kt` of the weather app, so that both show the same sky. */
-const SKIES = [
-  [0, "clear", "Clear", "01"],
-  [1, "mostly clear", "Clear", "02"],
-  [2, "partly cloudy", "Clouds", "03"],
-  [3, "overcast", "Clouds", "04"],
-  [48, "fog", "Fog", "50"],
-  [57, "drizzle", "Drizzle", "09"],
-  [67, "rain", "Rain", "10"],
-  [77, "snow", "Snow", "13"],
-  [82, "rain showers", "Rain", "09"],
-  [86, "snow showers", "Snow", "13"],
-  [99, "thunderstorm", "Thunderstorm", "11"],
-];
-
-const skyOf = (code) => SKIES.find(([last]) => code <= last) ?? SKIES.at(-1);
-const sky = (code) => skyOf(code)[1];
-const picture = (code) => skyOf(code).slice(2);
-
-async function loadJson(address, parameters) {
-  const url = new URL(address);
-  for (const [name, value] of Object.entries(parameters)) url.searchParams.set(name, value);
-  const response = await fetch(url, { signal: AbortSignal.timeout(6_000) });
-  if (!response.ok) {
-    console.error("Open-Meteo refused the request", response.status);
-    throw new Error("Open-Meteo");
-  }
-  return response.json();
-}

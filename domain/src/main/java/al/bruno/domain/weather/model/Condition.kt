@@ -1,8 +1,4 @@
 package al.bruno.domain.weather.model
 
-data class Condition(
-    val id: Int,
-    val main: String,
-    val description: String,
-    val icon: String
-)
+/** @property isDay Whether the sun is up, so that the icon has a sun or a moon. */
+data class Condition(val sky: Sky, val isDay: Boolean)
