@@ -51,4 +51,9 @@
         <item>P</item>
         <item>VP</item>
     </string-array>
+    <string name="assistant_shared_info">qytetin dhe parashikimin e tij</string>
+    <string name="assistant_lookup_info">Open-Meteo merr vendet për të cilat pyet, për të gjetur parashikimin e tyre.</string>
+    <string name="assistant_hiking">Ecje në mal këtë fundjavë?</string>
+    <string name="assistant_cycling">Me biçikletë nesër?</string>
+    <string name="assistant_running">Vrapim sot?</string>
 </resources>

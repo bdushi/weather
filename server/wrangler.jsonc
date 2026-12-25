@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "assistant",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "durable_objects": { "bindings": [{ "name": "QUOTA", "class_name": "Quota" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Quota"] }],
+  "vars": {
+    "OPENAI_URL": "https://api.openai.com/v1/responses",
+    "MODEL": "gpt-6-luna",
+    "TOKENS_PER_DAY": 200000
+  }
+}

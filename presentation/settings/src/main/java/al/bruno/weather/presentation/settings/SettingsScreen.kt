@@ -1,8 +1,12 @@
 package al.bruno.weather.presentation.settings
 
+import al.bruno.assistant.domain.model.AssistantConsent
+import al.bruno.assistant.presentation.AssistantConsentViewModel
 import al.bruno.domain.weather.language.AppLanguage
 import al.bruno.domain.weather.theme.AppTheme
 import al.bruno.presentation.ui.R as UiR
+import al.bruno.weather.presentation.settings.assistant.AssistantSheet
+import al.bruno.weather.presentation.settings.assistant.label
 import al.bruno.weather.presentation.settings.city.CityCheck
 import al.bruno.weather.presentation.settings.city.CitySelection
 import al.bruno.weather.presentation.settings.city.CityUIEffect
@@ -67,7 +71,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
- * Connects [CityViewModel], [LanguageViewModel] and [ThemeViewModel] to [SettingsUIScreen].
+ * Connects [CityViewModel], [LanguageViewModel], [ThemeViewModel] and [AssistantConsentViewModel] to [SettingsUIScreen].
  *
  * @param onlyCity Shows only the city selection, and closes after it.
  */
@@ -79,13 +83,16 @@ fun SettingsRootScreen(
     cityViewModel: CityViewModel = koinViewModel(),
     languageViewModel: LanguageViewModel = koinViewModel(),
     themeViewModel: ThemeViewModel = koinViewModel(),
+    assistantViewModel: AssistantConsentViewModel = koinViewModel(),
 ) {
     val cityState by cityViewModel.state.collectAsStateWithLifecycle()
     val language by languageViewModel.selected.collectAsStateWithLifecycle()
     val theme by themeViewModel.selected.collectAsStateWithLifecycle()
+    val assistant by assistantViewModel.consent.collectAsStateWithLifecycle()
     var showCity by rememberSaveable { mutableStateOf(onlyCity) }
     var showLanguages by rememberSaveable { mutableStateOf(false) }
     var showThemes by rememberSaveable { mutableStateOf(false) }
+    var showAssistant by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(LocalConfiguration.current) { languageViewModel.refresh() }
     val permission = rememberLocationPermission { granted ->
         cityViewModel.sendEvent(if (granted) CityUIEvent.OnUseLocation else CityUIEvent.LocationDenied)
@@ -109,12 +116,14 @@ fun SettingsRootScreen(
         cityState = cityState,
         language = language,
         theme = theme,
+        assistant = assistant,
         version = rememberAppVersion(),
         onCityEvent = cityViewModel::sendEvent,
         onAskLocation = permission.request,
         onOpenCity = { showCity = true },
         onOpenLanguage = { showLanguages = true },
         onOpenTheme = { showThemes = true },
+        onOpenAssistant = { showAssistant = true },
         onBack = goBack,
         modifier = modifier,
     )
@@ -132,6 +141,13 @@ fun SettingsRootScreen(
             onDismiss = { showThemes = false },
         )
     }
+    if (showAssistant) {
+        AssistantSheet(
+            selected = assistant,
+            onSelect = assistantViewModel::answer,
+            onDismiss = { showAssistant = false },
+        )
+    }
 }
 
 /**
@@ -139,6 +155,7 @@ fun SettingsRootScreen(
  *
  * @param language Null follows the phone's language.
  * @param theme Null follows the phone's theme.
+ * @param assistant Has no row while it is unknown, or when this build has no assistant.
  */
 @Composable
 internal fun SettingsUIScreen(
@@ -146,12 +163,14 @@ internal fun SettingsUIScreen(
     cityState: CityUIState,
     language: AppLanguage?,
     theme: AppTheme?,
+    assistant: AssistantConsent,
     version: AppVersion,
     onCityEvent: (CityUIEvent) -> Unit,
     onAskLocation: () -> Unit,
     onOpenCity: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenTheme: () -> Unit,
+    onOpenAssistant: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -171,7 +190,9 @@ internal fun SettingsUIScreen(
                 )
             }
             if (city) CitySettings(cityState, onCityEvent, onAskLocation, Modifier.weight(1f))
-            else SettingsList(cityState, language, theme, version, onOpenCity, onOpenLanguage, onOpenTheme)
+            else SettingsList(
+                cityState, language, theme, assistant, version, onOpenCity, onOpenLanguage, onOpenTheme, onOpenAssistant,
+            )
         }
     }
 }
@@ -181,10 +202,12 @@ private fun SettingsList(
     cityState: CityUIState,
     language: AppLanguage?,
     theme: AppTheme?,
+    assistant: AssistantConsent,
     version: AppVersion,
     onOpenCity: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenTheme: () -> Unit,
+    onOpenAssistant: () -> Unit,
 ) {
     val detected = cityState.detectedCity
     val city = cityState.savedCity ?: when {
@@ -202,6 +225,9 @@ private fun SettingsList(
             }
             SettingsChoice(stringResource(R.string.language), stringResource(language.label), onOpenLanguage)
             SettingsChoice(stringResource(R.string.theme), stringResource(theme.label), onOpenTheme)
+            if (assistant != AssistantConsent.LOADING && assistant != AssistantConsent.UNAVAILABLE) {
+                SettingsChoice(stringResource(R.string.ai_assistant), stringResource(assistant.label), onOpenAssistant)
+            }
         }
         SuggestionsCredit(Modifier.fillMaxWidth().padding(horizontal = 24.dp))
         Text(
@@ -336,12 +362,14 @@ private fun SettingsUIScreenPreview(
             cityState = preview.second,
             language = null,
             theme = null,
+            assistant = AssistantConsent.AGREED,
             version = AppVersion(name = "1.0.0", build = 1),
             onCityEvent = {},
             onAskLocation = {},
             onOpenCity = {},
             onOpenLanguage = {},
             onOpenTheme = {},
+            onOpenAssistant = {},
             onBack = {},
         )
     }

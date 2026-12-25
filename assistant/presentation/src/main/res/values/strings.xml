@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Ask AI</string>
+    <string name="assistant_hint">Ask a question</string>
+    <string name="assistant_send">Send</string>
+    <string name="assistant_thinking">Thinking</string>
+    <string name="assistant_consent_title">Before you ask</string>
+    <string name="assistant_consent_sent">Answers come from OpenAI. It receives your questions, together with %1$s.</string>
+    <string name="assistant_consent_training">OpenAI may use them to train its models, so don\'t write anything personal.</string>
+    <string name="assistant_agree">Agree and continue</string>
+    <string name="assistant_decline">Not now</string>
+    <string name="assistant_disclaimer">AI answers can be wrong.</string>
+    <string name="assistant_daily_limit">You have used all free questions for today. Try again tomorrow.</string>
+    <string name="assistant_busy">The assistant has reached its limit for today. Try again tomorrow.</string>
+    <string name="assistant_change">You can change this at any time in the settings.</string>
+    <string name="assistant_sent_stays">Off stops new questions. What was already sent can\'t be taken back.</string>
+</resources>

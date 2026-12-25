@@ -77,6 +77,18 @@ fun Modifier.scrollEndBlur(state: ScrollableState): Modifier = blur {
     )
 }
 
+/** Blurs the top and bottom edges of a column, each while there is more to scroll to on that side. */
+fun Modifier.scrollEdgesBlur(state: ScrollableState): Modifier = blur {
+    blurRadiusSpec = BlurRadiusSpec.verticalGradient(
+        listOf(
+            BlurStop(fraction = 0f, radius = if (state.canScrollBackward) EdgeBlurRadius else 0.dp),
+            BlurStop(fraction = 0.1f, radius = 0.dp),
+            BlurStop(fraction = 0.9f, radius = 0.dp),
+            BlurStop(fraction = 1f, radius = if (state.canScrollForward) EdgeBlurRadius else 0.dp),
+        )
+    )
+}
+
 /**
  * Frosted glass in [shape]: blurs whatever is drawn behind it. Before Android 12 there is no blur, so
  * the color is almost solid there to keep the content readable.

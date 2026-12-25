@@ -65,6 +65,8 @@ dependencies {
     implementation(libs.androidx.material.icons)
 
     implementation(project(":domain"))
+    implementation(project(":assistant:domain"))
+    implementation(project(":assistant:presentation"))
     implementation(project(":presentation:ui"))
     // The onboarding asks for the first settings
     implementation(project(":presentation:settings"))

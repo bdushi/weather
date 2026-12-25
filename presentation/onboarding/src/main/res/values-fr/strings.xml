@@ -16,4 +16,7 @@
     <string name="city_title">Ta ville par défaut</string>
     <string name="city_text">L\'app s\'ouvre sur sa météo. Tu peux toujours chercher une autre ville.</string>
     <string name="checking">Vérification…</string>
+    <string name="plan_title">Planifie avec l\'IA</string>
+    <string name="plan_text">Demande si la météo convient à ta randonnée, ta sortie à vélo ou ta course, partout.</string>
+    <string name="plan_example">&gt; Une randonnée ce week-end ?</string>
 </resources>

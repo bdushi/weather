@@ -95,7 +95,7 @@ private fun LargeWeather(moment: WeatherMoment, temperature: Int) {
 
 /** [main] is the weather service's group of conditions, which it doesn't translate. */
 @Composable
-private fun conditionName(main: String): String = when (main) {
+internal fun conditionName(main: String): String = when (main) {
     "Thunderstorm" -> stringResource(R.string.condition_thunderstorm)
     "Drizzle" -> stringResource(R.string.condition_drizzle)
     "Rain" -> stringResource(R.string.condition_rain)

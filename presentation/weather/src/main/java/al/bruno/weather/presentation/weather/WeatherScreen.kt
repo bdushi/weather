@@ -1,37 +1,40 @@
 package al.bruno.weather.presentation.weather
 
+import al.bruno.assistant.presentation.AssistantButton
+import al.bruno.assistant.presentation.AssistantConsentViewModel
+import al.bruno.assistant.presentation.AssistantContext
+import al.bruno.assistant.presentation.AssistantScreen
+import al.bruno.presentation.ui.R
+import al.bruno.weather.presentation.model.ForecastUiModel
+import al.bruno.weather.presentation.model.LoadState
+import al.bruno.weather.presentation.model.WeatherUiModel
+import al.bruno.weather.presentation.ui.ErrorContentComponent
+import al.bruno.weather.presentation.ui.HandleEffects
+import al.bruno.weather.presentation.ui.loadingBlur
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
-import androidx.compose.ui.tooling.preview.PreviewLightDark
-import androidx.compose.ui.tooling.preview.PreviewParameter
+import al.bruno.weather.presentation.weather.R as WeatherR
+import al.bruno.weather.presentation.weather.component.ContactItem
+import al.bruno.weather.presentation.weather.component.ForecastComponent
+import al.bruno.weather.presentation.weather.component.LoadingContentComponent
+import al.bruno.weather.presentation.weather.component.PlaceForecastComponent
+import al.bruno.weather.presentation.weather.component.PlaceForecastReader
+import al.bruno.weather.presentation.weather.component.SearchEngine
 import al.bruno.weather.presentation.weather.component.WeatherComponent
 import al.bruno.weather.presentation.weather.component.WeatherDetailsComponent
 import al.bruno.weather.presentation.weather.component.WeatherTopBar
 import al.bruno.weather.presentation.weather.component.WeatherTopBarHeight
+import al.bruno.weather.presentation.weather.component.forecastText
 import al.bruno.weather.presentation.weather.component.moments
 import al.bruno.weather.presentation.weather.component.selectedStep
-import al.bruno.weather.presentation.model.ForecastUiModel
-import al.bruno.weather.presentation.model.WeatherUiModel
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.launch
 import al.bruno.weather.presentation.weather.preview.WeatherUIStatePreviewProvider
-import al.bruno.presentation.ui.R
-import al.bruno.weather.presentation.weather.R as WeatherR
-import al.bruno.weather.presentation.model.LoadState
-import al.bruno.weather.presentation.weather.component.ContactItem
-import al.bruno.weather.presentation.ui.ErrorContentComponent
-import al.bruno.weather.presentation.weather.component.ForecastComponent
-import al.bruno.weather.presentation.ui.HandleEffects
-import al.bruno.weather.presentation.weather.component.LoadingContentComponent
-import al.bruno.weather.presentation.weather.component.SearchEngine
-import al.bruno.weather.presentation.ui.loadingBlur
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.progressSemantics
@@ -41,11 +44,14 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -54,9 +60,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /** Connects [WeatherViewModel] to [WeatherUIScreen]. Everything visible lives in [WeatherUIScreen]. */
@@ -66,8 +77,10 @@ fun WeatherRootScreen(
     onChooseCity: () -> Unit,
     modifier: Modifier = Modifier,
     weatherViewModel: WeatherViewModel = koinViewModel(),
+    assistantConsentViewModel: AssistantConsentViewModel = koinViewModel(),
 ) {
     val weatherUIState by weatherViewModel.state.collectAsStateWithLifecycle()
+    val assistantConsent by assistantConsentViewModel.consent.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
@@ -96,6 +109,7 @@ fun WeatherRootScreen(
         onOpenSettings = onOpenSettings,
         onChooseCity = onChooseCity,
         modifier = modifier,
+        showsAssistant = assistantConsent.showsAssistant,
         snackbarHostState = snackbarHostState,
     )
 }
@@ -108,6 +122,7 @@ fun WeatherUIScreen(
     onOpenSettings: () -> Unit,
     onChooseCity: () -> Unit,
     modifier: Modifier = Modifier,
+    showsAssistant: Boolean = false,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -116,6 +131,7 @@ fun WeatherUIScreen(
             processWeatherUIEvent = processWeatherUIEvent,
             onOpenSettings = onOpenSettings,
             onChooseCity = onChooseCity,
+            showsAssistant = showsAssistant,
         )
         SnackbarHost(
             hostState = snackbarHostState,
@@ -130,6 +146,7 @@ private fun WeatherContent(
     processWeatherUIEvent: (WeatherUIEvent) -> Unit,
     onOpenSettings: () -> Unit,
     onChooseCity: () -> Unit,
+    showsAssistant: Boolean,
     modifier: Modifier = Modifier
 ) {
     val loadState = weatherUIState.loadState
@@ -158,8 +175,11 @@ private fun WeatherContent(
     LaunchedEffect(weatherUIState.requestId) { isSearching = false }
     val showsSearch = isSearching || (isNotFound && showsWeather)
 
-    // Screen readers should only see the search while it is open
-    val behindSearch = if (showsSearch) Modifier.clearAndSetSemantics {} else Modifier
+    var isAssistantOpen by rememberSaveable { mutableStateOf(false) }
+    val canAsk = showsAssistant && showsWeather && !isLoading && !showsSearch
+
+    // Screen readers should only see the search or the assistant while it is open
+    val behindSearch = if (showsSearch || (canAsk && isAssistantOpen)) Modifier.clearAndSetSemantics {} else Modifier
     // Stays in place while the next city loads, so the old weather blurs instead of vanishing
     Box(modifier = modifier.fillMaxSize()) {
         when {
@@ -170,6 +190,7 @@ private fun WeatherContent(
                         weather = weather,
                         forecast = forecast,
                         largeTemperature = weatherUIState.largeTemperature,
+                        bottomSpace = if (showsAssistant) AssistantButtonSpace else 24.dp,
                         modifier = behindSearch
                             .then(
                                 if (isLoading) Modifier.progressSemantics().semantics { contentDescription = loadingText }
@@ -198,7 +219,7 @@ private fun WeatherContent(
             )
         }
         // Both are drawn after the weather, which they blur
-        AnimatedVisibility(visible = !showsSearch, enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(visible = !showsSearch && !(canAsk && isAssistantOpen), enter = fadeIn(), exit = fadeOut()) {
             WeatherTopBar(
                 city = weather?.name.takeIf { showsWeather && !isLoading } ?: weatherUIState.query,
                 largeTemperature = weatherUIState.largeTemperature,
@@ -234,8 +255,40 @@ private fun WeatherContent(
                 )
             }
         }
+        AnimatedVisibility(
+            visible = canAsk && !isAssistantOpen,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = AssistantButtonMargin),
+        ) {
+            AssistantButton(onClick = { isAssistantOpen = true })
+        }
+        AnimatedVisibility(visible = canAsk && isAssistantOpen, enter = fadeIn(), exit = fadeOut()) {
+            if (weather != null && forecast != null) {
+                val placeForecasts = koinInject<PlaceForecastReader>()
+                AssistantScreen(
+                    context = remember(weather, forecast) {
+                        AssistantContext(topic = weather.id.toString(), text = forecastText(weather, forecast))
+                    },
+                    suggestions = listOf(
+                        stringResource(WeatherR.string.assistant_hiking),
+                        stringResource(WeatherR.string.assistant_cycling),
+                        stringResource(WeatherR.string.assistant_running),
+                    ),
+                    onClose = { isAssistantOpen = false },
+                    attachment = { json ->
+                        remember(json) { placeForecasts.read(json) }?.let { PlaceForecastComponent(it) }
+                    },
+                )
+            }
+        }
     }
 }
+
+private val AssistantButtonMargin = 16.dp
+
+/** Lets the last row scroll up from under the assistant's button. */
+private val AssistantButtonSpace = 96.dp
 
 /** The weather, which scrolls under the top bar. Scrolling the forecast row changes the time the rest shows. */
 @Composable
@@ -243,6 +296,7 @@ private fun WeatherDetails(
     weather: WeatherUiModel,
     forecast: ForecastUiModel,
     largeTemperature: Boolean,
+    bottomSpace: Dp,
     modifier: Modifier = Modifier
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -254,7 +308,7 @@ private fun WeatherDetails(
     val scope = rememberCoroutineScope()
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 12.dp, top = WeatherTopBarHeight + 12.dp, end = 12.dp, bottom = 24.dp),
+        contentPadding = PaddingValues(start = 12.dp, top = WeatherTopBarHeight + 12.dp, end = 12.dp, bottom = bottomSpace),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         item {

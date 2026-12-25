@@ -8,6 +8,7 @@ android {
     defaultConfig {
         applicationId = "al.bruno.weather"
         versionName = "1.0.0"
+        buildConfigField("String", "ASSISTANT_URL", "\"${providers.gradleProperty("assistantUrl").getOrElse("")}\"")
     }
 
     androidResources {
@@ -43,6 +44,9 @@ dependencies {
     implementation(project(":presentation:onboarding"))
     implementation(project(":presentation:settings"))
     implementation(project(":presentation:ui"))
+    implementation(project(":assistant:data"))
+    implementation(project(":assistant:domain"))
+    implementation(project(":assistant:presentation"))
     implementation(project(":core:di"))
     implementation(project(":core:location"))
     implementation(project(":core:language"))

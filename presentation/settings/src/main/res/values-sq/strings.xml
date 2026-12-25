@@ -31,4 +31,7 @@
     <string name="theme_dark">E errët</string>
     <string name="version">Versioni %1$s build %2$d</string>
     <string name="city_suggestions">Sugjerimet e qyteteve</string>
+    <string name="ai_assistant">Asistenti i IA-së</string>
+    <string name="assistant_on">Aktiv</string>
+    <string name="assistant_off">Joaktiv</string>
 </resources>

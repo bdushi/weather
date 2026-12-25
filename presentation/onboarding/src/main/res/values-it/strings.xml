@@ -16,4 +16,7 @@
     <string name="city_title">La tua città predefinita</string>
     <string name="city_text">L\'app si apre con il suo meteo. Puoi comunque cercare qualsiasi altra città.</string>
     <string name="checking">Verifica in corso…</string>
+    <string name="plan_title">Pianifica con l\'IA</string>
+    <string name="plan_text">Chiedi se il tempo è adatto a un\'escursione, un giro in bici o una corsa, ovunque.</string>
+    <string name="plan_example">&gt; Escursione nel fine settimana?</string>
 </resources>

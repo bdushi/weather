@@ -16,4 +16,7 @@
     <string name="city_title">Deine Standardstadt</string>
     <string name="city_text">Die App öffnet sich mit ihrem Wetter. Du kannst trotzdem jede andere Stadt suchen.</string>
     <string name="checking">Wird geprüft …</string>
+    <string name="plan_title">Planen mit KI</string>
+    <string name="plan_text">Frag, ob das Wetter zu deiner Wanderung, Radtour oder Laufrunde passt, egal wo.</string>
+    <string name="plan_example">&gt; Am Wochenende wandern?</string>
 </resources>
