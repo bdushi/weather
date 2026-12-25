@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_model">Wettermodell</string>
+    <string name="weather_model_text">Jeder Wetterdienst berechnet seine eigene Vorhersage, daher können sie sich unterscheiden. Die App und der KI-Assistent verwenden nur die, die du wählst. ICON hat keine Sichtweite.</string>
+    <string name="model_ecmwf">ECMWF (Europa)</string>
+    <string name="model_gfs">GFS (USA)</string>
+    <string name="model_icon">ICON (Deutschland)</string>
+    <string name="model_met_office">Met Office (UK)</string>
+</resources>

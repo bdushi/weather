@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="weather_model">Modelo del tiempo</string>
+    <string name="weather_model_text">Cada servicio meteorológico calcula su propia previsión, por eso pueden ser distintas. La app y el asistente de IA usan solo la que elijas. ICON no tiene visibilidad.</string>
+    <string name="model_ecmwf">ECMWF (Europa)</string>
+    <string name="model_gfs">GFS (EE. UU.)</string>
+    <string name="model_icon">ICON (Alemania)</string>
+    <string name="model_met_office">Met Office (Reino Unido)</string>
+</resources>

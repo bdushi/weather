@@ -4,8 +4,8 @@ import al.bruno.assistant.presentation.R as AssistantR
 import al.bruno.assistant.domain.model.AssistantConsent
 import al.bruno.assistant.presentation.assistantNotice
 import al.bruno.weather.presentation.settings.R
-import al.bruno.weather.presentation.settings.SelectionCards
-import al.bruno.weather.presentation.settings.SelectionSheet
+import al.bruno.weather.presentation.ui.SelectionCards
+import al.bruno.weather.presentation.ui.SelectionSheet
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background

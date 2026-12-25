@@ -1,5 +1,6 @@
-package al.bruno.weather.presentation.settings
+package al.bruno.weather.presentation.ui
 
+import al.bruno.presentation.ui.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,7 +41,7 @@ import kotlinx.coroutines.launch
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun <T> SelectionSheet(
+fun <T> SelectionSheet(
     title: String,
     options: List<T>,
     selected: T,
@@ -81,7 +82,7 @@ internal fun <T> SelectionSheet(
 
 /** The content of [SelectionSheet]. The options scroll on small screens, with Cancel always in view. */
 @Composable
-internal fun <T> SelectionCards(
+fun <T> SelectionCards(
     title: String,
     options: List<T>,
     selected: T,

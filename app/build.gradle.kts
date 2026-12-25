@@ -41,6 +41,7 @@ dependencies {
     implementation(project(":data"))
     implementation(project(":domain"))
     implementation(project(":presentation:weather"))
+    implementation(project(":presentation:weather-model"))
     implementation(project(":presentation:onboarding"))
     implementation(project(":presentation:settings"))
     implementation(project(":presentation:ui"))

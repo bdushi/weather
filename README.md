@@ -43,6 +43,9 @@ The project is modularized into multiple Gradle modules, each with a specific re
 - **:presentation:ui-model**  
   Serves as a common UI module shared across all app modules, providing reusable UI models, data classes, and UI-related utilities to ensure consistency and reduce duplication.
 
+- **:presentation:weather-model**  
+  The choice of the weather model, which the weather screen and the settings share.
+
 - **:presentation:weather**  
   Implements the Weather app screens and related functionality following the MVVM architecture pattern using ViewModels. It also incorporates elements of the MVI (Model-View-Intent) pattern to manage Compose UI state and handle user events in a unidirectional data flow, ensuring a clear separation between state, events, and side effects for better maintainability and testability.
 
