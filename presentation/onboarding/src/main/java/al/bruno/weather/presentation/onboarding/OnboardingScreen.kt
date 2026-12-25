@@ -1,5 +1,9 @@
 package al.bruno.weather.presentation.onboarding
 
+import al.bruno.assistant.presentation.R as AssistantR
+import al.bruno.assistant.domain.model.AssistantConsent
+import al.bruno.assistant.presentation.AssistantConsentViewModel
+import al.bruno.assistant.presentation.assistantNotice
 import al.bruno.weather.presentation.settings.city.CityCheck
 import al.bruno.weather.presentation.settings.city.CityUIEffect
 import al.bruno.weather.presentation.settings.city.CityUIEvent
@@ -45,7 +49,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
 
-private enum class OnboardingPage { WELCOME, TIME, LOCATION, CITY }
+/** - [ASSISTANT]: Left out when this build of the app has no assistant. */
+private enum class OnboardingPage { WELCOME, TIME, ASSISTANT, LOCATION, CITY }
 
 /** Shows the onboarding on the first start, and [content] once it is finished. */
 @Composable
@@ -64,14 +69,16 @@ fun OnboardingRootScreen(
     }
 }
 
-/** Connects the permission question and the city selection to [OnboardingUIScreen]. */
+/** Connects the assistant's consent, the permission question and the city selection to [OnboardingUIScreen]. */
 @Composable
 private fun Onboarding(
     onFinish: () -> Unit,
     onLocationAnswered: (granted: Boolean) -> Unit,
     modifier: Modifier = Modifier,
     cityViewModel: CityViewModel = koinViewModel(),
+    assistantViewModel: AssistantConsentViewModel = koinViewModel(),
 ) {
+    val assistant by assistantViewModel.consent.collectAsStateWithLifecycle()
     val cityState by cityViewModel.state.collectAsStateWithLifecycle()
     var locationAnswered by remember { mutableStateOf(false) }
     val permission = rememberLocationPermission { granted ->
@@ -94,6 +101,9 @@ private fun Onboarding(
         hasLocationPermission = permission.granted,
         locationAnswered = locationAnswered,
         cityState = cityState,
+        assistant = assistant,
+        assistantNotice = assistantNotice(),
+        onAnswerAssistant = assistantViewModel::answer,
         onCityEvent = cityViewModel::sendEvent,
         onUseLocation = {
             locationAnswered = false
@@ -114,23 +124,27 @@ internal fun OnboardingUIScreen(
     hasLocationPermission: Boolean,
     locationAnswered: Boolean,
     cityState: CityUIState,
+    assistant: AssistantConsent,
+    assistantNotice: List<String>,
+    onAnswerAssistant: (agreed: Boolean) -> Unit,
     onCityEvent: (CityUIEvent) -> Unit,
     onUseLocation: () -> Unit,
     onAskLocationForCity: () -> Unit,
     modifier: Modifier = Modifier,
     initialPage: Int = 0,
 ) {
-    val pages = OnboardingPage.entries
+    val pages = OnboardingPage.entries.filter { it != OnboardingPage.ASSISTANT || assistant != AssistantConsent.UNAVAILABLE }
     val pagerState = rememberPagerState(initialPage) { pages.size }
     val scope = rememberCoroutineScope()
     fun goTo(page: Int) {
         scope.launch { pagerState.animateScrollToPage(page) }
     }
+    fun goTo(page: OnboardingPage) = goTo(pages.indexOf(page))
     val page = pages[pagerState.currentPage]
     val checking = cityState.check == CityCheck.CHECKING
     val focusManager = LocalFocusManager.current
     LaunchedEffect(locationAnswered) {
-        if (locationAnswered) pagerState.animateScrollToPage(OnboardingPage.CITY.ordinal)
+        if (locationAnswered) pagerState.animateScrollToPage(pages.indexOf(OnboardingPage.CITY))
     }
     LaunchedEffect(page) { if (page != OnboardingPage.CITY) focusManager.clearFocus() }
 
@@ -150,23 +164,31 @@ internal fun OnboardingUIScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.semantics { contentDescription = description },
             )
-            if (page < OnboardingPage.LOCATION) {
-                TextButton(onClick = { goTo(OnboardingPage.LOCATION.ordinal) }) { Text(stringResource(R.string.skip)) }
+            if (page < OnboardingPage.ASSISTANT) {
+                TextButton(onClick = { goTo(OnboardingPage.LOCATION) }) { Text(stringResource(R.string.skip)) }
             }
         }
         HorizontalPager(state = pagerState, modifier = Modifier.weight(1f)) { index ->
             when (pages[index]) {
                 OnboardingPage.WELCOME -> WelcomePage()
                 OnboardingPage.TIME -> TimePage()
+                OnboardingPage.ASSISTANT -> AssistantPage(assistantNotice)
                 OnboardingPage.LOCATION -> LocationPage()
                 OnboardingPage.CITY -> CityPage(cityState, onCityEvent, onAskLocationForCity)
             }
         }
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
             val askLocation = page == OnboardingPage.LOCATION && !hasLocationPermission
+            val askConsent = page == OnboardingPage.ASSISTANT && assistant != AssistantConsent.AGREED
             // Above the main button, which stays in place
-            if (askLocation) {
-                TextButton(onClick = { goTo(OnboardingPage.CITY.ordinal) }, modifier = Modifier.fillMaxWidth()) {
+            if (askLocation || askConsent) {
+                TextButton(
+                    onClick = {
+                        if (askConsent) onAnswerAssistant(false)
+                        goTo(pagerState.currentPage + 1)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Text(stringResource(R.string.not_now))
                 }
             }
@@ -175,6 +197,10 @@ internal fun OnboardingUIScreen(
                     when {
                         page == OnboardingPage.CITY -> onCityEvent(CityUIEvent.OnSave)
                         askLocation -> onUseLocation()
+                        askConsent -> {
+                            onAnswerAssistant(true)
+                            goTo(pagerState.currentPage + 1)
+                        }
                         else -> goTo(pagerState.currentPage + 1)
                     }
                 },
@@ -188,6 +214,7 @@ internal fun OnboardingUIScreen(
                             checking -> R.string.checking
                             page == OnboardingPage.CITY -> R.string.start
                             askLocation -> R.string.use_location
+                            askConsent -> AssistantR.string.assistant_agree
                             else -> R.string.next
                         }
                     )
@@ -217,6 +244,9 @@ private fun OnboardingUIScreenPreview(
             hasLocationPermission = false,
             locationAnswered = false,
             cityState = preview.second,
+            assistant = AssistantConsent.UNDECIDED,
+            assistantNotice = listOf("Answers come from OpenAI.", "OpenAI may use them to train its models."),
+            onAnswerAssistant = {},
             onCityEvent = {},
             onUseLocation = {},
             onAskLocationForCity = {},

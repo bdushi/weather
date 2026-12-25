@@ -16,4 +16,7 @@
     <string name="city_title">Qyteti yt kryesor</string>
     <string name="city_text">Aplikacioni hapet me motin e tij. Mund të kërkosh edhe çdo qytet tjetër.</string>
     <string name="checking">Po kontrollohet…</string>
+    <string name="plan_title">Planifiko me IA</string>
+    <string name="plan_text">Pyet nëse moti është i përshtatshëm për ecje, biçikletë ose vrapim, kudo.</string>
+    <string name="plan_example">&gt; Ecje në mal këtë fundjavë?</string>
 </resources>

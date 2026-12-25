@@ -18,4 +18,7 @@
     <string name="city_title">Your default city</string>
     <string name="city_text">The app opens with its weather. You can still look up any other city.</string>
     <string name="checking">Checking…</string>
+    <string name="plan_title">Plan with AI</string>
+    <string name="plan_text">Ask if the weather suits your hike, ride or run, anywhere.</string>
+    <string name="plan_example">&gt; Hiking this weekend?</string>
 </resources>

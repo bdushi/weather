@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 /**
  * One choice out of a few, as cards that float above the screen. Opens fully, without a half-open step.
  *
+ * @param text What to know before choosing, below the title.
  * @param onSelect Called once the sheet has closed, as a new language or theme recreates the screen.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -46,6 +47,7 @@ internal fun <T> SelectionSheet(
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     onDismiss: () -> Unit,
+    text: String? = null,
 ) {
     val sheetState = rememberBottomSheetState(
         initialValue = SheetValue.Hidden,
@@ -72,6 +74,7 @@ internal fun <T> SelectionSheet(
             label = label,
             onSelect = { option -> close { onSelect(option) } },
             onCancel = { close() },
+            text = text,
         )
     }
 }
@@ -85,6 +88,7 @@ internal fun <T> SelectionCards(
     label: @Composable (T) -> String,
     onSelect: (T) -> Unit,
     onCancel: () -> Unit,
+    text: String? = null,
 ) {
     val card = MaterialTheme.colorScheme.surfaceContainerLow
     val shape = MaterialTheme.shapes.medium
@@ -95,6 +99,14 @@ internal fun <T> SelectionCards(
         Surface(modifier = Modifier.weight(1f, fill = false), color = card, shape = shape) {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 SheetRow(title, Modifier.semantics { heading() })
+                if (text != null) {
+                    Text(
+                        text = text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                    )
+                }
                 options.forEach { option ->
                     val isSelected = option == selected
                     HorizontalDivider()

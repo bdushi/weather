@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="assistant_title">Pyet IA-në</string>
+    <string name="assistant_hint">Bëj një pyetje</string>
+    <string name="assistant_send">Dërgo</string>
+    <string name="assistant_thinking">Po mendon</string>
+    <string name="assistant_consent_title">Para se të pyesësh</string>
+    <string name="assistant_consent_sent">Përgjigjet vijnë nga OpenAI, që merr pyetjet e tua bashkë me %1$s.</string>
+    <string name="assistant_consent_training">OpenAI mund t\'i përdorë për të trajnuar modelet e veta, prandaj mos shkruaj asgjë personale.</string>
+    <string name="assistant_agree">Prano dhe vazhdo</string>
+    <string name="assistant_decline">Jo tani</string>
+    <string name="assistant_disclaimer">Përgjigjet e IA-së mund të jenë të gabuara.</string>
+    <string name="assistant_daily_limit">I ke përdorur të gjitha pyetjet falas për sot. Provo përsëri nesër.</string>
+    <string name="assistant_busy">Asistenti e ka arritur kufirin për sot. Provo përsëri nesër.</string>
+    <string name="assistant_change">Mund ta ndryshosh kur të duash te cilësimet.</string>
+    <string name="assistant_sent_stays">Kur është joaktiv, nuk dërgohen më pyetje. Ato që janë dërguar nuk mund të kthehen.</string>
+</resources>

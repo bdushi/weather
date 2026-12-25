@@ -89,7 +89,7 @@ Each feature has its events in one sealed class, so a name or property is writte
 | `default_city_not_found`, `default_city_location_denied` | | `CityAnalytics.kt` |
 | `language_changed` | `language`: a language code, or `phone` | `LanguageAnalytics.kt` |
 | `theme_changed` | `theme`: `light`, `dark` or `phone` | `ThemeAnalytics.kt` |
-| `assistant_consent_given`, `assistant_asked`, `assistant_answered` | | `AssistantAnalytics.kt` |
+| `assistant_consent_given`, `assistant_consent_refused`, `assistant_asked`, `assistant_answered` | | `AssistantAnalytics.kt` |
 | `assistant_failed` | `reason`: `daily_limit`, `busy`, `other` | `AssistantAnalytics.kt` |
 
 **Never send a city, coordinates or an error's text**: they can tell where someone is. On screens with a reducer, the reducer asks for an event with a `Track` command, so analytics only runs when there is something to send.

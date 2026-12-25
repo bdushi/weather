@@ -1,6 +1,6 @@
 package al.bruno.weather.presentation.weather.component
 
-import al.bruno.assistant.data.di.Assistant
+import al.bruno.weather.presentation.weather.di.PlaceForecastFormat
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -40,7 +40,7 @@ internal data class HourForecast(
 
 /** Reads a [PlaceForecast], or null when a newer server sends something else. */
 @Single(createdAtStart = false)
-internal class PlaceForecastReader(@Assistant private val json: Json) {
+internal class PlaceForecastReader(@PlaceForecastFormat private val json: Json) {
     fun read(text: String): PlaceForecast? = try {
         json.decodeFromString<PlaceForecast>(text)
     } catch (_: SerializationException) {

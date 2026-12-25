@@ -1,6 +1,6 @@
 # Assistant server
 
-A small Cloudflare Worker between the `:assistant` module and OpenAI. It keeps the OpenAI key out of the apps, holds the instructions of each app, and limits how much can be asked.
+A small Cloudflare Worker between the `:assistant:data` module and OpenAI. It keeps the OpenAI key out of the apps, holds the instructions of each app, and limits how much can be asked.
 
 For the weather app the model can look up the forecast of any place, for its height. `src/forecast.js` gets it from [Open-Meteo](https://open-meteo.com), which is free for non-commercial use.
 

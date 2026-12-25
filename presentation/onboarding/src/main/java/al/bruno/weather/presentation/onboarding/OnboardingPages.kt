@@ -1,5 +1,7 @@
 package al.bruno.weather.presentation.onboarding
 
+import al.bruno.assistant.presentation.R as AssistantR
+import al.bruno.assistant.presentation.Spark
 import al.bruno.weather.presentation.settings.city.CitySelection
 import al.bruno.weather.presentation.settings.city.CityUIEvent
 import al.bruno.weather.presentation.settings.city.CityUIState
@@ -137,6 +139,23 @@ internal fun TimePage() {
     }
 }
 
+/** What the assistant is for, with an example, and below it what the user agrees to. */
+@Composable
+internal fun AssistantPage(notice: List<String>) {
+    PageLayout(
+        title = stringResource(R.string.plan_title),
+        text = stringResource(R.string.plan_text),
+        details = notice + stringResource(AssistantR.string.assistant_change),
+    ) {
+        Icon(imageVector = Spark, contentDescription = null, modifier = Modifier.size(72.dp).offset(x = (-4).dp))
+        Text(
+            text = stringResource(R.string.plan_example),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(top = 16.dp),
+        )
+    }
+}
+
 @Composable
 internal fun LocationPage() {
     PageLayout(
@@ -165,7 +184,7 @@ internal fun CityPage(state: CityUIState, onEvent: (CityUIEvent) -> Unit, onAskL
 
 /** Something big at the top, words below. Scrolls when the screen is small or the font is large. */
 @Composable
-private fun PageLayout(title: String, text: String, hero: @Composable () -> Unit) {
+private fun PageLayout(title: String, text: String, details: List<String> = emptyList(), hero: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -185,6 +204,14 @@ private fun PageLayout(title: String, text: String, hero: @Composable () -> Unit
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(top = 12.dp),
         )
+        details.forEach {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
     }
 }
 

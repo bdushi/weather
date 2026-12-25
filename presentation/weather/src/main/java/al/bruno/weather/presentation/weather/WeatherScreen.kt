@@ -1,7 +1,7 @@
 package al.bruno.weather.presentation.weather
 
-import al.bruno.assistant.AssistantConfig
 import al.bruno.assistant.presentation.AssistantButton
+import al.bruno.assistant.presentation.AssistantConsentViewModel
 import al.bruno.assistant.presentation.AssistantContext
 import al.bruno.assistant.presentation.AssistantScreen
 import al.bruno.presentation.ui.R
@@ -77,9 +77,10 @@ fun WeatherRootScreen(
     onChooseCity: () -> Unit,
     modifier: Modifier = Modifier,
     weatherViewModel: WeatherViewModel = koinViewModel(),
+    assistantConsentViewModel: AssistantConsentViewModel = koinViewModel(),
 ) {
     val weatherUIState by weatherViewModel.state.collectAsStateWithLifecycle()
-    val assistant = koinInject<AssistantConfig>()
+    val assistantConsent by assistantConsentViewModel.consent.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
@@ -108,7 +109,7 @@ fun WeatherRootScreen(
         onOpenSettings = onOpenSettings,
         onChooseCity = onChooseCity,
         modifier = modifier,
-        showsAssistant = assistant.isAvailable,
+        showsAssistant = assistantConsent.showsAssistant,
         snackbarHostState = snackbarHostState,
     )
 }
@@ -269,8 +270,6 @@ private fun WeatherContent(
                     context = remember(weather, forecast) {
                         AssistantContext(topic = weather.id.toString(), text = forecastText(weather, forecast))
                     },
-                    sharedInfo = stringResource(WeatherR.string.assistant_shared_info),
-                    lookupInfo = stringResource(WeatherR.string.assistant_lookup_info),
                     suggestions = listOf(
                         stringResource(WeatherR.string.assistant_hiking),
                         stringResource(WeatherR.string.assistant_cycling),

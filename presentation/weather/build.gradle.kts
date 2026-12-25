@@ -70,7 +70,8 @@ dependencies {
     implementation(libs.androidx.material.icons)
 
     implementation(project(":domain"))
-    implementation(project(":assistant"))
+    implementation(project(":assistant:domain"))
+    implementation(project(":assistant:presentation"))
     implementation(project(":presentation:ui"))
     implementation(project(":presentation:model"))
     implementation(project(":core:common"))

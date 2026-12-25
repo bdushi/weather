@@ -31,4 +31,7 @@
     <string name="theme_dark">Dark</string>
     <string name="version">Version %1$s build %2$d</string>
     <string name="city_suggestions">City suggestions</string>
+    <string name="ai_assistant">AI assistant</string>
+    <string name="assistant_on">On</string>
+    <string name="assistant_off">Off</string>
 </resources>

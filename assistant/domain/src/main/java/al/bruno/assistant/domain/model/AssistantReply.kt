@@ -1,0 +1,21 @@
+package al.bruno.assistant.domain.model
+
+/**
+ * One step of an answer, which arrives while it is being written.
+ *
+ * - [Text]: The next piece.
+ * - [Data]: Something the app can show next to the answer, as JSON. Only the app and its server know what it is.
+ * - [Done] and [Failed]: Nothing comes after these.
+ */
+sealed interface AssistantReply {
+    data class Text(val piece: String) : AssistantReply
+    data class Data(val json: String) : AssistantReply
+    data object Done : AssistantReply
+    data class Failed(val error: AssistantError) : AssistantReply
+}
+
+/**
+ * - [DAILY_LIMIT]: No more questions for this installation today.
+ * - [BUSY]: No more questions for anyone today.
+ */
+enum class AssistantError { DAILY_LIMIT, BUSY, OTHER }
