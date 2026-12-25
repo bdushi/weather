@@ -1,94 +1,95 @@
 package al.bruno.weather.data
 
+import al.bruno.domain.weather.language.AppLanguage
+import al.bruno.domain.weather.model.Condition
+import al.bruno.domain.weather.model.Sky
 import al.bruno.domain.weather.model.WeatherModel
-import al.bruno.weather.data.network.model.CoordinatesResponse
-import al.bruno.weather.data.network.model.PlaceResponse
-import al.bruno.weather.data.network.model.SysResponse
 import al.bruno.weather.data.repository.mapper.toCityWeather
 import al.bruno.weather.data.serialization.LocalDateTimeSerialization
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.engine.mock.toByteArray
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.client.plugins.defaultRequest
+import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
-import io.ktor.http.Url
+import io.ktor.http.contentType
 import io.ktor.http.headersOf
 import io.ktor.serialization.kotlinx.json.json
+import io.mockk.every
+import io.mockk.mockk
 import java.time.LocalDateTime
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Two days in a city one hour ahead of UTC. It is 14:15 there, and the model ends at the 40th hour. */
 class WeatherDataSourceTest {
 
-    private val requests = mutableListOf<Url>()
-    private val place = PlaceResponse(CoordinatesResponse(lon = 19.82, lat = 41.33), SysResponse("AL"), 1, "Tirana")
-    private val midnight = 1_798_153_200L
-    private val hours = 0 until 48
+    private val requests = mutableListOf<Pair<String, String>>()
+    private val city = """"city":{"id":783148,"name":"Piqeras","country":"AL","lat":40.01,"lon":19.89}"""
 
-    private fun column(name: String, value: (Int) -> Any?) = "\"$name\":${hours.map(value)}"
+    private fun moment(sky: String, visibility: String) = """{"time":1798204500,"sky":"$sky","isDay":false,"temperature":10.6,
+        "feelsLike":9,"high":11,"low":2.5,"humidity":88,"pressure":1015,"windSpeed":1.7,"windDirection":131,"gusts":null,
+        "visibility":$visibility,"precipitation":40}"""
 
-    private val json = """{
-        "utc_offset_seconds":3600,
-        "current":{"time":${midnight + 14 * 3600 + 900},"temperature_2m":10.6,"apparent_temperature":9,"relative_humidity_2m":88,
-            "pressure_msl":1015.4,"cloud_cover":100,"wind_speed_10m":1.7,"wind_direction_10m":131,"wind_gusts_10m":4.2,
-            "weather_code":45,"is_day":1,"visibility":120.0,"precipitation_probability":3},
-        "hourly":{
-            ${column("time") { midnight + it * 3600 }},
-            ${column("temperature_2m") { if (it < 40) it / 2.0 else null }},
-            ${column("apparent_temperature") { 1.0 }}, ${column("relative_humidity_2m") { 80 }},
-            ${column("pressure_msl") { 1010.0 }}, ${column("cloud_cover") { 20 }}, ${column("wind_speed_10m") { 2.0 }},
-            ${column("wind_direction_10m") { 90 }}, ${column("wind_gusts_10m") { null }}, ${column("weather_code") { 1 }},
-            ${column("is_day") { if (it % 24 in 7..15) 1 else 0 }}, ${column("visibility") { null }},
-            ${column("precipitation_probability") { 40 }}},
-        "daily":{"time":[$midnight,${midnight + 86_400}],"temperature_2m_max":[11.0,14.0],"temperature_2m_min":[2.0,3.0],
-            "sunrise":[${midnight + 25_200},${midnight + 111_600}],"sunset":[${midnight + 58_000},${midnight + 144_400}]}
-    }"""
+    private fun weather(sky: String = "mostly_clear") =
+        """{$city,"utcOffset":3600,"sunrise":1798178400,"sunset":1798211200,"now":${moment(sky, "120.4")},"steps":[${moment("fog", "null")}]}"""
 
-    private suspend fun weather(model: WeatherModel) = WeatherDataSource(
-        HttpClient(
+    private fun dataSource(response: String) = WeatherDataSource(
+        httpClient = HttpClient(
             MockEngine { request ->
-                requests += request.url
-                respond(json, headers = headersOf(HttpHeaders.ContentType, "application/json"))
+                requests += request.url.encodedPath to request.body.toByteArray().decodeToString()
+                respond(response, headers = headersOf(HttpHeaders.ContentType, "application/json"))
             }
         ) {
+            defaultRequest { contentType(ContentType.Application.Json) }
             install(ContentNegotiation) {
                 json(Json {
                     ignoreUnknownKeys = true
+                    decodeEnumsCaseInsensitive = true
                     serializersModule = SerializersModule { contextual(LocalDateTime::class, LocalDateTimeSerialization()) }
                 })
             }
-        }
-    ).weather(place.coordinates, model)
+        },
+        languageProvider = mockk { every { current() } returns AppLanguage.ALBANIAN },
+    )
 
     @Test
-    fun `everything is asked from the one chosen model`() = runTest {
-        weather(WeatherModel.GFS)
-        val url = requests.single()
-        assertEquals("gfs_seamless", url.parameters["models"])
-        assertEquals(listOf("41.33", "19.82"), listOf(url.parameters["latitude"], url.parameters["longitude"]))
-        assertEquals(url.parameters["current"], url.parameters["hourly"])
+    fun `a place is rounded before it is sent, with the chosen model`() = runTest {
+        dataSource(weather()).weather(mapOf("lat" to "41.327953", "lon" to "-0.000012"), WeatherModel.MET_OFFICE)
+        assertEquals("/v1/weather" to """{"language":"sq","lat":41.33,"lon":0.0,"model":"met_office"}""", requests.single())
     }
 
     @Test
-    fun `now has the sky, the visibility and the high and low of today`() = runTest {
-        val now = weather(WeatherModel.ECMWF).toCityWeather(place).weather
-        assertEquals("Fog" to "50d", now.weather.single().let { it.main to it.icon })
+    fun `a city is found by its name, in the app's language`() = runTest {
+        assertEquals("Piqeras", dataSource("{$city}").city(mapOf("q" to "piqeras")).city.name)
+        assertEquals("/v1/city" to """{"language":"sq","city":"piqeras"}""", requests.single())
+    }
+
+    @Test
+    fun `the weather is read, also without the values a model doesn't have`() = runTest {
+        val (now, forecast) = dataSource(weather()).weather(mapOf("q" to "piqeras"), WeatherModel.ICON).toCityWeather()
+        assertEquals(Condition(Sky.MOSTLY_CLEAR, isDay = false), now.condition)
+        assertEquals(listOf(10.6, 2.5, 11.0), with(now.main) { listOf(temp, tempMin, tempMax) })
         assertEquals(120, now.visibility)
-        assertEquals(listOf(10.6, 2.0, 11.0), with(now.main) { listOf(temp, tempMin, tempMax) })
-        assertEquals("Tirana" to "AL", now.name to now.sys.country)
+        assertEquals(LocalDateTime.of(2026, 12, 25, 13, 15), now.dt)
+        assertEquals("Piqeras" to "AL", now.name to now.sys.country)
+        val step = forecast.weather.single()
+        assertEquals(Triple(Sky.FOG, null, 0.4), Triple(step.condition.sky, step.visibility, step.pop))
     }
 
     @Test
-    fun `the steps are every third hour of the city, up to where the model ends`() = runTest {
-        val steps = weather(WeatherModel.ICON).toCityWeather(place).forecast.weather
-        assertEquals(listOf(15, 18, 21, 0, 3, 6, 9, 12, 15), steps.map { it.dt.plusHours(1).hour })
-        assertEquals("02d" to "02n", steps[0].weather.single().icon to steps[1].weather.single().icon)
-        assertEquals(listOf(11.0, 14.0), listOf(steps[2], steps[3]).map { it.main.tempMax })
-        assertTrue(steps.all { it.visibility == null && it.pop == 0.4 })
+    fun `every sky has the name the server sends`() = runTest {
+        Sky.entries.forEach {
+            val weather = dataSource(weather(it.name.lowercase())).weather(mapOf("q" to "piqeras"), WeatherModel.GFS)
+            assertEquals(it, weather.now.sky)
+        }
+        val unknown = runCatching { dataSource(weather("frogs")).weather(mapOf("q" to "piqeras"), WeatherModel.GFS) }
+        assertTrue(generateSequence(unknown.exceptionOrNull()) { it.cause }.any { it is SerializationException })
     }
 }

@@ -3,7 +3,6 @@ package al.bruno.weather.presentation.model.mapper
 import al.bruno.domain.weather.model.CacheSearch
 import al.bruno.domain.weather.model.CitySuggestion
 import al.bruno.domain.weather.model.City
-import al.bruno.domain.weather.model.Clouds
 import al.bruno.domain.weather.model.Condition
 import al.bruno.domain.weather.model.Coordinates
 import al.bruno.domain.weather.model.Forecast
@@ -14,7 +13,6 @@ import al.bruno.domain.weather.model.Wind
 import al.bruno.weather.presentation.model.CacheSearchUiModel
 import al.bruno.weather.presentation.model.CitySuggestionUiModel
 import al.bruno.weather.presentation.model.CityUiModel
-import al.bruno.weather.presentation.model.CloudsUiModel
 import al.bruno.weather.presentation.model.ConditionUiModel
 import al.bruno.weather.presentation.model.CoordinatesUiModel
 import al.bruno.weather.presentation.model.ForecastUiModel
@@ -39,16 +37,7 @@ fun Main.toMainUiModel() = MainUiModel(
     humidity = humidity
 )
 
-fun Condition.toWeatherConditionUiModel() = ConditionUiModel(
-    id = id,
-    main = main,
-    description = description,
-    icon = icon
-)
-
-fun Clouds.toCloudsUiModel() = CloudsUiModel(
-    all = all
-)
+fun Condition.toWeatherConditionUiModel() = ConditionUiModel(sky = sky, isDay = isDay)
 
 fun Wind.toWindUiModel() = WindUiModel(
     speed = speed,
@@ -59,11 +48,10 @@ fun Wind.toWindUiModel() = WindUiModel(
 fun Weather.toWeatherUiModel() = WeatherUiModel(
     id = id,
     coordinates = coordinates.toCoordinatesUiModel(),
-    weather = weather.map { it.toWeatherConditionUiModel() },
+    condition = condition.toWeatherConditionUiModel(),
     main = main.toMainUiModel(),
     visibility = visibility,
     wind = wind.toWindUiModel(),
-    clouds = clouds.toCloudsUiModel(),
     dt = dt,
     sys = SysUiModel(
         id = sys.id,
@@ -79,8 +67,7 @@ fun Weather.toWeatherUiModel() = WeatherUiModel(
 fun ForecastWeather.toForecastWeatherUiModel() = ForecastWeatherUiModel(
     dt = dt,
     main = main.toMainUiModel(),
-    weather = weather.map { it.toWeatherConditionUiModel() },
-    clouds = clouds.toCloudsUiModel(),
+    condition = condition.toWeatherConditionUiModel(),
     wind = wind.toWindUiModel(),
     visibility = visibility,
     pop = pop

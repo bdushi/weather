@@ -18,6 +18,6 @@ internal class AssistantDataSource(
     @Assistant private val httpClient: HttpClient,
 ) : AssistantNetworkDataSource {
     override fun ask(request: AskRequest): Flow<AnswerLine> = flow {
-        httpClient.preparePost("/ask") { setBody(request) }.execute { emitAll(it.body<Flow<AnswerLine>>()) }
+        httpClient.preparePost("/v1/ask") { setBody(request) }.execute { emitAll(it.body<Flow<AnswerLine>>()) }
     }
 }

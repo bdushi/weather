@@ -17,14 +17,14 @@ internal fun forecastText(weather: WeatherUiModel, forecast: ForecastUiModel): S
     fun LocalDateTime.local() = plusSeconds(forecast.city.timezone.toLong()).format(DayTime)
     appendLine("City: ${weather.name}, ${forecast.city.country}")
     appendLine("Sunrise ${forecast.city.sunrise.local()}, sunset ${forecast.city.sunset.local()}")
-    appendLine("Now, ${weather.dt.local()}: ${conditions(weather.weather, weather.main, weather.wind, weather.visibility)}")
+    appendLine("Now, ${weather.dt.local()}: ${conditions(weather.condition, weather.main, weather.wind, weather.visibility)}")
     forecast.weather.forEach {
-        appendLine("${it.dt.local()}: ${conditions(it.weather, it.main, it.wind, it.visibility)}, rain or snow ${(it.pop * 100).roundToInt()}%")
+        appendLine("${it.dt.local()}: ${conditions(it.condition, it.main, it.wind, it.visibility)}, rain or snow ${(it.pop * 100).roundToInt()}%")
     }
 }.trim()
 
-private fun conditions(weather: List<ConditionUiModel>, main: MainUiModel, wind: WindUiModel, visibility: Int?): String = listOfNotNull(
-    weather.firstOrNull()?.description,
+private fun conditions(condition: ConditionUiModel, main: MainUiModel, wind: WindUiModel, visibility: Int?): String = listOfNotNull(
+    condition.sky.name.lowercase().replace('_', ' '),
     "${main.temp.roundToInt()}°C",
     "feels like ${main.feelsLike.roundToInt()}°C",
     "wind ${wind.speed.roundToInt()} m/s",

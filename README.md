@@ -4,7 +4,7 @@
 
 This is a Weather application built in Kotlin for Android, following **Clean Architecture** principles and modularization for better maintainability and scalability. The app utilizes modern libraries and tools such as **Ktor** for networking, **Dagger Hilt** for Dependency Injection, **Android Room** for local database management, and **Jetpack Compose** for building the UI.
 
-API keys are securely managed using **Google Secrets Manager** to avoid hardcoding sensitive data in the source code.
+The app has no API keys: they stay on the server in [`server/`](server/README.md), which the app gets its weather from.
 
 Unit tests are implemented for the Repository and UseCase layers using **MockK** to ensure correctness of the business logic.
 
@@ -18,7 +18,6 @@ Unit tests are implemented for the Repository and UseCase layers using **MockK**
 - **Ktor**: For making asynchronous HTTP requests to fetch weather and currency exchange data.
 - **Kotlinx Serialization**: For JSON parsing and serialization of network responses in a type-safe and efficient manner.
 - **Android Room**: For local database storage of user data and cached weather info.
-- **Google Secrets Manager**: To securely store and retrieve API keys.
 - **MockK**: For mocking dependencies during unit testing.
 - **Clean Architecture**: For clear separation of concerns across the app layers.
 - **Unit Testing**: To verify business logic correctness in the UseCase layer.
@@ -51,14 +50,7 @@ The project is modularized into multiple Gradle modules, each with a specific re
 
 ## API Key Management
 
-API keys are stored securely using **Google Secrets Manager** and accessed during build time or runtime. This approach prevents exposing sensitive keys in the codebase or repository.
-
-To configure the API key locally, add the following to your `local.properties` (ignored by git):
-
-```properties
-API_KEY=your_open_weather_api_key
-
-   ```
+The keys of OpenWeather and OpenAI are secrets of the server, so nobody can read them from the app. See [`server/README.md`](server/README.md) for how to set it up. The app only needs the server's address, `serverUrl` in `gradle.properties`.
 
 ---
 

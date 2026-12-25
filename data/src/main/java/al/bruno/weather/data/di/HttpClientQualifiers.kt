@@ -2,17 +2,12 @@ package al.bruno.weather.data.di
 
 import org.koin.core.annotation.Named
 
-/** The client that finds cities, by their name or their place. */
+/** The client of our own server, for cities and their weather. */
 @Named
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.VALUE_PARAMETER)
-annotation class OpenWeather
+annotation class WeatherServer
 
 /** The client for the city suggestions. */
 @Named
 @Target(AnnotationTarget.FUNCTION, AnnotationTarget.VALUE_PARAMETER)
 annotation class OpenMeteo
-
-/** The client for the weather and the forecast. */
-@Named
-@Target(AnnotationTarget.FUNCTION, AnnotationTarget.VALUE_PARAMETER)
-annotation class OpenMeteoForecast

@@ -1,9 +1,9 @@
 package al.bruno.weather.presentation.weather.preview
 
+import al.bruno.domain.weather.model.Sky
 import al.bruno.weather.presentation.model.CacheSearchUiModel
 import al.bruno.weather.presentation.model.CitySuggestionUiModel
 import al.bruno.weather.presentation.model.CityUiModel
-import al.bruno.weather.presentation.model.CloudsUiModel
 import al.bruno.weather.presentation.model.ConditionUiModel
 import al.bruno.weather.presentation.model.CoordinatesUiModel
 import al.bruno.weather.presentation.model.ForecastUiModel
@@ -22,10 +22,9 @@ import java.time.LocalDateTime
 internal object PreviewData {
     private val time: LocalDateTime = LocalDateTime.of(2026, 1, 15, 12, 0)
     private val coordinates = CoordinatesUiModel(lon = 19.82, lat = 41.33)
-    private val condition =
-        ConditionUiModel(id = 500, main = "Rain", description = "light rain", icon = "10d")
+    private val rain = ConditionUiModel(Sky.RAIN, isDay = true)
 
-    private val snow = ConditionUiModel(id = 601, main = "Snow", description = "snow", icon = "13d")
+    private val snow = ConditionUiModel(Sky.SNOW, isDay = true)
 
     val searches = listOf(
         CacheSearchUiModel(id = 1, query = "Tirana"),
@@ -39,11 +38,10 @@ internal object PreviewData {
 
     val weather = WeatherUiModel(
         coordinates = coordinates,
-        weather = listOf(condition),
+        condition = rain,
         main = main(temp = 9.0),
         visibility = 10_000,
         wind = WindUiModel(speed = 3.5, deg = 180),
-        clouds = CloudsUiModel(all = 75),
         dt = time,
         sys = SysUiModel(
             country = "AL",
@@ -63,9 +61,8 @@ internal object PreviewData {
             ForecastWeatherUiModel(
                 dt = dt,
                 main = main(temp = 8.0 + index),
-                weather = listOf(if (index % 2 == 0) condition else snow),
-                clouds = CloudsUiModel(all = 75),
-                wind = WindUiModel(speed = 3.5, deg = 180),
+                condition = if (index % 2 == 0) rain else snow,
+                        wind = WindUiModel(speed = 3.5, deg = 180),
                 visibility = 10_000,
                 pop = 0.4,
             )

@@ -1,8 +1,5 @@
 package al.bruno.weather.presentation.model
 
-data class ConditionUiModel(
-    val id: Int,
-    val main: String,
-    val description: String,
-    val icon: String
-)
+import al.bruno.domain.weather.model.Sky
+
+data class ConditionUiModel(val sky: Sky, val isDay: Boolean)

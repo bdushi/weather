@@ -5,7 +5,6 @@ firebaseBom = "35.3.0"
 firebaseCrashlyticsGradle = "3.0.8"
 kotlin = "2.4.21"
 googleDevtoolsKsp = "2.3.6"
-googleSecrets = "2.0.1"
 coreKtx = "1.20.0"
 appcompat = "1.7.1"
 junit = "4.13.2"
@@ -117,7 +116,6 @@ android-library = { id = "com.android.library", version.ref = "agp" }
 io-kotzilla = { id = "io.kotzilla.kotzilla-plugin", version.ref = "kotzilla" }
 com-google-devtools-ksp = { id = "com.google.devtools.ksp", version.ref = "googleDevtoolsKsp" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
-google-secrets = { id = "com.google.android.libraries.mapsplatform.secrets-gradle-plugin", version.ref = "googleSecrets" }
 com-google-gms-google-services = { id = "com.google.gms.google-services", version.ref = "googleServices" }
 com-google-firebase-crashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebaseCrashlyticsGradle" }
 koin-compiler = { id = "io.insert-koin.compiler.plugin", version.ref = "koinCompiler" }

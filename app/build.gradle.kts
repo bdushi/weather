@@ -8,7 +8,7 @@ android {
     defaultConfig {
         applicationId = "al.bruno.weather"
         versionName = "1.0.0"
-        buildConfigField("String", "ASSISTANT_URL", "\"${providers.gradleProperty("assistantUrl").getOrElse("")}\"")
+        buildConfigField("String", "SERVER_URL", "\"${providers.gradleProperty("serverUrl").get()}\"")
     }
 
     androidResources {

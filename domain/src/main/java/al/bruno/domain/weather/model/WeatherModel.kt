@@ -7,13 +7,13 @@ package al.bruno.domain.weather.model
  * - [DEFAULT]: Used until the user chooses.
  * - [of]: The default when there is no model with [code].
  *
- * @property code The name at Open-Meteo, also stored and sent to the assistant's server.
+ * @property code Its name on our server, from the list in `server/src/openMeteo.js`. Also stored, so it must not change.
  */
 enum class WeatherModel(val code: String) {
-    ECMWF("ecmwf_ifs"),
-    GFS("gfs_seamless"),
-    ICON("icon_seamless"),
-    MET_OFFICE("ukmo_seamless");
+    ECMWF("ecmwf"),
+    GFS("gfs"),
+    ICON("icon"),
+    MET_OFFICE("met_office");
 
     companion object {
         val DEFAULT = ECMWF

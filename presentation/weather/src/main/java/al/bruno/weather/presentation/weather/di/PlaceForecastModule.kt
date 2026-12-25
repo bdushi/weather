@@ -17,5 +17,8 @@ annotation class PlaceForecastFormat
 class PlaceForecastModule {
     @Single(createdAtStart = false)
     @PlaceForecastFormat
-    fun placeForecastJson(): Json = Json { ignoreUnknownKeys = true }
+    fun placeForecastJson(): Json = Json {
+        ignoreUnknownKeys = true
+        decodeEnumsCaseInsensitive = true
+    }
 }
