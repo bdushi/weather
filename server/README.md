@@ -37,13 +37,15 @@ npx wrangler secret put OPENWEATHER_API_KEY
 | Limit | Where |
 |---|---|
 | Requests a minute for each internet address | `ratelimits` in `wrangler.jsonc` |
-| Questions a day for each installation | `questionsPerDay` in `src/apps.js` |
+| Questions a day, and tokens a day and a month, for each user | `plans` in `src/apps.js` |
 | Questions about something else a day, before the assistant is paused until tomorrow | `offTopicPerDay` in `src/apps.js` |
-| Tokens a day for everyone | `TOKENS_PER_DAY` in `wrangler.jsonc` |
+| Tokens a day for everyone with the same plan | `TOKENS_PER_DAY` in `wrangler.jsonc` |
 
 The model decides what is about something else, by the instructions of the app. Such a question is not taken from the daily ones.
 
-Someone can get more questions by installing the app again, so the limit for everyone is the one that protects the bill. Keep it below the free tokens of your OpenAI account, and set a budget there too: anything above the free tokens is billed.
+Someone can get more questions by installing the app again, so the limit for everyone is the one that protects the bill. Keep `free` below the free tokens of your OpenAI account, and set a budget there too: anything above the free tokens is billed. Subscribers have their own tokens, so nobody can use them up with free questions.
+
+On 25 December 2026 ten usual questions took 4,700 tokens on average, and 7,400 at most.
 
 Open-Meteo is free for non-commercial use, up to about 10,000 requests a day. All users share them, so forecasts are kept for ten minutes.
 

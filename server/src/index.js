@@ -10,6 +10,9 @@ export { Quota } from "./quota.js";
 /** More than the largest accepted request, its lookups and its answer can cost. */
 const RESERVED_TOKENS = 45_000;
 
+/** Counted for the user when OpenAI didn't tell. More than a usual question, but one bad connection doesn't end the day. */
+const UNKNOWN_TOKENS = 10_000;
+
 const refuse = (error, status) => Response.json({ error }, { status });
 
 /**
@@ -65,10 +68,12 @@ async function ask(body, env, ctx) {
   const asked = parseRequest(body);
   if (!asked) return refuse("invalid", 400);
 
+  const app = APPS[asked.app];
+  const plan = "free";
   const day = new Date().toISOString().slice(0, 10);
   const user = await sha256(`${asked.app}:${asked.installId}`);
   const quota = env.QUOTA.getByName("all");
-  const refused = await quota.reserve(day, user, RESERVED_TOKENS, APPS[asked.app]);
+  const refused = await quota.reserve(day, user, plan, RESERVED_TOKENS, { ...app.plans[plan], offTopicPerDay: app.offTopicPerDay });
   if (refused) return refuse(refused, 429);
 
   const first = openAiRequest(asked, env.MODEL, user);
@@ -76,15 +81,20 @@ async function ask(body, env, ctx) {
   try {
     events = await askOpenAi(env, first);
   } catch {
-    await quota.settle(day, user, RESERVED_TOKENS, 0, "failed");
+    await quota.settle(day, user, plan, { reserved: RESERVED_TOKENS, used: 0, userTokens: 0, outcome: "failed" });
     return refuse("failed", 502);
   }
   const { answer: lines, finished } = relay(events, {
-    tools: APPS[asked.app].tools,
+    tools: app.tools,
     source: asked.source,
     askAgain: (previousId, outputs, isLast) => askOpenAi(env, nextRequest(first, previousId, outputs, isLast)),
     onEnd: (tokens, isOffTopic) => ctx.waitUntil(
-      quota.settle(day, user, RESERVED_TOKENS, tokens ?? RESERVED_TOKENS, isOffTopic ? "off_topic" : "answered"),
+      quota.settle(day, user, plan, {
+        reserved: RESERVED_TOKENS,
+        used: tokens ?? RESERVED_TOKENS,
+        userTokens: tokens ?? UNKNOWN_TOKENS,
+        outcome: isOffTopic ? "off_topic" : "answered",
+      }),
     ),
   });
   ctx.waitUntil(finished);

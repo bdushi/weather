@@ -2,13 +2,18 @@ import { forecastTool } from "./forecast.js";
 import { MODEL_NAMES } from "./openMeteo.js";
 
 /**
- * The apps that may ask. Each has its own instructions and daily limit; they share the key and its tokens.
+ * The apps that may ask. Each has its own instructions and limits; they share the key and its tokens.
+ * `plans` are the limits of a user. A question costs about 5,000 tokens, so the tokens only stop unusually long ones and
+ * a month of asking as much as possible. Nobody is a `subscriber` until the app can sell a subscription.
  * After `offTopicPerDay` questions about something else an installation is paused for the day.
  * `tools` is what the model can look up for the app, and `sources` where the app can choose to look it up.
  */
 export const APPS = {
   weather: {
-    questionsPerDay: 5,
+    plans: {
+      free: { questionsPerDay: 5, tokensPerDay: 40_000, tokensPerMonth: 1_000_000 },
+      subscriber: { questionsPerDay: 30, tokensPerDay: 250_000, tokensPerMonth: 4_500_000 },
+    },
     offTopicPerDay: 3,
     tools: [forecastTool],
     sources: MODEL_NAMES,
