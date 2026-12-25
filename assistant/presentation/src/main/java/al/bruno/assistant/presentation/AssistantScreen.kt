@@ -215,6 +215,7 @@ private fun ColumnScope.Conversation(
             Message(
                 message = message,
                 offTopicText = offTopicText,
+                canRetry = isLast,
                 onRetry = { onEvent(AssistantUIEvent.OnRetry) },
                 attachment = attachment,
                 modifier = if (isLast) Modifier.onPlaced { lastTop = it.positionInParent().y.roundToInt() } else Modifier,
@@ -237,6 +238,7 @@ private fun ColumnScope.Conversation(
 private fun Message(
     message: AssistantMessage,
     offTopicText: String,
+    canRetry: Boolean,
     onRetry: () -> Unit,
     attachment: @Composable (json: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -259,7 +261,7 @@ private fun Message(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
-            if (message.error == AssistantError.OTHER) {
+            if (canRetry && message.error == AssistantError.OTHER) {
                 TextButton(onClick = onRetry, modifier = Modifier.offset(x = (-12).dp)) { Text(stringResource(UiR.string.re_try)) }
             }
         }
