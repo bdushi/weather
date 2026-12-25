@@ -50,10 +50,12 @@ internal fun AboutPage(version: AppVersion) {
     }
 }
 
+/** The license is the one of the names before it. OpenWeather has its own: it finds the cities, and the icons are from it. */
 private val Credits = listOf(
     "Open-Meteo" to "https://open-meteo.com",
     "GeoNames" to "https://www.geonames.org",
     "CC BY 4.0" to "https://creativecommons.org/licenses/by/4.0/",
+    "OpenWeather" to "https://openweathermap.org",
 )
 
 internal data class AppVersion(val name: String, val build: Long)
