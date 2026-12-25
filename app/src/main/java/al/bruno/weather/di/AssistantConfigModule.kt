@@ -18,5 +18,6 @@ class AssistantConfigModule {
     fun assistantTexts(): AssistantTexts = AssistantTexts(
         sharedInfo = R.string.assistant_shared_info,
         lookupInfo = R.string.assistant_lookup_info,
+        offTopic = R.string.assistant_off_topic,
     )
 }

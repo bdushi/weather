@@ -48,6 +48,7 @@
     </string-array>
     <string name="assistant_shared_info">la ciudad y su pronóstico</string>
     <string name="assistant_lookup_info">Open-Meteo recibe los lugares por los que preguntas, para encontrar su pronóstico.</string>
+    <string name="assistant_off_topic">Solo puedo ayudar con el tiempo y los planes al aire libre. Esta pregunta no se ha contado.</string>
     <string name="assistant_hiking">¿Senderismo este fin de semana?</string>
     <string name="assistant_cycling">¿Bicicleta mañana?</string>
     <string name="assistant_running">¿Correr hoy?</string>

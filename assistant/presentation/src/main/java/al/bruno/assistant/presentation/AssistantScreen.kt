@@ -88,6 +88,7 @@ import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlin.math.roundToInt
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
 /**
@@ -109,13 +110,15 @@ fun AssistantScreen(
     val language = LocalConfiguration.current.locales[0].language
     LaunchedEffect(context, language) { viewModel.sendEvent(AssistantUIEvent.ContextShown(context, language)) }
     BackHandler(onBack = onClose)
-    AssistantUIScreen(state, assistantNotice(), suggestions, viewModel::sendEvent, onClose, modifier, attachment)
+    val texts = koinInject<AssistantTexts>()
+    AssistantUIScreen(state, assistantNotice(), stringResource(texts.offTopic), suggestions, viewModel::sendEvent, onClose, modifier, attachment)
 }
 
 @Composable
 internal fun AssistantUIScreen(
     state: AssistantUIState,
     notice: List<String>,
+    offTopicText: String,
     suggestions: List<String>,
     onEvent: (AssistantUIEvent) -> Unit,
     onClose: () -> Unit,
@@ -152,7 +155,7 @@ internal fun AssistantUIScreen(
                     onClose()
                 },
             )
-            Consent.GIVEN -> Conversation(state, suggestions, onEvent, attachment)
+            Consent.GIVEN -> Conversation(state, offTopicText, suggestions, onEvent, attachment)
         }
     }
 }
@@ -182,6 +185,7 @@ private fun ColumnScope.ConsentContent(notice: List<String>, onAgree: () -> Unit
 @Composable
 private fun ColumnScope.Conversation(
     state: AssistantUIState,
+    offTopicText: String,
     suggestions: List<String>,
     onEvent: (AssistantUIEvent) -> Unit,
     attachment: @Composable (json: String) -> Unit,
@@ -210,6 +214,7 @@ private fun ColumnScope.Conversation(
             val isLast = message == state.messages.last()
             Message(
                 message = message,
+                offTopicText = offTopicText,
                 onRetry = { onEvent(AssistantUIEvent.OnRetry) },
                 attachment = attachment,
                 modifier = if (isLast) Modifier.onPlaced { lastTop = it.positionInParent().y.roundToInt() } else Modifier,
@@ -231,6 +236,7 @@ private fun ColumnScope.Conversation(
 @Composable
 private fun Message(
     message: AssistantMessage,
+    offTopicText: String,
     onRetry: () -> Unit,
     attachment: @Composable (json: String) -> Unit,
     modifier: Modifier = Modifier,
@@ -248,7 +254,7 @@ private fun Message(
         message.attachments.forEach { attachment(it) }
         if (message.error != null) {
             Text(
-                text = stringResource(message.error.text),
+                text = message.error.text(offTopicText),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -260,12 +266,14 @@ private fun Message(
     }
 }
 
-private val AssistantError.text: Int
-    get() = when (this) {
-        AssistantError.DAILY_LIMIT -> R.string.assistant_daily_limit
-        AssistantError.BUSY -> R.string.assistant_busy
-        AssistantError.OTHER -> UiR.string.general_error_message
-    }
+@Composable
+private fun AssistantError.text(offTopicText: String): String = when (this) {
+    AssistantError.DAILY_LIMIT -> stringResource(R.string.assistant_daily_limit)
+    AssistantError.BUSY -> stringResource(R.string.assistant_busy)
+    AssistantError.OFF_TOPIC -> offTopicText
+    AssistantError.PAUSED -> stringResource(R.string.assistant_paused)
+    AssistantError.OTHER -> stringResource(UiR.string.general_error_message)
+}
 
 /** In the shape of an answer, until its first words are there. */
 @Composable
@@ -399,6 +407,7 @@ private class AssistantPreviewProvider : PreviewParameterProvider<AssistantUISta
         given,
         given.copy(messages = listOf(answered, AssistantMessage(1, "And on Sunday?"))),
         given.copy(messages = listOf(AssistantMessage(0, "Cycling?", isAnswering = false, error = AssistantError.OTHER))),
+        given.copy(messages = listOf(AssistantMessage(0, "Write a poem", isAnswering = false, error = AssistantError.OFF_TOPIC))),
     )
 }
 
@@ -409,6 +418,7 @@ private fun AssistantUIScreenPreview(@PreviewParameter(AssistantPreviewProvider:
         AssistantUIScreen(
             state = state,
             notice = listOf("Answers come from OpenAI.", "Open-Meteo receives the places you ask about."),
+            offTopicText = "I can only help with the weather and outdoor plans.",
             suggestions = listOf("Hiking this weekend?", "Cycling tomorrow?"),
             onEvent = {},
             onClose = {},

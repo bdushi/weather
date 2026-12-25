@@ -1,3 +1,5 @@
+import { isOffTopic } from "./offTopic.js";
+
 /** How often the model may look something up before it has to answer. */
 export const MAX_LOOKUPS = 2;
 const MAX_CALLS = 3;
@@ -7,7 +9,8 @@ const MAX_CALLS = 3;
  * the answer, `{"data"}` for what was looked up, then `{"done":true}`, or `{"error"}` when the answer is not complete.
  *
  * When the model wants to look something up, runs the `tools`, in the `source` the app chose, and passes the results to `askAgain`, which
- * returns the next event stream. `onEnd` gets the tokens used, or null when OpenAI didn't tell.
+ * returns the next event stream. `onEnd` gets the tokens used, or null when OpenAI didn't tell, and whether the question
+ * was about something else. Then the app gets `{"error":"off_topic"}`.
  */
 export function relay(events, { tools = [], source, askAgain, onEnd }) {
   const { readable, writable } = new TransformStream();
@@ -28,6 +31,10 @@ export function relay(events, { tools = [], source, askAgain, onEnd }) {
           result = { done: true };
           break;
         }
+        if (isOffTopic(calls)) {
+          result = { error: "off_topic" };
+          break;
+        }
         if (lookups === MAX_LOOKUPS) break;
         const found = await Promise.all(calls.map((call, index) => lookUp(call, index, tools, source)));
         for (const { data } of found) if (data) await send({ data });
@@ -40,7 +47,7 @@ export function relay(events, { tools = [], source, askAgain, onEnd }) {
       console.error("The answer stopped early", error?.name);
       tokens = null;
     }
-    onEnd(tokens);
+    onEnd(tokens, result.error === "off_topic");
     await send(result).then(() => writer.close()).catch(() => {});
   };
   return { answer: readable, finished: run() };

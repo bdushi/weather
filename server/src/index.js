@@ -68,7 +68,7 @@ async function ask(body, env, ctx) {
   const day = new Date().toISOString().slice(0, 10);
   const user = await sha256(`${asked.app}:${asked.installId}`);
   const quota = env.QUOTA.getByName("all");
-  const refused = await quota.reserve(day, user, RESERVED_TOKENS, APPS[asked.app].questionsPerDay);
+  const refused = await quota.reserve(day, user, RESERVED_TOKENS, APPS[asked.app]);
   if (refused) return refuse(refused, 429);
 
   const first = openAiRequest(asked, env.MODEL, user);
@@ -76,14 +76,16 @@ async function ask(body, env, ctx) {
   try {
     events = await askOpenAi(env, first);
   } catch {
-    await quota.settle(day, user, RESERVED_TOKENS, 0, false);
+    await quota.settle(day, user, RESERVED_TOKENS, 0, "failed");
     return refuse("failed", 502);
   }
   const { answer: lines, finished } = relay(events, {
     tools: APPS[asked.app].tools,
     source: asked.source,
     askAgain: (previousId, outputs, isLast) => askOpenAi(env, nextRequest(first, previousId, outputs, isLast)),
-    onEnd: (tokens) => ctx.waitUntil(quota.settle(day, user, RESERVED_TOKENS, tokens ?? RESERVED_TOKENS, true)),
+    onEnd: (tokens, isOffTopic) => ctx.waitUntil(
+      quota.settle(day, user, RESERVED_TOKENS, tokens ?? RESERVED_TOKENS, isOffTopic ? "off_topic" : "answered"),
+    ),
   });
   ctx.waitUntil(finished);
   return new Response(lines, { headers: { "content-type": "application/x-ndjson", "cache-control": "no-store" } });

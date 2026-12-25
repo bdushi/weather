@@ -38,7 +38,10 @@ npx wrangler secret put OPENWEATHER_API_KEY
 |---|---|
 | Requests a minute for each internet address | `ratelimits` in `wrangler.jsonc` |
 | Questions a day for each installation | `questionsPerDay` in `src/apps.js` |
+| Questions about something else a day, before the assistant is paused until tomorrow | `offTopicPerDay` in `src/apps.js` |
 | Tokens a day for everyone | `TOKENS_PER_DAY` in `wrangler.jsonc` |
+
+The model decides what is about something else, by the instructions of the app. Such a question is not taken from the daily ones.
 
 Someone can get more questions by installing the app again, so the limit for everyone is the one that protects the bill. Keep it below the free tokens of your OpenAI account, and set a budget there too: anything above the free tokens is billed.
 
