@@ -38,7 +38,7 @@ class AssistantRepositoryTest {
     val folder = TemporaryFolder()
 
     private val sent = mutableListOf<Pair<String, JsonObject>>()
-    private val question = AssistantQuestion("Hike?", "12 degrees", "sq", listOf(AssistantTurn("Run?", "Yes")))
+    private val question = AssistantQuestion("Hike?", "12 degrees", "sq", listOf(AssistantTurn("Run?", "Yes")), source = "gfs")
     private val json = Json { ignoreUnknownKeys = true }
     private val config = AssistantConfig(app = "weather", url = "https://example.com")
 
@@ -84,7 +84,7 @@ class AssistantRepositoryTest {
         repeat(2) { repository.askWithConsent() }
         val (url, json) = sent.first()
         assertEquals("https://example.com/ask", url)
-        assertEquals(setOf("app", "installId", "language", "context", "question", "history"), json.keys)
+        assertEquals(setOf("app", "installId", "language", "context", "question", "history", "source"), json.keys)
         assertTrue(json.getValue("installId").jsonPrimitive.content.matches(Regex("[0-9a-f-]{36}")))
         assertEquals(sent.first(), sent.last())
     }

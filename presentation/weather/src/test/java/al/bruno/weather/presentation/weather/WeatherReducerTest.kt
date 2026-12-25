@@ -1,5 +1,6 @@
 package al.bruno.weather.presentation.weather
 
+import al.bruno.domain.weather.model.WeatherModel
 import al.bruno.weather.core.viewmodel.Next
 import al.bruno.weather.presentation.model.CacheSearchUiModel
 import al.bruno.weather.presentation.model.CitySuggestionUiModel
@@ -45,6 +46,7 @@ class WeatherReducerTest {
                     WeatherCommand.ObserveHistory,
                     WeatherCommand.ObserveSettings,
                     WeatherCommand.ObserveDefaultCity,
+                    WeatherCommand.ObserveWeatherModel,
                     WeatherCommand.ResolveStart(requestId = 1),
                 ),
             ),
@@ -356,6 +358,22 @@ class WeatherReducerTest {
         // Still finding out where to start: that fetch will use the new language
         val starting = english.copy(target = null)
         assertEquals(next(starting.copy(language = "it")), reduce(starting, WeatherUIEvent.OnLanguageShown("it")))
+    }
+
+    @Test
+    fun `another weather model loads the same place again, the first or the same one does not`() {
+        val oslo = WeatherTarget.City("Oslo")
+        val state = WeatherUIState(requestId = 1, loadState = LoadState.Success, target = oslo)
+        val ecmwf = state.copy(weatherModel = WeatherModel.ECMWF)
+        assertEquals(next(ecmwf), reduce(state, WeatherUIEvent.WeatherModelChanged(WeatherModel.ECMWF)))
+        assertEquals(next(ecmwf), reduce(ecmwf, WeatherUIEvent.WeatherModelChanged(WeatherModel.ECMWF)))
+        assertEquals(
+            next(
+                state = ecmwf.copy(requestId = 2, loadState = LoadState.Loading, weatherModel = WeatherModel.GFS),
+                commands = listOf(WeatherCommand.FetchWeather(2, oslo)),
+            ),
+            reduce(ecmwf, WeatherUIEvent.WeatherModelChanged(WeatherModel.GFS)),
+        )
     }
 
     // ---- results ----

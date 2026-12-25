@@ -7,6 +7,7 @@ import al.bruno.weather.presentation.model.CacheSearchUiModel
  * Work the reducer asks the executor (WeatherViewModel) to do. Never seen by the UI.
  *
  * - [ObserveDefaultCity]: Reports when the default city is changed in the settings.
+ * - [ObserveWeatherModel]: Reports the chosen weather model, and every change.
  * - [ResolveStart]: Finds out where to start: the default city if there is one, else the current location.
  * - [FetchSuggestions]: Finds cities for what is being typed, after a short pause in the typing.
  * - [SaveQuery]: Saves a search, with its exact [place] if that is known.
@@ -16,6 +17,7 @@ sealed interface WeatherCommand {
     data object ObserveHistory : WeatherCommand, Latest
     data object ObserveSettings : WeatherCommand, Latest
     data object ObserveDefaultCity : WeatherCommand, Latest
+    data object ObserveWeatherModel : WeatherCommand, Latest
     data class SaveTemperatureStyle(val large: Boolean) : WeatherCommand
     data class ResolveStart(val requestId: Long) : WeatherCommand, Latest
     data class FetchWeather(val requestId: Long, val target: WeatherTarget) : WeatherCommand, Latest

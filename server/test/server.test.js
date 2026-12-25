@@ -11,6 +11,7 @@ const asked = {
   context: "Tirana, Sat 09:00 12°C clear",
   question: "Can I hike on Saturday?",
   history: [{ question: "And Friday?", answer: "Rain." }],
+  source: "gfs_seamless",
 };
 
 const stream = (parts) =>
@@ -29,9 +30,10 @@ test("only a complete request of the app is accepted", () => {
   assert.deepEqual(parseRequest(JSON.stringify({ ...asked, model: "expensive" })), asked);
   const broken = [
     { app: "other" }, { app: "toString" }, { language: "xx" }, { language: "Albanian" }, { installId: "me" }, { question: " " },
-    { question: "a".repeat(501) }, { history: Array(4).fill(asked.history[0]) }, { history: [null] },
+    { question: "a".repeat(501) }, { history: Array(4).fill(asked.history[0]) }, { history: [null] }, { source: "cheapest" },
   ];
   for (const change of broken) assert.equal(parseRequest(JSON.stringify({ ...asked, ...change })), null);
+  assert.equal(parseRequest(JSON.stringify({ ...asked, source: undefined })).source, undefined);
   for (const body of ["", "null", "[]", "{"]) assert.equal(parseRequest(body), null);
 });
 
@@ -121,13 +123,28 @@ test("a mountain is found across the border, and its forecast is for its height"
   const { text, data } = await getForecast({ names: ["Korabbi", "Mount Korab"], is_mountain: true, country: "AL", first_day: "2026-12-27", days: 1 }, load, today);
   assert.equal(loads.at(-1).elevation, 2764);
   assert.match(text, /Mount Korab, North Macedonia, at 2764 m/);
-  assert.match(text, /Sun 09:00: clear, -8°C, feels like -13°C, wind 6 m\/s.*snow on the ground about 40 cm/);
+  assert.equal(loads.at(-1).models, "ecmwf_ifs");
+  assert.match(text, /Sun 09:00: clear, -8°C, feels like -13°C, wind 6 m\/s.*visibility 24 km.*snow on the ground about 40 cm/);
   assert.doesNotMatch(text, /10:00/);
   assert.deepEqual([data.place, data.elevation, data.days[0].sunset], ["Mount Korab", 2764, "16:10"]);
   assert.deepEqual(data.days[0].hours, [
     { time: "09:00", condition: "Clear", icon: "01d", temperature: -8.5, wind: 6.4, visibility: 24000 },
     { time: "10:00", condition: "Snow", icon: "13d", temperature: -8, wind: 6, visibility: 160 },
   ]);
+});
+
+test("the weather model of the app is used, and what it doesn't have is told", async () => {
+  const loads = [];
+  const without = { ...forecast.hourly, snow_depth: [null, null], visibility: [120, null] };
+  const load = async (url, parameters) => (loads.push(parameters), url.includes("geocoding") ? { results: [korab] } : { ...forecast, hourly: without });
+  const ask = { names: ["Korab"], is_mountain: true, country: "MK", first_day: "2026-12-27", days: 1, model: "ukmo_seamless" };
+  const { text } = await getForecast(ask, load, today);
+  assert.equal(loads.at(-1).models, "ukmo_seamless");
+  assert.match(text, /Snow on the ground is unknown[^]*visibility 0.1 km/);
+  const nothing = { ...forecast, hourly: { ...forecast.hourly, temperature_2m: [null, null] } };
+  const beyond = await getForecast(ask, async (url) => (url.includes("geocoding") ? { results: [korab] } : nothing), today);
+  assert.match(beyond.text, /^Error/);
+  assert.equal(beyond.data, undefined);
 });
 
 test("a peak wins over a village with its name", async () => {

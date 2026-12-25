@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
 /**
- * Wind, humidity and other details at [moment], one per line. Visibility the API left out shows as a
+ * Wind, humidity and other details at [moment], one per line. Visibility a weather model does not have shows as a
  * dash, so lines don't come and go while scrubbing.
  */
 @Composable

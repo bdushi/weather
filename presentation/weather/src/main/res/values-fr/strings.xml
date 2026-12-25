@@ -30,16 +30,10 @@
     <string name="condition_rain">Pluie</string>
     <string name="condition_snow">Neige</string>
     <string name="condition_clear">Dégagé</string>
-    <string name="condition_clouds">Nuages</string>
-    <string name="condition_mist">Brume</string>
-    <string name="condition_smoke">Fumée</string>
-    <string name="condition_haze">Brume sèche</string>
-    <string name="condition_dust">Poussière</string>
+    <string name="condition_mostly_clear">Plutôt dégagé</string>
+    <string name="condition_partly_cloudy">Partiellement nuageux</string>
+    <string name="condition_overcast">Couvert</string>
     <string name="condition_fog">Brouillard</string>
-    <string name="condition_sand">Sable</string>
-    <string name="condition_ash">Cendres</string>
-    <string name="condition_squall">Grains</string>
-    <string name="condition_tornado">Tornade</string>
     <string name="humidity_value">%1$d\u00A0%%</string>
     <!-- Clockwise from north -->
     <string-array name="compass_points">

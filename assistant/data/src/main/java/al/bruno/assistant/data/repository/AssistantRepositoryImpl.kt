@@ -71,6 +71,7 @@ internal class AssistantRepositoryImpl(
         context = context,
         question = question,
         history = history.map { TurnRequest(it.question, it.answer) },
+        source = source,
     )
 
     private fun AnswerLine.toReply(): AssistantReply = when {

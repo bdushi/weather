@@ -62,7 +62,7 @@ private fun LargeWeather(moment: WeatherMoment, temperature: Int) {
             Column(modifier = Modifier.weight(1f)) {
                 SectionLabel(moment.time ?: stringResource(R.string.now))
                 Text(
-                    text = condition.description.replaceFirstChar { it.uppercase() },
+                    text = conditionName(condition.main, condition.icon),
                     style = MaterialTheme.typography.titleLarge
                 )
             }
@@ -93,25 +93,26 @@ private fun LargeWeather(moment: WeatherMoment, temperature: Int) {
     }
 }
 
-/** [main] is the weather service's group of conditions, which it doesn't translate. */
+/**
+ * The name of a sky.
+ *
+ * @param main The group of conditions, named like those of OpenWeather.
+ * @param icon The name of OpenWeather's icon, which tells how cloudy it is.
+ */
 @Composable
-internal fun conditionName(main: String): String = when (main) {
-    "Thunderstorm" -> stringResource(R.string.condition_thunderstorm)
-    "Drizzle" -> stringResource(R.string.condition_drizzle)
-    "Rain" -> stringResource(R.string.condition_rain)
-    "Snow" -> stringResource(R.string.condition_snow)
-    "Clear" -> stringResource(R.string.condition_clear)
-    "Clouds" -> stringResource(R.string.condition_clouds)
-    "Mist" -> stringResource(R.string.condition_mist)
-    "Smoke" -> stringResource(R.string.condition_smoke)
-    "Haze" -> stringResource(R.string.condition_haze)
-    "Dust" -> stringResource(R.string.condition_dust)
-    "Fog" -> stringResource(R.string.condition_fog)
-    "Sand" -> stringResource(R.string.condition_sand)
-    "Ash" -> stringResource(R.string.condition_ash)
-    "Squall" -> stringResource(R.string.condition_squall)
-    "Tornado" -> stringResource(R.string.condition_tornado)
-    else -> main
+internal fun conditionName(main: String, icon: String): String = when (icon.take(2)) {
+    "02" -> stringResource(R.string.condition_mostly_clear)
+    "03" -> stringResource(R.string.condition_partly_cloudy)
+    "04" -> stringResource(R.string.condition_overcast)
+    else -> when (main) {
+        "Thunderstorm" -> stringResource(R.string.condition_thunderstorm)
+        "Drizzle" -> stringResource(R.string.condition_drizzle)
+        "Rain" -> stringResource(R.string.condition_rain)
+        "Snow" -> stringResource(R.string.condition_snow)
+        "Clear" -> stringResource(R.string.condition_clear)
+        "Fog" -> stringResource(R.string.condition_fog)
+        else -> main
+    }
 }
 
 /** The older style: a smaller temperature with the icon beside it. */
@@ -147,7 +148,7 @@ private fun CompactWeather(moment: WeatherMoment, temperature: Int) {
         }
         Column(horizontalAlignment = Alignment.End) {
             Text(
-                text = conditionName(condition.main),
+                text = conditionName(condition.main, condition.icon),
                 style = MaterialTheme.typography.titleLarge
             )
             Text(text = stringResource(R.string.feels_like, main.feelsLike.toDegrees()))

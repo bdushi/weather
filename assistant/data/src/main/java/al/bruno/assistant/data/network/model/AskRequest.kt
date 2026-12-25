@@ -10,6 +10,7 @@ internal data class AskRequest(
     val context: String,
     val question: String,
     val history: List<TurnRequest>,
+    val source: String? = null,
 )
 
 @Serializable

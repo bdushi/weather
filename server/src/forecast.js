@@ -6,6 +6,8 @@ const MAX_NAMES = 5;
 const MAX_DAYS = 3;
 const LAST_DAY = 15;
 const DAY_MS = 86_400_000;
+/** The weather models an app can choose from, by their names at Open-Meteo. The first is used when it chooses none. */
+export const MODELS = ["ecmwf_ifs", "gfs_seamless", "icon_seamless", "ukmo_seamless"];
 const HOURLY = [
   "temperature_2m", "apparent_temperature", "precipitation_probability", "precipitation", "snowfall", "snow_depth",
   "wind_speed_10m", "wind_gusts_10m", "weather_code", "visibility",
@@ -13,7 +15,7 @@ const HOURLY = [
 
 /**
  * What the model can look up. Its result has `text` for the model, also when something went wrong, so that it can tell
- * the user. With a forecast it also has `data`, which the app shows hour by hour.
+ * the user. The model does not choose the source: that is `source`, which comes from the app. With a forecast it also has `data`, which the app shows hour by hour.
  */
 export const forecastTool = {
   definition: {
@@ -39,10 +41,10 @@ export const forecastTool = {
       additionalProperties: false,
     },
   },
-  run: getForecast,
+  run: (asked, source) => getForecast({ ...asked, model: source }),
 };
 
-export async function getForecast({ names, is_mountain, country, first_day, days }, load = loadJson, today = new Date()) {
+export async function getForecast({ names, is_mountain, country, first_day, days, model = MODELS[0] }, load = loadJson, today = new Date()) {
   const start = Date.parse(`${first_day}T00:00:00Z`);
   const midnight = Date.parse(`${today.toISOString().slice(0, 10)}T00:00:00Z`);
   if (Number.isNaN(start) || start < midnight - DAY_MS) return { text: "Error: first_day is not a coming day." };
@@ -55,6 +57,7 @@ export async function getForecast({ names, is_mountain, country, first_day, days
     latitude: place.latitude,
     longitude: place.longitude,
     ...(place.elevation === undefined ? {} : { elevation: place.elevation }),
+    models: model,
     hourly: HOURLY.join(),
     daily: "sunrise,sunset",
     wind_speed_unit: "ms",
@@ -62,6 +65,7 @@ export async function getForecast({ names, is_mountain, country, first_day, days
     start_date: first_day,
     end_date: new Date(end).toISOString().slice(0, 10),
   });
+  if (forecast.hourly.temperature_2m.every((it) => it == null)) return { text: "Error: the chosen weather model does not reach these days yet." };
   return { text: describe(place, forecast), data: hourByHour(place, forecast, today) };
 }
 
@@ -104,6 +108,7 @@ function describe(place, { hourly, daily, elevation }) {
   const lines = [`Forecast for ${where}, at ${Math.round(place.elevation ?? elevation)} m, in its local time:`];
   daily.time.forEach((day, i) =>
     lines.push(`${weekday(day)} ${day}: sunrise ${daily.sunrise[i].slice(11)}, sunset ${daily.sunset[i].slice(11)}`));
+  if (hourly.snow_depth.every((it) => it == null)) lines.push("Snow on the ground is unknown.");
   hourly.time.forEach((time, i) => {
     const hour = Number(time.slice(11, 13));
     if (hour % 3 !== 0 || hourly.temperature_2m[i] == null) return;
@@ -114,6 +119,7 @@ function describe(place, { hourly, daily, elevation }) {
       `feels like ${Math.round(value("apparent_temperature"))}°C`,
       `wind ${Math.round(value("wind_speed_10m"))} m/s`,
       `gusts ${Math.round(value("wind_gusts_10m"))} m/s`,
+      ...(value("visibility") == null ? [] : [`visibility ${kilometers(value("visibility"))} km`]),
       `rain or snow ${value("precipitation_probability") ?? "?"}% ${value("precipitation") ?? "?"} mm`,
       ...(value("snowfall") > 0 ? [`new snow ${value("snowfall")} cm`] : []),
       ...(value("snow_depth") > 0 ? [`snow on the ground about ${Math.round(value("snow_depth") * 100)} cm`] : []),
@@ -146,8 +152,11 @@ function hourByHour(place, { hourly, daily, elevation, utc_offset_seconds }, tod
   return { place: place.name, elevation: Math.round(place.elevation ?? elevation), days: days.filter((day) => day.hours.length > 0) };
 }
 
+const kilometers = (meters) => (meters < 10_000 ? (meters / 1_000).toFixed(1) : Math.round(meters / 1_000));
+
 const weekday = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString("en", { weekday: "short", timeZone: "UTC" });
 
+/** The same as in `toCondition.kt` of the weather app, so that both show the same sky. */
 const SKIES = [
   [0, "clear", "Clear", "01"],
   [1, "mostly clear", "Clear", "02"],

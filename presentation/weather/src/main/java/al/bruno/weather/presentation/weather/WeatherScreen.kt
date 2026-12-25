@@ -267,8 +267,12 @@ private fun WeatherContent(
             if (weather != null && forecast != null) {
                 val placeForecasts = koinInject<PlaceForecastReader>()
                 AssistantScreen(
-                    context = remember(weather, forecast) {
-                        AssistantContext(topic = weather.id.toString(), text = forecastText(weather, forecast))
+                    context = remember(weather, forecast, weatherUIState.weatherModel) {
+                        AssistantContext(
+                            topic = weather.id.toString(),
+                            text = forecastText(weather, forecast),
+                            source = weatherUIState.weatherModel?.code,
+                        )
                     },
                     suggestions = listOf(
                         stringResource(WeatherR.string.assistant_hiking),

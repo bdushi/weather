@@ -2,6 +2,7 @@ package al.bruno.weather.data.repository
 
 import al.bruno.domain.weather.model.Coordinates
 import al.bruno.domain.weather.model.DefaultCity
+import al.bruno.domain.weather.model.WeatherModel
 import al.bruno.domain.weather.repository.SettingsRepository
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.MutablePreferences
@@ -44,6 +45,13 @@ class SettingsRepositoryImpl(private val dataStore: DataStore<Preferences>) : Se
         }
     }
 
+    override val weatherModel: Flow<WeatherModel> =
+        dataStore.data.map { WeatherModel.of(it[WEATHER_MODEL]) }.distinctUntilChanged()
+
+    override suspend fun setWeatherModel(model: WeatherModel) {
+        dataStore.edit { it[WEATHER_MODEL] = model.code }
+    }
+
     private fun Preferences.defaultCity(): DefaultCity? {
         val name = this[DEFAULT_CITY] ?: return null
         val lat = this[DEFAULT_CITY_LAT]
@@ -60,6 +68,7 @@ class SettingsRepositoryImpl(private val dataStore: DataStore<Preferences>) : Se
         val DEFAULT_CITY_LAT = doublePreferencesKey("default_city_lat")
         val DEFAULT_CITY_LON = doublePreferencesKey("default_city_lon")
         val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
+        val WEATHER_MODEL = stringPreferencesKey("weather_model")
         val LARGE_TEMPERATURE = booleanPreferencesKey("large_temperature")
     }
 }

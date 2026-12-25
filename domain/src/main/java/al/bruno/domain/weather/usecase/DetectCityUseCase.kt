@@ -11,7 +11,7 @@ class DetectCityUseCase(
 ) {
     suspend operator fun invoke(): String? {
         val coordinates = locationProvider.currentLocation() ?: return null
-        val weather = weatherRepository.weather(mapOf("lat" to coordinates.lat.toString(), "lon" to coordinates.lon.toString()))
-        return (weather as? Result.Success)?.data?.name?.takeIf { it.isNotBlank() }
+        val name = weatherRepository.cityName(mapOf("lat" to coordinates.lat.toString(), "lon" to coordinates.lon.toString()))
+        return (name as? Result.Success)?.data?.takeIf { it.isNotBlank() }
     }
 }

@@ -13,7 +13,7 @@ class ForecastTextTest {
     @Test
     fun `has now and every step, with the wind like on the screen`() {
         assertEquals(3 + PreviewData.forecast.weather.size, text.lines().size)
-        assertTrue(text, text.lines()[3].contains("8°C, feels like 7°C, wind 4 m/s, rain or snow 40%"))
+        assertTrue(text, text.lines()[3].contains("8°C, feels like 7°C, wind 4 m/s, visibility 10 km, rain or snow 40%"))
     }
 
     @Test

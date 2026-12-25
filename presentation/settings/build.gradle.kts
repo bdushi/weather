@@ -73,6 +73,7 @@ dependencies {
     implementation(project(":core:viewmodel"))
     implementation(project(":core:analytics"))
     testImplementation(libs.junit)
+    testImplementation(libs.org.jetbrains.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

@@ -1,5 +1,6 @@
 package al.bruno.weather.presentation.weather
 
+import al.bruno.domain.weather.model.WeatherModel
 import al.bruno.weather.core.viewmodel.UIState
 import al.bruno.weather.presentation.model.CacheSearchUiModel
 import al.bruno.weather.presentation.model.CitySuggestionUiModel
@@ -20,6 +21,7 @@ import al.bruno.weather.presentation.model.WeatherUiModel
  * @property target What the latest fetch asked for, or null while the start is still being resolved.
  * @property shownTarget What the weather on screen was fetched for, to go back to it after a search that found nothing.
  * @property language Language tag the weather was fetched in.
+ * @property weatherModel Where the weather comes from, or null until it is known.
  * @property shownSearches All earlier searches, or only the matching ones while there are [suggestions], or they are loading.
  * @property shownSuggestions The [suggestions] that are not already shown as an earlier search.
  */
@@ -39,6 +41,7 @@ data class WeatherUIState(
     val target: WeatherTarget? = null,
     val shownTarget: WeatherTarget? = null,
     val language: String? = null,
+    val weatherModel: WeatherModel? = null,
 ) : UIState {
 
     val shownSearches: List<CacheSearchUiModel>

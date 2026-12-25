@@ -6,7 +6,5 @@ data class Main(
     val tempMin: Double,
     val tempMax: Double,
     val pressure: Int,
-    val humidity: Int,
-    val seaLevel: Int? = null,
-    val groundLevel: Int? = null
+    val humidity: Int
 )

@@ -65,7 +65,7 @@ private fun DayComponent(forecast: PlaceForecast, day: DayForecast) {
 @Composable
 private fun HourComponent(hour: HourForecast) {
     val locale = LocalConfiguration.current.locales[0]
-    val condition = conditionName(hour.condition)
+    val condition = ConditionUiModel(id = 0, main = hour.condition, description = hour.condition, icon = hour.icon)
     val unknown = stringResource(R.string.unknown_value)
     val wind = hour.wind?.let { stringResource(R.string.wind_speed, it.roundToInt()) } ?: unknown
     val visibility = hour.visibility?.let { stringResource(R.string.visibility_value, it.roundToInt().metersToKm(locale)) } ?: unknown
@@ -77,7 +77,7 @@ private fun HourComponent(hour: HourForecast) {
         modifier = Modifier.width(stepWidth).semantics(mergeDescendants = true) {},
     ) {
         Text(text = hour.time, style = MaterialTheme.typography.bodyMedium, maxLines = 1)
-        WeatherIcon(ConditionUiModel(id = 0, main = hour.condition, description = condition, icon = hour.icon), Modifier.size(48.dp))
+        WeatherIcon(condition, Modifier.size(48.dp))
         Text(text = hour.temperature.toDegrees(), style = MaterialTheme.typography.titleMedium)
         Detail(wind, windLabel)
         Detail(visibility, visibilityLabel)

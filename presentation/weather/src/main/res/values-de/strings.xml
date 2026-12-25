@@ -30,16 +30,10 @@
     <string name="condition_rain">Regen</string>
     <string name="condition_snow">Schnee</string>
     <string name="condition_clear">Klar</string>
-    <string name="condition_clouds">Wolken</string>
-    <string name="condition_mist">Dunst</string>
-    <string name="condition_smoke">Rauch</string>
-    <string name="condition_haze">Trockener Dunst</string>
-    <string name="condition_dust">Staub</string>
+    <string name="condition_mostly_clear">Meist klar</string>
+    <string name="condition_partly_cloudy">Teils bewölkt</string>
+    <string name="condition_overcast">Bedeckt</string>
     <string name="condition_fog">Nebel</string>
-    <string name="condition_sand">Sand</string>
-    <string name="condition_ash">Vulkanasche</string>
-    <string name="condition_squall">Sturmböen</string>
-    <string name="condition_tornado">Tornado</string>
     <string name="humidity_value">%1$d\u00A0%%</string>
     <!-- Clockwise from north -->
     <string-array name="compass_points">

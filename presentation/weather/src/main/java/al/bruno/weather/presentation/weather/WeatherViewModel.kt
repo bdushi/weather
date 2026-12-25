@@ -8,8 +8,8 @@ import al.bruno.domain.weather.usecase.DeleteCacheSearchUseCase
 import al.bruno.domain.weather.usecase.GetCacheSearchUseCase
 import al.bruno.domain.weather.usecase.GetCitySuggestionsUseCase
 import al.bruno.domain.weather.usecase.GetDefaultCityUseCase
-import al.bruno.domain.weather.usecase.GetForecastUseCase
 import al.bruno.domain.weather.usecase.GetWeatherUseCase
+import al.bruno.domain.weather.usecase.ObserveWeatherModelUseCase
 import al.bruno.domain.weather.usecase.GetLargeTemperatureUseCase
 import al.bruno.domain.weather.usecase.InsertCacheSearchUseCase
 import al.bruno.domain.weather.usecase.ObserveDefaultCityUseCase
@@ -24,8 +24,6 @@ import al.bruno.weather.presentation.model.mapper.toCoordinatesUiModel
 import al.bruno.weather.presentation.model.mapper.toForecastUiModel
 import al.bruno.weather.presentation.model.mapper.toWeatherUiModel
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.drop
@@ -41,7 +39,6 @@ import org.koin.core.annotation.KoinViewModel
 @KoinViewModel
 class WeatherViewModel(
     private val getWeatherUseCase: GetWeatherUseCase,
-    private val getForecastUseCase: GetForecastUseCase,
     private val getCitySuggestionsUseCase: GetCitySuggestionsUseCase,
     private val getCacheSearchUseCase: GetCacheSearchUseCase,
     private val insertCacheSearchUseCase: InsertCacheSearchUseCase,
@@ -50,6 +47,7 @@ class WeatherViewModel(
     private val setLargeTemperatureUseCase: SetLargeTemperatureUseCase,
     private val getDefaultCityUseCase: GetDefaultCityUseCase,
     private val observeDefaultCityUseCase: ObserveDefaultCityUseCase,
+    private val observeWeatherModelUseCase: ObserveWeatherModelUseCase,
     private val locationProvider: LocationProvider,
     private val analytics: Analytics,
 ) : MviViewModel<WeatherUIState, WeatherUIEvent, WeatherUIEffect, WeatherCommand>(
@@ -83,6 +81,12 @@ class WeatherViewModel(
                     .drop(1) // The first is the current value, not a change
                     .catch { /* Unreadable settings: keep the current city */ }
                     .collect { sendEvent(WeatherUIEvent.DefaultCityChanged) }
+            }
+
+            WeatherCommand.ObserveWeatherModel -> {
+                observeWeatherModelUseCase()
+                    .catch { /* Unreadable settings: keep the current one */ }
+                    .collect { sendEvent(WeatherUIEvent.WeatherModelChanged(it)) }
             }
 
             is WeatherCommand.SaveTemperatureStyle -> {
@@ -139,21 +143,14 @@ class WeatherViewModel(
     private suspend fun fetchWeather(command: WeatherCommand.FetchWeather) {
         val params = command.target.toParams()
         val event = try {
-            val (weather, forecast) = coroutineScope {
-                val weather = async { getWeatherUseCase(params) }
-                val forecast = async { getForecastUseCase(params) }
-                weather.await() to forecast.await()
-            }
-            if (weather is Result.Success && forecast is Result.Success) {
-                WeatherUIEvent.WeatherLoaded(
+            when (val result = getWeatherUseCase(params)) {
+                is Result.Success -> WeatherUIEvent.WeatherLoaded(
                     requestId = command.requestId,
-                    cityName = weather.data.name,
-                    weather = weather.data.toWeatherUiModel(),
-                    forecast = forecast.data.toForecastUiModel(),
+                    cityName = result.data.weather.name,
+                    weather = result.data.weather.toWeatherUiModel(),
+                    forecast = result.data.forecast.toForecastUiModel(),
                 )
-            } else {
-                val error = weather as? Result.Error ?: forecast as? Result.Error
-                WeatherUIEvent.WeatherFailed(command.requestId, error?.error, error?.isNotFound == true)
+                is Result.Error -> WeatherUIEvent.WeatherFailed(command.requestId, result.error, result.isNotFound)
             }
         } catch (e: CancellationException) {
             throw e

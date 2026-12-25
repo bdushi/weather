@@ -40,7 +40,6 @@ internal object PreviewData {
     val weather = WeatherUiModel(
         coordinates = coordinates,
         weather = listOf(condition),
-        base = "stations",
         main = main(temp = 9.0),
         visibility = 10_000,
         wind = WindUiModel(speed = 3.5, deg = 180),
@@ -54,15 +53,11 @@ internal object PreviewData {
         timezone = 3600,
         id = 1,
         name = "Tirana",
-        cod = 200,
     )
 
     val coldWeather = weather.copy(main = main(temp = -12.0), visibility = null)
 
     val forecast = ForecastUiModel(
-        cod = "200",
-        message = 0,
-        cnt = 6,
         weather = List(6) { index ->
             val dt = time.plusHours(index * 3L)
             ForecastWeatherUiModel(
@@ -73,15 +68,12 @@ internal object PreviewData {
                 wind = WindUiModel(speed = 3.5, deg = 180),
                 visibility = 10_000,
                 pop = 0.4,
-                dtTxt = dt.toString(),
             )
         },
         city = CityUiModel(
-            id = 1,
             name = "Tirana",
             coordinates = coordinates,
             country = "AL",
-            population = 400_000,
             timezone = 3600,
             sunrise = time.withHour(7),
             sunset = time.withHour(17),

@@ -37,16 +37,10 @@
     <string name="condition_rain">Rain</string>
     <string name="condition_snow">Snow</string>
     <string name="condition_clear">Clear</string>
-    <string name="condition_clouds">Clouds</string>
-    <string name="condition_mist">Mist</string>
-    <string name="condition_smoke">Smoke</string>
-    <string name="condition_haze">Haze</string>
-    <string name="condition_dust">Dust</string>
+    <string name="condition_mostly_clear">Mostly clear</string>
+    <string name="condition_partly_cloudy">Partly cloudy</string>
+    <string name="condition_overcast">Cloudy</string>
     <string name="condition_fog">Fog</string>
-    <string name="condition_sand">Sand</string>
-    <string name="condition_ash">Ash</string>
-    <string name="condition_squall">Squall</string>
-    <string name="condition_tornado">Tornado</string>
     <!-- Clockwise from north -->
     <string-array name="compass_points">
         <item>N</item>
