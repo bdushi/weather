@@ -1,14 +1,17 @@
 import { DurableObject } from "cloudflare:workers";
 
 const offTopic = (user) => `off_topic:${user}`;
+const tokensOf = (who) => `tokens:${who}`;
 
 /**
- * Counts the questions of each installation of an app and the tokens of all of them, per UTC day, which is when the
- * free tokens of OpenAI start again. There is one instance, so two questions can't take the same last place.
+ * Counts the questions and tokens of each user of an app, and the tokens of everyone with the same plan, per UTC day,
+ * which is when the free tokens of OpenAI start again. The tokens of a user are also counted per month. Each plan has
+ * its own tokens, so that free questions can never take those of subscribers. There is one instance, so two questions
+ * can't take the same last place.
  *
- * - `reserve`: Takes a question and the most tokens it can cost. Returns null, or why it is refused.
- * - `settle`: Replaces the reserved tokens with the used ones. A question that was not `answered` is given back. One that
- *   was `off_topic` is given back too, but counted: too many of them pause the installation.
+ * - `reserve`: Takes a question and, for the plan, the most tokens it can cost. Returns null, or why it is refused.
+ * - `settle`: Replaces the reserved tokens with the used ones, and counts `userTokens` for the user. A question that was
+ *   not `answered` is given back. One that was `off_topic` is given back too, but counted: too many of them pause the user.
  */
 export class Quota extends DurableObject {
   constructor(ctx, env) {
@@ -17,18 +20,22 @@ export class Quota extends DurableObject {
     this.sql.exec("CREATE TABLE IF NOT EXISTS used (day TEXT, who TEXT, amount INTEGER, PRIMARY KEY (day, who))");
   }
 
-  reserve(day, user, tokens, { questionsPerDay, offTopicPerDay }) {
-    this.sql.exec("DELETE FROM used WHERE day < ?", day);
+  reserve(day, user, plan, tokens, { questionsPerDay, offTopicPerDay, tokensPerDay, tokensPerMonth }) {
+    const month = day.slice(0, 7);
+    this.sql.exec("DELETE FROM used WHERE day < ? AND day <> ?", day, month);
     if (this.used(day, offTopic(user)) >= offTopicPerDay) return "paused";
-    if (this.used(day, user) >= questionsPerDay) return "daily_limit";
-    if (this.used(day, "tokens") + tokens > Number(this.env.TOKENS_PER_DAY)) return "busy";
+    if (this.used(month, tokensOf(user)) >= tokensPerMonth) return "monthly_limit";
+    if (this.used(day, user) >= questionsPerDay || this.used(day, tokensOf(user)) >= tokensPerDay) return "daily_limit";
+    if (this.used(day, tokensOf(plan)) + tokens > Number(this.env.TOKENS_PER_DAY[plan])) return "busy";
     this.add(day, user, 1);
-    this.add(day, "tokens", tokens);
+    this.add(day, tokensOf(plan), tokens);
     return null;
   }
 
-  settle(day, user, reserved, used, outcome) {
-    this.add(day, "tokens", used - reserved);
+  settle(day, user, plan, { reserved, used, userTokens, outcome }) {
+    this.add(day, tokensOf(plan), used - reserved);
+    this.add(day, tokensOf(user), userTokens);
+    this.add(day.slice(0, 7), tokensOf(user), userTokens);
     if (outcome !== "answered") this.add(day, user, -1);
     if (outcome === "off_topic") this.add(day, offTopic(user), 1);
   }
