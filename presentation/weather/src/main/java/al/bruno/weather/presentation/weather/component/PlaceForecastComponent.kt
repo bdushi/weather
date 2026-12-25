@@ -2,7 +2,6 @@ package al.bruno.weather.presentation.weather.component
 
 import al.bruno.weather.presentation.model.ConditionUiModel
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
-import al.bruno.weather.presentation.ui.scrollEndBlur
 import al.bruno.weather.presentation.weather.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -52,7 +51,6 @@ private fun DayComponent(forecast: PlaceForecast, day: DayForecast) {
         )
         LazyRow(
             state = hours,
-            modifier = Modifier.scrollEndBlur(hours),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             items(day.hours) { HourComponent(it) }

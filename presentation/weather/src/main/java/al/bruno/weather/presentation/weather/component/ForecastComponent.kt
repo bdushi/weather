@@ -1,7 +1,6 @@
 package al.bruno.weather.presentation.weather.component
 
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
-import al.bruno.weather.presentation.ui.scrollEndBlur
 import al.bruno.weather.presentation.weather.R
 import al.bruno.weather.presentation.weather.preview.PreviewData
 import androidx.compose.animation.core.animateFloatAsState
@@ -86,7 +85,6 @@ internal fun ForecastComponent(
             LazyRow(
                 state = listState,
                 flingBehavior = rememberSnapFlingBehavior(listState, SnapPosition.Start),
-                modifier = Modifier.scrollEndBlur(listState),
                 // Room for the last step to reach the start of the row
                 contentPadding = PaddingValues(end = (maxWidth - stepWidth).coerceAtLeast(0.dp)),
                 horizontalArrangement = Arrangement.spacedBy(20.dp),

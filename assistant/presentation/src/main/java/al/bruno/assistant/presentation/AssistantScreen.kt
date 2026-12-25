@@ -5,7 +5,6 @@ import al.bruno.presentation.ui.R as UiR
 import al.bruno.weather.presentation.ui.breathingBlur
 import al.bruno.weather.presentation.ui.glass
 import al.bruno.weather.presentation.ui.preview.WeatherPreviewTheme
-import al.bruno.weather.presentation.ui.scrollEdgesBlur
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -179,7 +178,7 @@ private fun ColumnScope.ConsentContent(notice: List<String>, onAgree: () -> Unit
     }
 }
 
-/** Moves each new question up to just below the blurred edge, or as far as there is something below it. */
+/** Moves each new question to the top, or as far as there is something below it. */
 @Composable
 private fun ColumnScope.Conversation(
     state: AssistantUIState,
@@ -191,11 +190,10 @@ private fun ColumnScope.Conversation(
     val focus = LocalFocusManager.current
     var lastTop by remember { mutableIntStateOf(0) }
     LaunchedEffect(state.messages.lastOrNull()?.id, lastTop, scroll.maxValue) {
-        val blurredEdge = scroll.viewportSize / 10
-        scroll.animateScrollTo((lastTop - blurredEdge).coerceIn(0, scroll.maxValue))
+        scroll.animateScrollTo(lastTop.coerceAtMost(scroll.maxValue))
     }
     Column(
-        modifier = Modifier.weight(1f).scrollEdgesBlur(scroll).verticalScroll(scroll).padding(horizontal = 24.dp),
+        modifier = Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 24.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         if (state.messages.isEmpty()) {

@@ -10,7 +10,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,12 +19,11 @@ import androidx.compose.ui.draw.backdropBlur
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.blur.BlurRadiusSpec
-import androidx.compose.ui.graphics.blur.BlurStop
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 
-// Android 12+ draws the uniform blurs and Android 13+ the edge blur. Older versions skip the blur
+// Android 12+ draws the blurs. Older versions skip them
 // but still apply the alpha, so loading always looks different from loaded.
 
 /** Blurs and fades old content while [loading], then brings it back into focus. */
@@ -66,29 +64,6 @@ fun Modifier.breathingBlur(radius: Dp = 14.dp): Modifier {
     }
 }
 
-/** Blurs the right edge of a row while there is more to scroll to. */
-fun Modifier.scrollEndBlur(state: ScrollableState): Modifier = blur {
-    blurRadiusSpec = BlurRadiusSpec.horizontalGradient(
-        listOf(
-            BlurStop(fraction = 0f, radius = 0.dp),
-            BlurStop(fraction = 0.88f, radius = 0.dp),
-            BlurStop(fraction = 1f, radius = if (state.canScrollForward) EdgeBlurRadius else 0.dp),
-        )
-    )
-}
-
-/** Blurs the top and bottom edges of a column, each while there is more to scroll to on that side. */
-fun Modifier.scrollEdgesBlur(state: ScrollableState): Modifier = blur {
-    blurRadiusSpec = BlurRadiusSpec.verticalGradient(
-        listOf(
-            BlurStop(fraction = 0f, radius = if (state.canScrollBackward) EdgeBlurRadius else 0.dp),
-            BlurStop(fraction = 0.1f, radius = 0.dp),
-            BlurStop(fraction = 0.9f, radius = 0.dp),
-            BlurStop(fraction = 1f, radius = if (state.canScrollForward) EdgeBlurRadius else 0.dp),
-        )
-    )
-}
-
 /**
  * Frosted glass in [shape]: blurs whatever is drawn behind it. Before Android 12 there is no blur, so
  * the color is almost solid there to keep the content readable.
@@ -104,4 +79,3 @@ fun Modifier.glass(shape: Shape, tint: Float = 0.6f, outlined: Boolean = true): 
 }
 
 private val GlassBlurRadius = 16.dp
-private val EdgeBlurRadius = 12.dp
