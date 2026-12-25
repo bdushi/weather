@@ -12,6 +12,7 @@
     <string name="assistant_disclaimer">Përgjigjet e IA-së mund të jenë të gabuara.</string>
     <string name="assistant_daily_limit">I ke përdorur të gjitha pyetjet falas për sot. Provo përsëri nesër.</string>
     <string name="assistant_busy">Asistenti e ka arritur kufirin për sot. Provo përsëri nesër.</string>
+    <string name="assistant_paused">Shumë pyetje ishin për tema të tjera. Mund të pyesësh përsëri nesër.</string>
     <string name="assistant_change">Mund ta ndryshosh kur të duash te cilësimet.</string>
     <string name="assistant_sent_stays">Kur është joaktiv, nuk dërgohen më pyetje. Ato që janë dërguar nuk mund të kthehen.</string>
 </resources>

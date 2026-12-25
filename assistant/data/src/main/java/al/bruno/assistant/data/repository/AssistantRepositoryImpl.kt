@@ -78,9 +78,15 @@ internal class AssistantRepositoryImpl(
         text != null -> AssistantReply.Text(text)
         data != null -> AssistantReply.Data(data.toString())
         done -> AssistantReply.Done
-        error == "daily_limit" -> AssistantReply.Failed(AssistantError.DAILY_LIMIT)
-        error == "busy" -> AssistantReply.Failed(AssistantError.BUSY)
-        else -> AssistantReply.Failed(AssistantError.OTHER)
+        else -> AssistantReply.Failed(
+            when (error) {
+                "daily_limit" -> AssistantError.DAILY_LIMIT
+                "busy" -> AssistantError.BUSY
+                "off_topic" -> AssistantError.OFF_TOPIC
+                "paused" -> AssistantError.PAUSED
+                else -> AssistantError.OTHER
+            }
+        )
     }
 
     private companion object {

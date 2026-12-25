@@ -51,7 +51,7 @@ class AssistantRepositoryTest {
             sent += request.url.toString() to Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
             respond(body ?: throw IOException("offline"), status, headersOf(HttpHeaders.ContentType, type))
         }) { assistantServer(config.url, json) }
-        val store = PreferenceDataStoreFactory.create { folder.root.resolve("assistant.preferences_pb") }
+        val store = PreferenceDataStoreFactory.create { folder.newFolder().resolve("assistant.preferences_pb") }
         return AssistantRepositoryImpl(AssistantDataSource(client), config, store)
     }
 
@@ -90,9 +90,17 @@ class AssistantRepositoryTest {
     }
 
     @Test
-    fun `the daily limit is told apart`() = runTest {
-        val replies = repository("{\"error\":\"daily_limit\"}", HttpStatusCode.TooManyRequests, "application/json").askWithConsent()
-        assertEquals(listOf(AssistantReply.Failed(AssistantError.DAILY_LIMIT)), replies)
+    fun `why the server refuses is told apart`() = runTest {
+        val errors = listOf(AssistantError.DAILY_LIMIT, AssistantError.BUSY, AssistantError.PAUSED)
+        val replies = errors.map {
+            repository("{\"error\":\"${it.name.lowercase()}\"}", HttpStatusCode.TooManyRequests, "application/json").askWithConsent()
+        }
+        assertEquals(errors.map { listOf(AssistantReply.Failed(it)) }, replies)
+    }
+
+    @Test
+    fun `a question about something else is refused instead of answered`() = runTest {
+        assertEquals(listOf(AssistantReply.Failed(AssistantError.OFF_TOPIC)), repository("{\"error\":\"off_topic\"}\n").askWithConsent())
     }
 
     @Test

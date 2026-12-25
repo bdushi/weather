@@ -48,6 +48,7 @@
     </string-array>
     <string name="assistant_shared_info">der Stadt und ihrer Vorhersage</string>
     <string name="assistant_lookup_info">Open-Meteo erhält die Orte, nach denen du fragst, um ihre Vorhersage zu finden.</string>
+    <string name="assistant_off_topic">Ich kann nur beim Wetter und bei Plänen im Freien helfen. Diese Frage wurde nicht gezählt.</string>
     <string name="assistant_hiking">Am Wochenende wandern?</string>
     <string name="assistant_cycling">Morgen Rad fahren?</string>
     <string name="assistant_running">Heute laufen?</string>

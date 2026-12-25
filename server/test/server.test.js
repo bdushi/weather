@@ -105,6 +105,33 @@ test("a failed lookup is told to the model, and lookups have an end", async () =
   assert.deepEqual(answer, [{ error: "failed" }]);
 });
 
+const call = (...names) => event({
+  type: "response.completed",
+  response: {
+    id: "r1", status: "completed", usage: { total_tokens: 10 },
+    output: names.map((name) => ({ type: "function_call", call_id: name, name, arguments: "{}" })),
+  },
+});
+
+test("a question about something else gets no answer, and is told apart", async () => {
+  const ends = [];
+  const options = { onEnd: (...end) => ends.push(end), askAgain: () => assert.fail("asked again") };
+  assert.deepEqual(await lines([call("off_topic")], options), [{ error: "off_topic" }]);
+  assert.deepEqual(ends, [[10, true]]);
+  assert.ok(openAiRequest(asked, "model", "user").tools.some(({ name }) => name === "off_topic"));
+});
+
+test("a question that is only partly about something else is answered", async () => {
+  const ends = [];
+  const answer = await lines([call("get_forecast", "off_topic")], {
+    tools: [tool(async () => ({ text: "8°C" }))],
+    onEnd: (...end) => ends.push(end),
+    askAgain: async () => stream([event({ type: "response.output_text.delta", delta: "Yes" }), event({ type: "response.completed", response: { status: "completed", usage: { total_tokens: 5 } } })]),
+  });
+  assert.deepEqual(answer, [{ text: "Yes" }, { done: true }]);
+  assert.deepEqual(ends, [[15, false]]);
+});
+
 const today = new Date("2026-12-25T10:00:00Z");
 const korab = { name: "Mount Korab", country: "North Macedonia", country_code: "MK", feature_code: "PK", elevation: 2764, latitude: 41.79, longitude: 20.55 };
 const forecast = {

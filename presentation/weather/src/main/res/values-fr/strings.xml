@@ -48,6 +48,7 @@
     </string-array>
     <string name="assistant_shared_info">la ville et ses prévisions</string>
     <string name="assistant_lookup_info">Open-Meteo reçoit les lieux sur lesquels tu poses des questions, pour trouver leurs prévisions.</string>
+    <string name="assistant_off_topic">Je peux seulement aider pour la météo et les activités en plein air. Cette question n\'a pas été comptée.</string>
     <string name="assistant_hiking">Une randonnée ce week-end ?</string>
     <string name="assistant_cycling">Du vélo demain ?</string>
     <string name="assistant_running">Courir aujourd\'hui ?</string>

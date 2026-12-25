@@ -54,6 +54,7 @@
     </string-array>
     <string name="assistant_shared_info">the city and its forecast</string>
     <string name="assistant_lookup_info">Open-Meteo receives the places you ask about, to find their forecast.</string>
+    <string name="assistant_off_topic">I can only help with the weather and outdoor plans. This question wasn\'t counted.</string>
     <string name="assistant_hiking">Hiking this weekend?</string>
     <string name="assistant_cycling">Cycling tomorrow?</string>
     <string name="assistant_running">Running today?</string>

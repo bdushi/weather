@@ -1,4 +1,5 @@
 import { APPS } from "./apps.js";
+import { OFF_TOPIC } from "./offTopic.js";
 
 export const MAX_BODY_BYTES = 24_000;
 
@@ -36,7 +37,7 @@ export function openAiRequest({ app, language, context, question, history }, mod
     max_output_tokens: 1_500,
     reasoning: { effort: "low" },
     safety_identifier: user,
-    tools: APPS[app].tools.map((tool) => tool.definition),
+    tools: [...APPS[app].tools.map((tool) => tool.definition), OFF_TOPIC],
     instructions: `${APPS[app].instructions}
 Today is ${today.toLocaleDateString("en", { weekday: "long", timeZone: "UTC" })}, ${today.toISOString().slice(0, 10)}.
 Answer in ${languageName(language)}, in plain text without Markdown, in at most 40 words.

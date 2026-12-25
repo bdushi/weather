@@ -12,6 +12,7 @@
     <string name="assistant_disclaimer">AI answers can be wrong.</string>
     <string name="assistant_daily_limit">You have used all free questions for today. Try again tomorrow.</string>
     <string name="assistant_busy">The assistant has reached its limit for today. Try again tomorrow.</string>
+    <string name="assistant_paused">Too many questions were about other things. You can ask again tomorrow.</string>
     <string name="assistant_change">You can change this at any time in the settings.</string>
     <string name="assistant_sent_stays">Off stops new questions. What was already sent can\'t be taken back.</string>
 </resources>
