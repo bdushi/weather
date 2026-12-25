@@ -3,6 +3,7 @@ import { MAX_BODY_BYTES, nextRequest, openAiRequest, parseRequest } from "./requ
 import { relay } from "./relay.js";
 import { cached } from "./cache.js";
 import { loadJson } from "./openMeteo.js";
+import { googlePlay, isPaid, isToken } from "./subscription.js";
 import { findCity, getWeather, parsePlace } from "./weather.js";
 
 export { Quota } from "./quota.js";
@@ -22,6 +23,7 @@ const refuse = (error, status) => Response.json({ error }, { status });
  * - `/v1/city`: The name of a city, or 404.
  * - `/v1/weather`: The city with its weather.
  * - `/v1/ask`: The answer of the assistant, for the apps in `apps.js`.
+ * - `/v1/subscription`: Whether a new subscription is paid.
  */
 export default {
   async fetch(request, env, ctx) {
@@ -52,6 +54,17 @@ const ROUTES = {
     });
   },
   "/v1/ask": ask,
+  "/v1/subscription": async (body, env) => {
+    const { app, token } = parsed(body);
+    if (!env.GOOGLE_SERVICE_ACCOUNT) return refuse("not_found", 404);
+    if (typeof app !== "string" || !Object.hasOwn(APPS, app) || !isToken(token)) return refuse("invalid", 400);
+    try {
+      return Response.json({ paid: await isSubscriber(app, token, env, { isNew: true }) });
+    } catch (error) {
+      console.error("The subscription could not be checked", error?.message);
+      return refuse("failed", 502);
+    }
+  },
 };
 
 async function answer(load) {
@@ -64,14 +77,40 @@ async function answer(load) {
   }
 }
 
+function parsed(body) {
+  try {
+    return JSON.parse(body) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+const subscriptionId = (app, token) => sha256(`${app}:subscription:${token}`);
+
+async function isSubscriber(app, token, env, options) {
+  if (!env.GOOGLE_SERVICE_ACCOUNT) return false;
+  const quota = env.QUOTA.getByName("all");
+  const id = await subscriptionId(app, token);
+  const google = googlePlay(JSON.parse(env.GOOGLE_SERVICE_ACCOUNT), APPS[app].subscription, env.GOOGLE_PLAY_URL);
+  return isPaid(token, google, { ...options, known: await quota.subscription(id), keep: (it) => quota.keepSubscription(id, it) });
+}
+
+/** The limits of a subscriber belong to the subscription, so sharing it doesn't give more questions. */
 async function ask(body, env, ctx) {
   const asked = parseRequest(body);
   if (!asked) return refuse("invalid", 400);
 
   const app = APPS[asked.app];
-  const plan = "free";
+  let isPaying = false;
+  try {
+    isPaying = asked.subscription !== undefined && await isSubscriber(asked.app, asked.subscription, env);
+  } catch (error) {
+    console.error("The subscription could not be checked", error?.message);
+    return refuse("failed", 502);
+  }
+  const plan = isPaying ? "subscriber" : "free";
   const day = new Date().toISOString().slice(0, 10);
-  const user = await sha256(`${asked.app}:${asked.installId}`);
+  const user = await (isPaying ? subscriptionId(asked.app, asked.subscription) : sha256(`${asked.app}:${asked.installId}`));
   const quota = env.QUOTA.getByName("all");
   const refused = await quota.reserve(day, user, plan, RESERVED_TOKENS, { ...app.plans[plan], offTopicPerDay: app.offTopicPerDay });
   if (refused) return refuse(refused, 429);

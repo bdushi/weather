@@ -6,6 +6,7 @@ import al.bruno.assistant.presentation.AssistantContext
 import al.bruno.assistant.presentation.AssistantScreen
 import al.bruno.domain.weather.model.WeatherModel
 import al.bruno.presentation.ui.R
+import al.bruno.subscription.presentation.SubscriptionLimitAction
 import al.bruno.weather.presentation.model.ForecastUiModel
 import al.bruno.weather.presentation.model.LoadState
 import al.bruno.weather.presentation.model.WeatherUiModel
@@ -301,6 +302,7 @@ private fun WeatherContent(
                     attachment = { json ->
                         remember(json) { placeForecasts.read(json) }?.let { PlaceForecastComponent(it) }
                     },
+                    limitAction = { askAgain -> SubscriptionLimitAction(onSubscribed = askAgain) },
                 )
             }
         }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_title">Più domande</string>
+    <string name="subscription_text">Fai all\'assistente fino a %1$d domande al giorno invece di %2$d. Il resto dell\'app resta gratuito.</string>
+    <string name="subscription_terms">Si paga tramite Google Play. Si rinnova da solo finché non lo annulli lì, cosa che puoi fare in qualsiasi momento.</string>
+    <string name="subscription_month">%1$s al mese</string>
+    <string name="subscription_year">%1$s all\'anno</string>
+    <string name="subscription_failed">Non ha funzionato. Riprova più tardi.</string>
+    <string name="subscription_pending">Google Play sta ancora elaborando il pagamento. Le tue domande arrivano appena ha finito.</string>
+    <string name="subscription_hint">%1$d domande al giorno sono gratuite. Te ne servono di più? %2$s.</string>
+    <string name="subscription_see">Vedi l\'abbonamento</string>
+</resources>

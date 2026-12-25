@@ -96,6 +96,7 @@ import org.koin.compose.viewmodel.koinViewModel
  *
  * @param suggestions Questions that can be asked with one tap.
  * @param attachment Shows what the server sent along with an answer, as JSON, below that answer.
+ * @param limitAction Shown below the message that today's questions are used. Gets what asks the question again.
  */
 @Composable
 fun AssistantScreen(
@@ -104,6 +105,7 @@ fun AssistantScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     attachment: @Composable (json: String) -> Unit = {},
+    limitAction: @Composable (askAgain: () -> Unit) -> Unit = {},
 ) {
     val viewModel: AssistantViewModel = koinViewModel()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -111,7 +113,7 @@ fun AssistantScreen(
     LaunchedEffect(context, language) { viewModel.sendEvent(AssistantUIEvent.ContextShown(context, language)) }
     BackHandler(onBack = onClose)
     val texts = koinInject<AssistantTexts>()
-    AssistantUIScreen(state, assistantNotice(), stringResource(texts.offTopic), suggestions, viewModel::sendEvent, onClose, modifier, attachment)
+    AssistantUIScreen(state, assistantNotice(), stringResource(texts.offTopic), suggestions, viewModel::sendEvent, onClose, modifier, attachment, limitAction)
 }
 
 @Composable
@@ -124,6 +126,7 @@ internal fun AssistantUIScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     attachment: @Composable (json: String) -> Unit = {},
+    limitAction: @Composable (askAgain: () -> Unit) -> Unit = {},
 ) {
     Column(
         modifier = modifier
@@ -155,7 +158,7 @@ internal fun AssistantUIScreen(
                     onClose()
                 },
             )
-            Consent.GIVEN -> Conversation(state, offTopicText, suggestions, onEvent, attachment)
+            Consent.GIVEN -> Conversation(state, offTopicText, suggestions, onEvent, attachment, limitAction)
         }
     }
 }
@@ -189,6 +192,7 @@ private fun ColumnScope.Conversation(
     suggestions: List<String>,
     onEvent: (AssistantUIEvent) -> Unit,
     attachment: @Composable (json: String) -> Unit,
+    limitAction: @Composable (askAgain: () -> Unit) -> Unit,
 ) {
     val scroll = rememberScrollState()
     val focus = LocalFocusManager.current
@@ -218,6 +222,7 @@ private fun ColumnScope.Conversation(
                 canRetry = isLast,
                 onRetry = { onEvent(AssistantUIEvent.OnRetry) },
                 attachment = attachment,
+                limitAction = limitAction,
                 modifier = if (isLast) Modifier.onPlaced { lastTop = it.positionInParent().y.roundToInt() } else Modifier,
             )
         }
@@ -241,6 +246,7 @@ private fun Message(
     canRetry: Boolean,
     onRetry: () -> Unit,
     attachment: @Composable (json: String) -> Unit,
+    limitAction: @Composable (askAgain: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -261,6 +267,7 @@ private fun Message(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             )
+            if (canRetry && message.error == AssistantError.DAILY_LIMIT) limitAction(onRetry)
             if (canRetry && message.error == AssistantError.OTHER) {
                 TextButton(onClick = onRetry, modifier = Modifier.offset(x = (-12).dp)) { Text(stringResource(UiR.string.re_try)) }
             }
@@ -271,6 +278,7 @@ private fun Message(
 @Composable
 private fun AssistantError.text(offTopicText: String): String = when (this) {
     AssistantError.DAILY_LIMIT -> stringResource(R.string.assistant_daily_limit)
+    AssistantError.MONTHLY_LIMIT -> stringResource(R.string.assistant_monthly_limit)
     AssistantError.BUSY -> stringResource(R.string.assistant_busy)
     AssistantError.OFF_TOPIC -> offTopicText
     AssistantError.PAUSED -> stringResource(R.string.assistant_paused)

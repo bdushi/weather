@@ -2,6 +2,8 @@ package al.bruno.weather.presentation.onboarding
 
 import al.bruno.assistant.presentation.R as AssistantR
 import al.bruno.assistant.presentation.Spark
+import al.bruno.subscription.presentation.SubscriptionHint
+import al.bruno.subscription.presentation.SubscriptionPlan
 import al.bruno.weather.presentation.settings.city.CitySelection
 import al.bruno.weather.presentation.settings.city.CityUIEvent
 import al.bruno.weather.presentation.settings.city.CityUIState
@@ -139,13 +141,19 @@ internal fun TimePage() {
     }
 }
 
-/** What the assistant is for, with an example, and below it what the user agrees to. */
+/**
+ * What the assistant is for, with an example, and below it what the user agrees to.
+ *
+ * @param plan Only shown after the user agreed, in place of the notice: paying has nothing to do with the consent. Null
+ * before that, or when nothing is sold.
+ */
 @Composable
-internal fun AssistantPage(notice: List<String>) {
+internal fun AssistantPage(notice: List<String>, plan: SubscriptionPlan?) {
     PageLayout(
         title = stringResource(R.string.plan_title),
         text = stringResource(R.string.plan_text),
-        details = notice + stringResource(AssistantR.string.assistant_change),
+        details = if (plan == null) notice + stringResource(AssistantR.string.assistant_change) else emptyList(),
+        footer = { if (plan != null) SubscriptionHint(plan, Modifier.padding(top = 24.dp)) },
     ) {
         Icon(imageVector = Spark, contentDescription = null, modifier = Modifier.size(72.dp).offset(x = (-4).dp))
         Text(
@@ -184,7 +192,13 @@ internal fun CityPage(state: CityUIState, onEvent: (CityUIEvent) -> Unit, onAskL
 
 /** Something big at the top, words below. Scrolls when the screen is small or the font is large. */
 @Composable
-private fun PageLayout(title: String, text: String, details: List<String> = emptyList(), hero: @Composable () -> Unit) {
+private fun PageLayout(
+    title: String,
+    text: String,
+    details: List<String> = emptyList(),
+    footer: @Composable () -> Unit = {},
+    hero: @Composable () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -212,6 +226,7 @@ private fun PageLayout(title: String, text: String, details: List<String> = empt
                 modifier = Modifier.padding(top = 12.dp),
             )
         }
+        footer()
     }
 }
 

@@ -9,6 +9,7 @@
   "vars": {
     "OPENAI_URL": "https://api.openai.com/v1/responses",
     "MODEL": "gpt-6-luna",
+    "GOOGLE_PLAY_URL": "https://androidpublisher.googleapis.com",
     "TOKENS_PER_DAY": { "free": 200000, "subscriber": 2000000 }
   }
 }

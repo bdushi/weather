@@ -11,6 +11,7 @@ internal data class AskRequest(
     val question: String,
     val history: List<TurnRequest>,
     val source: String? = null,
+    val subscription: String? = null,
 )
 
 @Serializable

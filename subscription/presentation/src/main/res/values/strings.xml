@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_title">More questions</string>
+    <string name="subscription_text">Ask the assistant up to %1$d questions a day instead of %2$d. The rest of the app stays free.</string>
+    <string name="subscription_terms">Paid through Google Play. It renews by itself until you cancel it there, which you can do at any time.</string>
+    <string name="subscription_month">%1$s a month</string>
+    <string name="subscription_year">%1$s a year</string>
+    <string name="subscription_failed">That didn\'t work. Try again later.</string>
+    <string name="subscription_pending">Google Play is still processing your payment. Your questions arrive as soon as it is done.</string>
+    <string name="subscription_hint">%1$d questions a day are free. Need more? %2$s.</string>
+    <string name="subscription_see">See the plan</string>
+</resources>

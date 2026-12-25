@@ -4,6 +4,8 @@ import al.bruno.assistant.presentation.R as AssistantR
 import al.bruno.assistant.domain.model.AssistantConsent
 import al.bruno.assistant.presentation.AssistantConsentViewModel
 import al.bruno.assistant.presentation.assistantNotice
+import al.bruno.subscription.presentation.SubscriptionPlan
+import al.bruno.subscription.presentation.subscriptionPlan
 import al.bruno.weather.presentation.settings.city.CityCheck
 import al.bruno.weather.presentation.settings.city.CityUIEffect
 import al.bruno.weather.presentation.settings.city.CityUIEvent
@@ -103,6 +105,7 @@ private fun Onboarding(
         cityState = cityState,
         assistant = assistant,
         assistantNotice = assistantNotice(),
+        subscription = subscriptionPlan(),
         onAnswerAssistant = assistantViewModel::answer,
         onCityEvent = cityViewModel::sendEvent,
         onUseLocation = {
@@ -117,6 +120,7 @@ private fun Onboarding(
 /**
  * Stateless onboarding, so it can be previewed.
  *
+ * @param subscription Mentioned after the user turned the assistant on. The page stays for it, and the main button goes on.
  * @param locationAnswered The permission question was answered, either way: moves on to the city.
  */
 @Composable
@@ -126,6 +130,7 @@ internal fun OnboardingUIScreen(
     cityState: CityUIState,
     assistant: AssistantConsent,
     assistantNotice: List<String>,
+    subscription: SubscriptionPlan,
     onAnswerAssistant: (agreed: Boolean) -> Unit,
     onCityEvent: (CityUIEvent) -> Unit,
     onUseLocation: () -> Unit,
@@ -141,6 +146,7 @@ internal fun OnboardingUIScreen(
     }
     fun goTo(page: OnboardingPage) = goTo(pages.indexOf(page))
     val page = pages[pagerState.currentPage]
+    val hasOffer = subscription.price != null
     val checking = cityState.check == CityCheck.CHECKING
     val focusManager = LocalFocusManager.current
     LaunchedEffect(locationAnswered) {
@@ -172,7 +178,8 @@ internal fun OnboardingUIScreen(
             when (pages[index]) {
                 OnboardingPage.WELCOME -> WelcomePage()
                 OnboardingPage.TIME -> TimePage()
-                OnboardingPage.ASSISTANT -> AssistantPage(assistantNotice)
+                OnboardingPage.ASSISTANT ->
+                    AssistantPage(assistantNotice, plan = subscription.takeIf { hasOffer && assistant == AssistantConsent.AGREED })
                 OnboardingPage.LOCATION -> LocationPage()
                 OnboardingPage.CITY -> CityPage(cityState, onCityEvent, onAskLocationForCity)
             }
@@ -199,7 +206,7 @@ internal fun OnboardingUIScreen(
                         askLocation -> onUseLocation()
                         askConsent -> {
                             onAnswerAssistant(true)
-                            goTo(pagerState.currentPage + 1)
+                            if (!hasOffer) goTo(pagerState.currentPage + 1)
                         }
                         else -> goTo(pagerState.currentPage + 1)
                     }
@@ -246,6 +253,7 @@ private fun OnboardingUIScreenPreview(
             cityState = preview.second,
             assistant = AssistantConsent.UNDECIDED,
             assistantNotice = listOf("Answers come from OpenAI.", "OpenAI may use them to train its models."),
+            subscription = SubscriptionPlan(price = "€0.99 a month", isActive = false, open = {}),
             onAnswerAssistant = {},
             onCityEvent = {},
             onUseLocation = {},

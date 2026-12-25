@@ -15,9 +15,10 @@ sealed interface AssistantReply {
 }
 
 /**
- * - [DAILY_LIMIT]: No more questions for this installation today.
+ * - [DAILY_LIMIT]: No more questions for this user today.
+ * - [MONTHLY_LIMIT]: No more questions for this user this month.
  * - [BUSY]: No more questions for anyone today.
  * - [OFF_TOPIC]: The assistant doesn't help with this. The question is not counted.
  * - [PAUSED]: No more questions for this installation today, after too many that were [OFF_TOPIC].
  */
-enum class AssistantError { DAILY_LIMIT, BUSY, OFF_TOPIC, PAUSED, OTHER }
+enum class AssistantError { DAILY_LIMIT, MONTHLY_LIMIT, BUSY, OFF_TOPIC, PAUSED, OTHER }

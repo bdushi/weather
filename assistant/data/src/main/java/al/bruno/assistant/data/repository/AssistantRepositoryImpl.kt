@@ -10,6 +10,7 @@ import al.bruno.assistant.domain.model.AssistantConsent
 import al.bruno.assistant.domain.model.AssistantError
 import al.bruno.assistant.domain.model.AssistantQuestion
 import al.bruno.assistant.domain.model.AssistantReply
+import al.bruno.assistant.domain.repository.AssistantPass
 import al.bruno.assistant.domain.repository.AssistantRepository
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -28,12 +29,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.transformWhile
 import org.koin.core.annotation.Single
 
-/** Counts questions with a random id, which says nothing about the user or the phone. */
+/**
+ * Counts questions with a random id, which says nothing about the user or the phone.
+ *
+ * @property pass Null in an app where nobody gets more questions.
+ */
 @Single(createdAtStart = false, binds = [AssistantRepository::class])
 internal class AssistantRepositoryImpl(
     private val dataSource: AssistantNetworkDataSource,
     private val config: AssistantConfig,
     @Assistant private val store: DataStore<Preferences>,
+    private val pass: AssistantPass?,
 ) : AssistantRepository {
 
     override val consent: Flow<AssistantConsent> =
@@ -49,7 +55,7 @@ internal class AssistantRepositoryImpl(
     override fun ask(question: AssistantQuestion): Flow<AssistantReply> = flow {
         check(consent.first() == AssistantConsent.AGREED)
         var ended = false
-        dataSource.ask(question.toRequest(installId())).map { it.toReply() }.transformWhile { reply ->
+        dataSource.ask(question.toRequest(installId(), pass?.token())).map { it.toReply() }.transformWhile { reply ->
             emit(reply)
             ended = reply is AssistantReply.Done || reply is AssistantReply.Failed
             ended.not()
@@ -64,7 +70,7 @@ internal class AssistantRepositoryImpl(
     private suspend fun installId(): String =
         store.edit { if (it[INSTALL_ID] == null) it[INSTALL_ID] = UUID.randomUUID().toString() }.let { checkNotNull(it[INSTALL_ID]) }
 
-    private fun AssistantQuestion.toRequest(installId: String) = AskRequest(
+    private fun AssistantQuestion.toRequest(installId: String, subscription: String?) = AskRequest(
         app = config.app,
         installId = installId,
         language = language,
@@ -72,6 +78,7 @@ internal class AssistantRepositoryImpl(
         question = question,
         history = history.map { TurnRequest(it.question, it.answer) },
         source = source,
+        subscription = subscription,
     )
 
     private fun AnswerLine.toReply(): AssistantReply = when {
@@ -81,6 +88,7 @@ internal class AssistantRepositoryImpl(
         else -> AssistantReply.Failed(
             when (error) {
                 "daily_limit" -> AssistantError.DAILY_LIMIT
+                "monthly_limit" -> AssistantError.MONTHLY_LIMIT
                 "busy" -> AssistantError.BUSY
                 "off_topic" -> AssistantError.OFF_TOPIC
                 "paused" -> AssistantError.PAUSED

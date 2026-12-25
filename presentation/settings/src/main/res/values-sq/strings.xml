@@ -34,4 +34,6 @@
     <string name="ai_assistant">Asistenti i IA-së</string>
     <string name="assistant_on">Aktiv</string>
     <string name="assistant_off">Joaktiv</string>
+    <string name="subscription">Abonimi</string>
+    <string name="subscription_active">Aktiv</string>
 </resources>

@@ -6,6 +6,10 @@ import al.bruno.domain.weather.language.AppLanguage
 import al.bruno.domain.weather.model.WeatherModel
 import al.bruno.domain.weather.theme.AppTheme
 import al.bruno.presentation.ui.R as UiR
+import al.bruno.subscription.presentation.SubscriptionPlace
+import al.bruno.subscription.presentation.SubscriptionPlan
+import al.bruno.subscription.presentation.subscriptionPlan
+import al.bruno.weather.core.common.android.openSafely
 import al.bruno.weather.presentation.settings.about.AboutPage
 import al.bruno.weather.presentation.settings.about.AppVersion
 import al.bruno.weather.presentation.settings.about.rememberAppVersion
@@ -60,6 +64,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
@@ -92,6 +98,9 @@ fun SettingsRootScreen(
     val theme by themeViewModel.selected.collectAsStateWithLifecycle()
     val weatherModel by weatherModelViewModel.selected.collectAsStateWithLifecycle()
     val assistant by assistantViewModel.consent.collectAsStateWithLifecycle()
+    val subscription = subscriptionPlan()
+    val uriHandler = LocalUriHandler.current
+    val packageName = LocalContext.current.packageName
     var page by rememberSaveable { mutableStateOf(if (onlyCity) SettingsPage.CITY else SettingsPage.LIST) }
     var showLanguages by rememberSaveable { mutableStateOf(false) }
     var showThemes by rememberSaveable { mutableStateOf(false) }
@@ -122,6 +131,7 @@ fun SettingsRootScreen(
         theme = theme,
         weatherModel = weatherModel,
         assistant = assistant,
+        subscription = subscription,
         version = rememberAppVersion(),
         onCityEvent = cityViewModel::sendEvent,
         onAskLocation = permission.request,
@@ -130,6 +140,10 @@ fun SettingsRootScreen(
         onOpenTheme = { showThemes = true },
         onOpenModel = { showModels = true },
         onOpenAssistant = { showAssistant = true },
+        onOpenSubscription = {
+            if (subscription.isActive) uriHandler.openSafely("https://play.google.com/store/account/subscriptions?package=$packageName")
+            else subscription.open(SubscriptionPlace.SETTINGS)
+        },
         onOpenAbout = { page = SettingsPage.ABOUT },
         onBack = goBack,
         modifier = modifier,
@@ -171,6 +185,7 @@ fun SettingsRootScreen(
  * @param theme Null follows the phone's theme.
  * @param weatherModel Has no row while it is unknown.
  * @param assistant Has no row while it is unknown, or when this build has no assistant.
+ * @param subscription Has a row when the user has it, or can buy it for an assistant that isn't turned off.
  */
 @Composable
 internal fun SettingsUIScreen(
@@ -180,6 +195,7 @@ internal fun SettingsUIScreen(
     theme: AppTheme?,
     weatherModel: WeatherModel?,
     assistant: AssistantConsent,
+    subscription: SubscriptionPlan,
     version: AppVersion,
     onCityEvent: (CityUIEvent) -> Unit,
     onAskLocation: () -> Unit,
@@ -188,6 +204,7 @@ internal fun SettingsUIScreen(
     onOpenTheme: () -> Unit,
     onOpenModel: () -> Unit,
     onOpenAssistant: () -> Unit,
+    onOpenSubscription: () -> Unit,
     onOpenAbout: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -215,8 +232,8 @@ internal fun SettingsUIScreen(
             }
             when (shown) {
                 SettingsPage.LIST -> SettingsList(
-                    cityState, language, theme, weatherModel, assistant, version,
-                    onOpenCity, onOpenLanguage, onOpenTheme, onOpenModel, onOpenAssistant, onOpenAbout,
+                    cityState, language, theme, weatherModel, assistant, subscription, version,
+                    onOpenCity, onOpenLanguage, onOpenTheme, onOpenModel, onOpenAssistant, onOpenSubscription, onOpenAbout,
                 )
                 SettingsPage.CITY -> CitySettings(cityState, onCityEvent, onAskLocation, Modifier.weight(1f))
                 SettingsPage.ABOUT -> AboutPage(version)
@@ -232,12 +249,14 @@ private fun SettingsList(
     theme: AppTheme?,
     weatherModel: WeatherModel?,
     assistant: AssistantConsent,
+    subscription: SubscriptionPlan,
     version: AppVersion,
     onOpenCity: () -> Unit,
     onOpenLanguage: () -> Unit,
     onOpenTheme: () -> Unit,
     onOpenModel: () -> Unit,
     onOpenAssistant: () -> Unit,
+    onOpenSubscription: () -> Unit,
     onOpenAbout: () -> Unit,
 ) {
     val detected = cityState.detectedCity
@@ -260,6 +279,14 @@ private fun SettingsList(
         }
         if (assistant != AssistantConsent.LOADING && assistant != AssistantConsent.UNAVAILABLE) {
             SettingsChoice(stringResource(R.string.ai_assistant), stringResource(assistant.label), onOpenAssistant)
+        }
+        val subscriptionValue = when {
+            subscription.isActive -> stringResource(R.string.subscription_active)
+            assistant.showsAssistant -> subscription.price
+            else -> null
+        }
+        if (subscriptionValue != null) {
+            SettingsChoice(stringResource(R.string.subscription), subscriptionValue, onOpenSubscription)
         }
         SettingsChoice(stringResource(R.string.about), version.name, onOpenAbout)
     }
@@ -353,6 +380,7 @@ private fun SettingsUIScreenPreview(
             theme = null,
             weatherModel = WeatherModel.ECMWF,
             assistant = AssistantConsent.AGREED,
+            subscription = SubscriptionPlan(price = "€0.99 a month", isActive = false, open = {}),
             version = AppVersion(name = "1.0.0", build = 1),
             onCityEvent = {},
             onAskLocation = {},
@@ -361,6 +389,7 @@ private fun SettingsUIScreenPreview(
             onOpenTheme = {},
             onOpenModel = {},
             onOpenAssistant = {},
+            onOpenSubscription = {},
             onOpenAbout = {},
             onBack = {},
         )

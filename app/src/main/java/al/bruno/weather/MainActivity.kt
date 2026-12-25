@@ -1,5 +1,6 @@
 package al.bruno.weather
 
+import al.bruno.subscription.presentation.SubscriptionSheet
 import al.bruno.weather.core.analytics.Analytics
 import al.bruno.weather.core.analytics.invoke
 import al.bruno.weather.presentation.onboarding.OnboardingRootScreen
@@ -40,6 +41,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             WeatherTheme {
+                SubscriptionSheet()
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     val screenModifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding)
                     // The onboarding asks for the location, so the weather only starts after it

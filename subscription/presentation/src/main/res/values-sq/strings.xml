@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_title">Më shumë pyetje</string>
+    <string name="subscription_text">Bëji asistentit deri në %1$d pyetje në ditë në vend të %2$d. Pjesa tjetër e aplikacionit mbetet falas.</string>
+    <string name="subscription_terms">Paguhet përmes Google Play. Rinovohet vetë derisa ta anulosh atje, gjë që mund ta bësh në çdo kohë.</string>
+    <string name="subscription_month">%1$s në muaj</string>
+    <string name="subscription_year">%1$s në vit</string>
+    <string name="subscription_failed">Nuk funksionoi. Provo përsëri më vonë.</string>
+    <string name="subscription_pending">Google Play po e përpunon ende pagesën. Pyetjet e tua vijnë sapo të përfundojë.</string>
+    <string name="subscription_hint">%1$d pyetje në ditë janë falas. Të duhen më shumë? %2$s.</string>
+    <string name="subscription_see">Shiko planin</string>
+</resources>

@@ -7,6 +7,7 @@ A small Cloudflare Worker between the app and the services it uses. It keeps the
 | `POST /v1/city` | The name and place of a city | OpenWeather |
 | `POST /v1/weather` | The city, its weather now and the next five days | OpenWeather, [Open-Meteo](https://open-meteo.com) |
 | `POST /v1/ask` | The answer of the assistant, in pieces | OpenAI, Open-Meteo |
+| `POST /v1/subscription` | Whether a new subscription is paid. Confirms it to Google | Google Play |
 
 Only the city suggestions while typing go from the app to Open-Meteo directly.
 
@@ -44,6 +45,8 @@ npx wrangler secret put OPENWEATHER_API_KEY
 The model decides what is about something else, by the instructions of the app. Such a question is not taken from the daily ones.
 
 Someone can get more questions by installing the app again, so the limit for everyone is the one that protects the bill. Keep `free` below the free tokens of your OpenAI account, and set a budget there too: anything above the free tokens is billed. Subscribers have their own tokens, so nobody can use them up with free questions.
+
+The limits of a subscriber belong to the subscription, not to the phone. The server asks Google Play about it at most every six hours, and at once after a purchase. Without the secret `GOOGLE_SERVICE_ACCOUNT` everyone has the free limits. See [`subscription/README.md`](../subscription/README.md).
 
 On 25 December 2026 ten usual questions took 4,700 tokens on average, and 7,400 at most.
 

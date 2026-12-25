@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="subscription_title">Mehr Fragen</string>
+    <string name="subscription_text">Stelle dem Assistenten bis zu %1$d Fragen am Tag statt %2$d. Der Rest der App bleibt kostenlos.</string>
+    <string name="subscription_terms">Die Zahlung läuft über Google Play. Das Abo verlängert sich von selbst, bis du es dort kündigst. Das geht jederzeit.</string>
+    <string name="subscription_month">%1$s im Monat</string>
+    <string name="subscription_year">%1$s im Jahr</string>
+    <string name="subscription_failed">Das hat nicht geklappt. Versuche es später wieder.</string>
+    <string name="subscription_pending">Google Play bearbeitet deine Zahlung noch. Deine Fragen kommen, sobald sie abgeschlossen ist.</string>
+    <string name="subscription_hint">%1$d Fragen am Tag sind kostenlos. Brauchst du mehr? %2$s.</string>
+    <string name="subscription_see">Abo ansehen</string>
+</resources>

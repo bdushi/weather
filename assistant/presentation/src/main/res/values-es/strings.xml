@@ -10,7 +10,8 @@
     <string name="assistant_agree">Aceptar y continuar</string>
     <string name="assistant_decline">Ahora no</string>
     <string name="assistant_disclaimer">Las respuestas de la IA pueden ser incorrectas.</string>
-    <string name="assistant_daily_limit">Has usado todas las preguntas gratuitas de hoy. Inténtalo de nuevo mañana.</string>
+    <string name="assistant_daily_limit">Has usado todas las preguntas de hoy. Inténtalo de nuevo mañana.</string>
+    <string name="assistant_monthly_limit">Has usado todas las preguntas de este mes.</string>
     <string name="assistant_busy">El asistente ha alcanzado su límite de hoy. Inténtalo de nuevo mañana.</string>
     <string name="assistant_paused">Demasiadas preguntas eran sobre otros temas. Podrás volver a preguntar mañana.</string>
     <string name="assistant_change">Puedes cambiarlo cuando quieras en los ajustes.</string>

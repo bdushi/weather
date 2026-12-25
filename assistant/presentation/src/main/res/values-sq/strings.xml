@@ -10,7 +10,8 @@
     <string name="assistant_agree">Prano dhe vazhdo</string>
     <string name="assistant_decline">Jo tani</string>
     <string name="assistant_disclaimer">Përgjigjet e IA-së mund të jenë të gabuara.</string>
-    <string name="assistant_daily_limit">I ke përdorur të gjitha pyetjet falas për sot. Provo përsëri nesër.</string>
+    <string name="assistant_daily_limit">I ke përdorur të gjitha pyetjet për sot. Provo përsëri nesër.</string>
+    <string name="assistant_monthly_limit">I ke përdorur të gjitha pyetjet për këtë muaj.</string>
     <string name="assistant_busy">Asistenti e ka arritur kufirin për sot. Provo përsëri nesër.</string>
     <string name="assistant_paused">Shumë pyetje ishin për tema të tjera. Mund të pyesësh përsëri nesër.</string>
     <string name="assistant_change">Mund ta ndryshosh kur të duash te cilësimet.</string>

@@ -34,4 +34,6 @@
     <string name="ai_assistant">Asistente de IA</string>
     <string name="assistant_on">Activado</string>
     <string name="assistant_off">Desactivado</string>
+    <string name="subscription">Suscripción</string>
+    <string name="subscription_active">Activa</string>
 </resources>

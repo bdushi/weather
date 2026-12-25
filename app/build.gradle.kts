@@ -8,6 +8,7 @@ android {
     defaultConfig {
         applicationId = "al.bruno.weather"
         versionName = "1.0.0"
+        buildConfigField("String", "SHOP", "\"${providers.gradleProperty("shop").get()}\"")
         buildConfigField("String", "SERVER_URL", "\"${providers.gradleProperty("serverUrl").get()}\"")
     }
 
@@ -48,6 +49,9 @@ dependencies {
     implementation(project(":assistant:data"))
     implementation(project(":assistant:domain"))
     implementation(project(":assistant:presentation"))
+    implementation(project(":subscription:data"))
+    implementation(project(":subscription:domain"))
+    implementation(project(":subscription:presentation"))
     implementation(project(":core:di"))
     implementation(project(":core:location"))
     implementation(project(":core:language"))

@@ -4,7 +4,8 @@ import { MODEL_NAMES } from "./openMeteo.js";
 /**
  * The apps that may ask. Each has its own instructions and limits; they share the key and its tokens.
  * `plans` are the limits of a user. A question costs about 5,000 tokens, so the tokens only stop unusually long ones and
- * a month of asking as much as possible. Nobody is a `subscriber` until the app can sell a subscription.
+ * a month of asking as much as possible. The app shows both numbers of questions.
+ * `subscription` is what makes someone a `subscriber`: the app and its subscription in Google Play.
  * After `offTopicPerDay` questions about something else an installation is paused for the day.
  * `tools` is what the model can look up for the app, and `sources` where the app can choose to look it up.
  */
@@ -14,6 +15,7 @@ export const APPS = {
       free: { questionsPerDay: 5, tokensPerDay: 40_000, tokensPerMonth: 1_000_000 },
       subscriber: { questionsPerDay: 30, tokensPerDay: 250_000, tokensPerMonth: 4_500_000 },
     },
+    subscription: { packageName: "al.bruno.weather", product: "assistant" },
     offTopicPerDay: 3,
     tools: [forecastTool],
     sources: MODEL_NAMES,

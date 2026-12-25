@@ -29,6 +29,7 @@ room = "3.1.0-rc01"
 sqlite = "2.8.0-rc01"
 mockk = "1.14.13"
 playServicesLocation = "21.4.0"
+billing = "9.2.1"
 
 [libraries]
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
@@ -41,6 +42,7 @@ com-google-firebase-bom = { module = "com.google.firebase:firebase-bom", version
 com-google-firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
 com-google-firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
 com-google-play-services-location = { module = "com.google.android.gms:play-services-location", version.ref = "playServicesLocation" }
+com-android-billing = { module = "com.android.billingclient:billing-ktx", version.ref = "billing" }
 com-google-android-material = { group = "com.google.android.material", name = "material", version.ref = "materialDesigne" }
 
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom-alpha", version.ref = "composeBom" }

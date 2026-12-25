@@ -10,7 +10,8 @@
     <string name="assistant_agree">Agree and continue</string>
     <string name="assistant_decline">Not now</string>
     <string name="assistant_disclaimer">AI answers can be wrong.</string>
-    <string name="assistant_daily_limit">You have used all free questions for today. Try again tomorrow.</string>
+    <string name="assistant_daily_limit">You have used all questions for today. Try again tomorrow.</string>
+    <string name="assistant_monthly_limit">You have used all questions for this month.</string>
     <string name="assistant_busy">The assistant has reached its limit for today. Try again tomorrow.</string>
     <string name="assistant_paused">Too many questions were about other things. You can ask again tomorrow.</string>
     <string name="assistant_change">You can change this at any time in the settings.</string>

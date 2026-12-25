@@ -8,6 +8,7 @@ import al.bruno.assistant.domain.model.AssistantError
 import al.bruno.assistant.domain.model.AssistantQuestion
 import al.bruno.assistant.domain.model.AssistantReply
 import al.bruno.assistant.domain.model.AssistantTurn
+import al.bruno.assistant.domain.repository.AssistantPass
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -46,13 +47,14 @@ class AssistantRepositoryTest {
         body: String?,
         status: HttpStatusCode = HttpStatusCode.OK,
         type: String = "application/x-ndjson",
+        pass: AssistantPass? = null,
     ): AssistantRepositoryImpl {
         val client = HttpClient(MockEngine { request ->
             sent += request.url.toString() to Json.parseToJsonElement(request.body.toByteArray().decodeToString()).jsonObject
             respond(body ?: throw IOException("offline"), status, headersOf(HttpHeaders.ContentType, type))
         }) { assistantServer(config.url, json) }
         val store = PreferenceDataStoreFactory.create { folder.newFolder().resolve("assistant.preferences_pb") }
-        return AssistantRepositoryImpl(AssistantDataSource(client), config, store)
+        return AssistantRepositoryImpl(AssistantDataSource(client), config, store, pass)
     }
 
     @Test
@@ -90,8 +92,14 @@ class AssistantRepositoryTest {
     }
 
     @Test
+    fun `the subscription goes along with a question`() = runTest {
+        repository("{\"done\":true}", pass = { "token" }).askWithConsent()
+        assertEquals("token", sent.single().second.getValue("subscription").jsonPrimitive.content)
+    }
+
+    @Test
     fun `why the server refuses is told apart`() = runTest {
-        val errors = listOf(AssistantError.DAILY_LIMIT, AssistantError.BUSY, AssistantError.PAUSED)
+        val errors = listOf(AssistantError.DAILY_LIMIT, AssistantError.MONTHLY_LIMIT, AssistantError.BUSY, AssistantError.PAUSED)
         val replies = errors.map {
             repository("{\"error\":\"${it.name.lowercase()}\"}", HttpStatusCode.TooManyRequests, "application/json").askWithConsent()
         }

@@ -10,7 +10,8 @@
     <string name="assistant_agree">Zustimmen und weiter</string>
     <string name="assistant_decline">Nicht jetzt</string>
     <string name="assistant_disclaimer">KI-Antworten können falsch sein.</string>
-    <string name="assistant_daily_limit">Du hast alle kostenlosen Fragen für heute verbraucht. Versuche es morgen wieder.</string>
+    <string name="assistant_daily_limit">Du hast alle Fragen für heute verbraucht. Versuche es morgen wieder.</string>
+    <string name="assistant_monthly_limit">Du hast alle Fragen für diesen Monat verbraucht.</string>
     <string name="assistant_busy">Der Assistent hat sein Limit für heute erreicht. Versuche es morgen wieder.</string>
     <string name="assistant_paused">Zu viele Fragen hatten ein anderes Thema. Morgen kannst du wieder fragen.</string>
     <string name="assistant_change">Du kannst das jederzeit in den Einstellungen ändern.</string>

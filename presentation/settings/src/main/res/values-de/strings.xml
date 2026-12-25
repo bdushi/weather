@@ -34,4 +34,6 @@
     <string name="ai_assistant">KI-Assistent</string>
     <string name="assistant_on">Ein</string>
     <string name="assistant_off">Aus</string>
+    <string name="subscription">Abo</string>
+    <string name="subscription_active">Aktiv</string>
 </resources>

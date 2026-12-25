@@ -16,6 +16,7 @@ const asked = {
   question: "Can I hike on Saturday?",
   history: [{ question: "And Friday?", answer: "Rain." }],
   source: "gfs",
+  subscription: "a-purchase-token-of-google-play",
 };
 
 const stream = (parts) =>
@@ -34,7 +35,7 @@ test("only a complete request of the app is accepted", () => {
   assert.deepEqual(parseRequest(JSON.stringify({ ...asked, model: "expensive" })), asked);
   const broken = [
     { app: "other" }, { app: "toString" }, { language: "xx" }, { language: "Albanian" }, { installId: "me" }, { question: " " },
-    { question: "a".repeat(501) }, { history: Array(4).fill(asked.history[0]) }, { history: [null] }, { source: "cheapest" },
+    { question: "a".repeat(501) }, { history: Array(4).fill(asked.history[0]) }, { history: [null] }, { source: "cheapest" }, { subscription: "../../other-purchases-of-the-app" },
   ];
   for (const change of broken) assert.equal(parseRequest(JSON.stringify({ ...asked, ...change })), null);
   assert.equal(parseRequest(JSON.stringify({ ...asked, source: undefined })).source, undefined);

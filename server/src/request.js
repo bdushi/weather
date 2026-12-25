@@ -1,5 +1,6 @@
 import { APPS } from "./apps.js";
 import { OFF_TOPIC } from "./offTopic.js";
+import { isToken } from "./subscription.js";
 
 export const MAX_BODY_BYTES = 24_000;
 
@@ -16,17 +17,18 @@ export function parseRequest(body) {
     return null;
   }
   if (json === null || typeof json !== "object") return null;
-  const { app, installId, language, context, question, history = [], source } = json;
+  const { app, installId, language, context, question, history = [], source, subscription } = json;
   const valid =
     typeof app === "string" && Object.hasOwn(APPS, app) &&
     typeof installId === "string" && /^[0-9a-f-]{36}$/.test(installId) &&
     typeof language === "string" && /^[a-z]{2,3}$/.test(language) && languageName(language) !== undefined &&
     (source === undefined || APPS[app].sources.includes(source)) &&
+    (subscription === undefined || isToken(subscription)) &&
     text(context, 8_000) &&
     text(question, 500) &&
     Array.isArray(history) && history.length <= 3 &&
     history.every((turn) => text(turn?.question, 500) && text(turn?.answer, 4_000));
-  return valid ? { app, installId, language, context, question, history, source } : null;
+  return valid ? { app, installId, language, context, question, history, source, subscription } : null;
 }
 
 /** The instructions live on the server, so an app can't be used to ask OpenAI about anything else. */

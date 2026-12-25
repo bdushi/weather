@@ -80,7 +80,11 @@ fun <T> SelectionSheet(
     }
 }
 
-/** The content of [SelectionSheet]. The options scroll on small screens, with Cancel always in view. */
+/**
+ * The content of [SelectionSheet]. The options scroll on small screens, with Cancel always in view.
+ *
+ * @param selected Stands out from the others. When it is none of the [options], they all look the same.
+ */
 @Composable
 fun <T> SelectionCards(
     title: String,
@@ -108,12 +112,13 @@ fun <T> SelectionCards(
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
                     )
                 }
+                val hasChoice = selected in options
                 options.forEach { option ->
                     val isSelected = option == selected
                     HorizontalDivider()
                     SheetRow(
                         text = label(option),
-                        color = if (isSelected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (isSelected || !hasChoice) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = if (isSelected) FontWeight.Bold else null,
                         modifier = Modifier.selectable(isSelected, role = Role.RadioButton) { onSelect(option) },
                     )
